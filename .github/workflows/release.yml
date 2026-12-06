@@ -44,10 +44,10 @@ jobs:
       artifact-name: ${{ steps.plan.outputs.artifact-name }}
       record-artifact-name: ${{ steps.plan.outputs.record-artifact-name }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4.4.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22.23.5'
       - name: Refuse a release cut before the move to website/
@@ -77,11 +77,11 @@ jobs:
       RELEASE_DATE: ${{ needs.plan.outputs.date }}
       RELEASE_SHA: ${{ needs.plan.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/setup-node@v4.4.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22.23.5'
           cache: npm
@@ -101,7 +101,7 @@ jobs:
         run: npm run publication:checks
       - name: Pack the validated build with its checksums
         run: npm run publication:prepare
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ needs.plan.outputs.artifact-name }}
           path: |
@@ -117,11 +117,11 @@ jobs:
     timeout-minutes: 15
     environment: preview
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: ${{ needs.plan.outputs.artifact-name }}
           path: website
@@ -130,8 +130,9 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
         run: node scripts/publication.mjs verify dist "publication/${VERSION}/artifact-manifest.json"
       - id: direct-upload
-        uses: cloudflare/wrangler-action@v3.14.1
+        uses: cloudflare/wrangler-action@v4.1.3
         with:
+          wranglerVersion: '3.90.0'
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy website/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=preview --commit-hash=${{ needs.plan.outputs.sha }} --commit-dirty=false
@@ -154,11 +155,11 @@ jobs:
       pages-url: ${{ steps.cloudflare.outputs.pages-url }}
       deployment-id: ${{ steps.cloudflare.outputs.deployment-id }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: ${{ needs.plan.outputs.artifact-name }}
           path: website
@@ -167,8 +168,9 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
         run: node scripts/publication.mjs verify dist "publication/${VERSION}/artifact-manifest.json"
       - id: direct-upload
-        uses: cloudflare/wrangler-action@v3.14.1
+        uses: cloudflare/wrangler-action@v4.1.3
         with:
+          wranglerVersion: '3.90.0'
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy website/dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=main --commit-hash=${{ needs.plan.outputs.sha }} --commit-dirty=false
@@ -197,7 +199,7 @@ jobs:
         run: |
           cp releases/recovery-index.json "publication/${VERSION}/recovery-index.json"
           node scripts/update-recovery-index.mjs "publication/${VERSION}/recovery-index.json" "publication/${VERSION}/deployment-record.json"
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ needs.plan.outputs.record-artifact-name }}
           path: website/publication/${{ needs.plan.outputs.version }}/
@@ -209,15 +211,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: ${{ needs.plan.outputs.artifact-name }}
           path: website
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: ${{ needs.plan.outputs.record-artifact-name }}
           path: website/publication/${{ needs.plan.outputs.version }}
