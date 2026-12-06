@@ -555,12 +555,14 @@
     font-size: var(--text-reading);
     line-height: var(--leading-lede);
   }
-  /* The lede under each h1 is balanced, so a short one never leaves a lone word on its second line. The home tagline is not. */
+  /* The lede under each h1 fills its lines like the text below it, so it reads as wide as the column;
+     `pretty` still keeps a lone word off its last line. (Balanced, a lede of a line and a bit split into
+     two short lines and looked narrower than the page.) */
   .content-header .lede {
     max-inline-size: var(--measure-lede);
     margin-block-start: 0.75rem;
     color: var(--text);
-    text-wrap: balance;
+    text-wrap: pretty;
   }
   .content-header__line {
     margin: 0 0 0.5rem;
