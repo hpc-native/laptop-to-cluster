@@ -972,9 +972,9 @@
   .funding-panel > * + * { margin-block-start: var(--flow-body); }
   .funding-panel__note { color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
   .ledger { container-type: inline-size; margin-block-start: var(--flow-body); }
-  .ledger > div { padding-block: var(--space-3); border-block-start: var(--border-thin) solid var(--rule); }
+  .ledger > div { margin: 0; padding-block: var(--space-3); border-block-start: var(--border-thin) solid var(--rule); }
   .ledger > div:first-child { padding-block-start: 0; border-block-start: 0; }
-  .ledger dt { font-family: var(--font-body); font-size: var(--text-label); font-weight: var(--weight-semibold); }
+  .ledger dt { margin: 0; font-family: var(--font-body); font-size: var(--text-label); font-weight: var(--weight-semibold); }
   .ledger dd { margin: var(--space-1) 0 0; }
   @container (min-width: 36rem) {
     .ledger > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); column-gap: var(--space-5); align-items: baseline; }
@@ -1293,11 +1293,11 @@
      the right, one hairline across both; the landed entry keeps its tint, with the rule on the term only. */
   .glossary { container-type: inline-size; }
   @container (min-width: 40rem) {
-    .glossary dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); column-gap: var(--space-5); }
-    .glossary dl > dt { grid-column: 1; }
-    .glossary dl > dd { grid-column: 2; margin: 0; padding-block-start: var(--space-3); border-block-start: var(--border-thin) solid var(--rule); }
+    .glossary dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); }
+    .glossary dl > dt { grid-column: 1; margin: 0; }
+    .glossary dl > dd { grid-column: 2; margin: 0; padding-block-start: var(--space-3); padding-inline-start: var(--space-5); border-block-start: var(--border-thin) solid var(--rule); }
     .glossary dl > dt[id]:first-child + dd { padding-block-start: 0; border-block-start: 0; }
-    .glossary :is(dt:target, dt:has(:target)) + dd { padding-block-start: var(--space-3); box-shadow: none; }
+    .glossary :is(dt:target, dt:has(:target)) + dd { padding-block-start: var(--space-3); padding-inline: var(--space-5) var(--space-3); box-shadow: none; }
   }
 
   /* ---------- footer: the pager, then the site information block ---------- */
