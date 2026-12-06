@@ -34,7 +34,19 @@ export INPUT_PATH="$OUTPUT_ROOT/input.json"
 export INPUT_SHA256_FILE="$OUTPUT_ROOT/input.sha256"
 export EXPECTED_PATH="$WORKFLOW_ROOT/expected/results.json"
 export WORKER_COUNT=2 TASK_COUNT=4 READINESS_TIMEOUT=3 CLEANUP_TIMEOUT=1
-bash "$WORKFLOW_ROOT/slurm/baseline.sbatch"
+# Run the job in its own process group and, when it ends, stop anything it left running, as a
+# scheduler does at job end. The Slurm template starts each step through a shell function, so its
+# cleanup signals the subshell, not the step, and a coordinator would outlive every fixture run.
+set -m
+bash "$WORKFLOW_ROOT/slurm/baseline.sbatch" &
+job=$!
+set +m
+wait "$job"
 status=$?
+if kill -0 -- "-$job" 2>/dev/null; then
+  kill -TERM -- "-$job" 2>/dev/null
+  for _ in {1..20}; do kill -0 -- "-$job" 2>/dev/null || break; sleep 0.1; done
+  kill -KILL -- "-$job" 2>/dev/null
+fi
 printf 'FIXTURE_RUNTIME=%s\n' "$BSSW_FAKE_RUNTIME_DIR"
 exit "$status"

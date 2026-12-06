@@ -23,6 +23,7 @@ function run(scenario: string) {
     ...process,
     combined: `${process.stdout}${process.stderr}`,
     runtime: join(output, 'scratch/bssw-4242'),
+    outputDir: output,
   };
 }
 
@@ -52,4 +53,13 @@ describe('single-node baseline deterministic fixtures', () => {
       }
     });
   }
+
+  /* A scheduler stops whatever a job leaves running when the job ends. The fake runtime must do the
+     same, or every test run leaves processes behind on the machine that runs it. */
+  it.each(['success', 'worker-failure'])('leaves no process running after the %s job ends', (scenario) => {
+    const execution = run(scenario);
+    const left = spawnSync('ps', ['-e', '-o', 'command='], { encoding: 'utf8' }).stdout
+      .split('\n').filter((line) => line.includes(execution.outputDir));
+    expect(left, left.join('\n')).toEqual([]);
+  });
 });
