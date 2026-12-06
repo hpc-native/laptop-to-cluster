@@ -7,7 +7,7 @@ l2c:
   kindLine: "Adoption guide · about 5 min"
 ---
 import TestedBadge from '../../../components/TestedBadge.astro';
-import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID } from '../../current-record';
+import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
 <article>
 
@@ -59,11 +59,11 @@ The values you set differ from center to center. The [What varies by center tabl
 
 Three labels describe every claim on this site: **Tested**, **Shim-tested** and **Designed, not run**. The [glossary](/about/glossary/#evidence-vocabulary) defines them.
 
-**Tested.** The summary below is generated from the test record, so it always names the cluster, versions and date of the current record.
+**Tested.** The two summaries below are generated from the test records, so they always name the cluster, versions and date of each current record: the Slurm template on Purdue Anvil, then the PBS template on ALCF Polaris, which ran the image tested on Purdue Anvil.
 
 <TestedBadge record={CURRENT_RECORD_ID} variant="summary" />
 
-The PBS template is Tested too: it ran on ALCF Polaris in December 2026, with the image tested on Purdue Anvil. Its <a href={CURRENT_PBS_RECORD_PATH}>test record</a> says what ran and what it checked.
+<TestedBadge record={CURRENT_PBS_RECORD_ID} variant="summary" />
 
 **Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in eight scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step) and readiness timeout. The PBS template runs the same eight scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its <a href={CURRENT_PBS_RECORD_PATH}>test record</a> on ALCF Polaris.
 

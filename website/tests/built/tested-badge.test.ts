@@ -3,13 +3,20 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { SYSTEMS, type SystemName } from '../../src/content/systems';
+import { CURRENT_PBS_RECORD_ID, CURRENT_RECORD_ID } from '../../src/content/current-record';
 import { pages, text } from './dist';
 
 /* Check 2, evidence: every Tested badge and record summary says exactly what its test record says,
-   and badges appear only on Module 2 and the milestone pages (the home page carries none: Parm, Dec 4,
-   2026). The expected strings are built here from the YAML and the systems table, independently of
+   and badges appear only on Module 2 and the milestone pages, one for each test record the page rests
+   on (the home page carries none: Parm, Dec 4, 2026). The expected strings are built here from the YAML and the systems table, independently of
    the component. */
 const BADGE_PAGES = ['/guide/baseline-single-node-pattern/', '/milestones/1/', '/milestones/2/'];
+/* The records each page's badges come from, in page order: Slurm on Anvil, then PBS on Polaris. */
+const BADGE_RECORDS: Record<string, string[]> = {
+  '/guide/baseline-single-node-pattern/': [CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID],
+  '/milestones/1/': ['m1-baseline-anvil'],
+  '/milestones/2/': ['m2-baseline-anvil-2026-10', 'm2-baseline-polaris-2026-12'],
+};
 const directory = fileURLToPath(new URL('../../src/content/applicability', import.meta.url));
 const records = new Map(readdirSync(directory).filter((name) => name.endsWith('.yml')).map((name) => {
   const record = parse(readFileSync(`${directory}/${name}`, 'utf8'));
@@ -26,7 +33,8 @@ const summaries = pages.flatMap(({ path, html }) => [...html.matchAll(/<section 
 
 describe('Tested badges', () => {
   it('appear on Module 2 and both milestone pages, and not on the home page', () => {
-    expect(badges.map(({ path }) => path).sort()).toEqual([...BADGE_PAGES].sort());
+    expect([...new Set(badges.map(({ path }) => path))].sort()).toEqual([...BADGE_PAGES].sort());
+    for (const path of BADGE_PAGES) expect(badges.filter((badge) => badge.path === path).map(({ id }) => id), path).toEqual(BADGE_RECORDS[path]);
   });
 
   it('are the only evidence badges on the site: no other element uses the badge style', () => {
@@ -59,9 +67,12 @@ describe('Tested badges', () => {
     expect(text(hero)).not.toMatch(/real cluster|been run on|has been tested/i);
   });
 
-  it('summarise the record on the evaluation guide', () => {
-    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/']);
-    const [{ id, block }] = summaries;
+  it('summarise the two current records on the evaluation guide, Slurm first', () => {
+    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/', '/adoption/evaluate/']);
+    expect(summaries.map(({ id }) => id)).toEqual([CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID]);
+  });
+
+  for (const { id, block } of summaries) it(`summarise record ${id} on the evaluation guide`, () => {
     const record = records.get(id);
     expect(text(/<p class="record-summary__tested">([\s\S]*?)<\/p>/.exec(block)![1])).toBe(`Tested on ${where(record)} · ${month(record.validation_date)}`);
     const scope = [...block.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) => text(match[1]));
