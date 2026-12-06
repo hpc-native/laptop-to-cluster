@@ -147,9 +147,9 @@
   --c-net-bg: #e3f4e8;
 }
 
-/* Content pages: the narrower prose measure takes the reading width too, so no block is narrower than
-   the column (the home page keeps 40rem for its own short blocks). Unlayered, beside the tokens. */
-:root:not([data-has-hero]) { --measure-prose: var(--measure-reading); }
+/* Content pages: the narrower prose and lede measures take the reading width too, so no block is
+   narrower than the column (the home page keeps 40rem for its own short blocks). Unlayered, beside the tokens. */
+:root:not([data-has-hero]) { --measure-prose: var(--measure-reading); --measure-lede: var(--measure-reading); }
 
 :root[data-theme="light"] {
   color-scheme: light;
