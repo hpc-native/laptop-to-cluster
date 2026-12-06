@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { revisionLabel } from '../../src/content/evidence';
 import { SYSTEMS, type SystemName } from '../../src/content/systems';
 import { CURRENT_PBS_RECORD_ID, CURRENT_RECORD_ID } from '../../src/content/current-record';
 import { pages, text } from './dist';
@@ -80,7 +81,7 @@ describe('Tested badges', () => {
       `Scheduler: ${named(record.scheduler.family, record.scheduler.version)}`,
       ...(record.environment.operator === 'self-managed' ? ['Run on a self-managed system, not by a computing center'] : []),
       `Runtime: ${named(record.runtime.name, record.runtime.version)}`,
-      `Workflow revision: ${record.workflow_revision}`,
+      `Workflow revision: ${revisionLabel(record.workflow_revision)}`,
       record.plain_language ? record.plain_language.tested.text : record.result.checks[0],
       ...record.limitations,
     ]);

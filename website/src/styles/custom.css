@@ -1026,6 +1026,18 @@
   @media (max-width: 40rem) {
     .record-table th[scope="row"] { inline-size: 40%; }
   }
+  .record-strip { max-inline-size: var(--measure-prose); margin-block: var(--space-2) var(--space-6); color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
+  /* The evidence table: run, bundle, hash. Hashes break anywhere so the table fits a phone. */
+  .record-table.evidence-table th[scope="row"] { inline-size: 9rem; }
+  .record-table.evidence-table code.integrity { overflow-wrap: anywhere; word-break: break-all; }
+  @media (max-width: 40rem) {
+    /* Stacked rows: the run, its bundle, then the whole hash on its own line. */
+    .evidence-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .evidence-table :is(table, tbody, tr, th, td) { display: block; inline-size: auto; }
+    .record-table.evidence-table th[scope="row"] { inline-size: auto; padding-block-end: 0; border-block-end: 0; }
+    .evidence-table td { padding-block: var(--space-1); border-block-end: 0; }
+    .evidence-table tr:last-child td:last-child { padding-block-end: var(--space-3); }
+  }
   .provenance-note { color: var(--muted); font-size: var(--text-label); }
 
   /* ---------- talks ---------- */
