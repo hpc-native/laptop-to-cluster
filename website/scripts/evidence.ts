@@ -9,6 +9,7 @@ import { z } from 'astro/zod';
 import { REPOSITORY_ALIASES, REPOSITORY_URL } from '../src/content/repository.mjs';
 import { parse as parseYaml } from 'yaml';
 import { applicabilityRecordSchema, type ApplicabilityRecord } from '../src/content/schema.js';
+import { evidenceRelease } from '../src/content/evidence.js';
 import {
   OPERATORS, SCHEDULER_KINDS, SYSTEM_NAMES, TERMINAL_STATE_HELP, isSuccessfulRun, systemRuleErrors,
 } from '../src/content/systems.js';
@@ -849,6 +850,20 @@ export function provenanceIntegrityErrors(record: ApplicabilityRecord, options: 
   return repositoryReferenceErrors(record.provenance.map(({ reference }, index) => ({ label: `${record.id}.provenance.${index}`, reference })), options);
 }
 
+/** A test record page links each evidence manifest at evidenceRelease (src/content/evidence.ts); the file there must be the
+ * one the record cites, or the link opens a 404 or another version. Bundles are committed after their run, so a record made
+ * from an earlier commit needs a provenance entry for each bundle, naming the commit that added it. */
+export function evidenceLinkErrors(record: ApplicabilityRecord, options: IntegrityOptions): string[] {
+  const linked = [
+    { label: `${record.id}.evidence`, reference: record.evidence },
+    ...record.related_evidence.map((reference, index) => ({ label: `${record.id}.related_evidence.${index}`, reference })),
+  ];
+  return linked.flatMap(({ label, reference: { path, integrity } }) => repositoryReferenceErrors(
+    [{ label: `${label} (linked on the record page)`, reference: { repository: REPOSITORY_URL, release: evidenceRelease(record, path), path, integrity } }],
+    options,
+  ).map((error) => `${error}; give ${path} a provenance entry naming the commit that holds the recorded file`));
+}
+
 export function validateEvidenceRepository(root: string, now = new Date().toISOString().slice(0, 10), options: { ci?: boolean; warn?: (message: string) => void } = {}): string[] {
   const errors: string[] = [];
   const applicabilityDirectory = join(root, 'website/src/content/applicability');
@@ -876,6 +891,7 @@ export function validateEvidenceRepository(root: string, now = new Date().toISOS
   }
   for (const record of records) errors.push(...validateRelatedEvidence(record, root));
   for (const record of records) errors.push(...provenanceIntegrityErrors(record, { root, ...options }));
+  for (const record of records) errors.push(...evidenceLinkErrors(record, { root, ...options }));
   errors.push(...supersessionErrors(records));
   return errors;
 }
