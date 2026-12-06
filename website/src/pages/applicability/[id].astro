@@ -34,10 +34,13 @@ const scheduler = namedVersion(record.scheduler.family, record.scheduler.version
 const runtime = namedVersion(record.runtime.name, record.runtime.version);
 const result = `${record.result.terminal_state}; exit ${record.result.exit_code}`;
 const sameDay = record.execution_date === record.validation_date;
+/* A SHA-256 breaks only after "sha256:" and at the middle of its hex, so it wraps into even lines. */
+const hashHalves = (value: string) => { const hex = value.replace(/^sha256:/, ''); const half = Math.ceil(hex.length / 2); return [hex.slice(0, half), hex.slice(half)]; };
+const digest = hashHalves(record.container_digest);
 /* The one-line summary under the title, from record fields only. */
 const strip = [
   ...(record.status === 'validated' ? ['Tested'] : []),
-  result + (record.related_evidence.length > 0 ? ' plus a run made to fail' : ''),
+  result + (record.related_evidence.length > 0 ? ', plus a run made to fail' : ''),
   scheduler,
   runtime,
   formatDate(record.execution_date),
@@ -84,7 +87,7 @@ const frontmatter = {
       <dl class="evidence-rows">{plainRows.map((row) => <div class="evidence-row"><dt>{row.label}</dt><dd><ul>{row.items.map((item) => <li>{item}</li>)}</ul></dd></div>)}</dl>
     </>}
     <h2 id="tested-configuration">Tested configuration</h2>
-    <div class="table-overflow record-table"><table>
+    <div class="record-table"><table>
       <tbody>
         <tr><th scope="row">Status</th><td>{record.status}</td></tr>
         <tr><th scope="row">Environment</th><td>{where}</td></tr>
@@ -93,7 +96,7 @@ const frontmatter = {
         <tr><th scope="row">Scheduler</th><td>{scheduler}</td></tr>
         <tr><th scope="row">Runtime</th><td>{runtime}</td></tr>
         <tr><th scope="row">Workflow revision</th><td>{revision.href ? <a href={revision.href}><code class="hash">{revision.label}</code></a> : <code class="hash">{revision.label}</code>}</td></tr>
-        <tr><th scope="row">Container image digest</th><td><code class="hash">sha256:<wbr />{record.container_digest.replace(/^sha256:/, '')}</code></td></tr>
+        <tr><th scope="row">Container image digest</th><td><code class="hash">sha256:<wbr />{digest[0]}<wbr />{digest[1]}</code></td></tr>
         {sameDay
           ? <tr><th scope="row">Run and validated</th><td><time datetime={record.execution_date}>{formatDate(record.execution_date)}</time></td></tr>
           : <>
@@ -107,7 +110,7 @@ const frontmatter = {
     </table></div>
     {extension && <>
       <h2 id="review-extension">Review extension</h2>
-      <div class="table-overflow record-table"><table>
+      <div class="record-table"><table>
         <tbody>
           <tr><th scope="row">Reviewed by</th><td>{extension.reviewed_by}</td></tr>
           <tr><th scope="row">Reviewed on</th><td><time datetime={extension.reviewed_on}>{formatDate(extension.reviewed_on)}</time></td></tr>
@@ -121,12 +124,12 @@ const frontmatter = {
     <h2 id="limitations">Limitations</h2><ul>{record.limitations.map((value) => <li>{value}</li>)}</ul>
     <h2 id="portability-boundaries">Portability boundaries</h2><ul>{record.portability_boundaries.map((value) => <li>{value}</li>)}</ul>
     <h2 id="evidence-and-integrity">Evidence and integrity</h2>
-    <div class="table-overflow record-table evidence-table"><table>
+    <div class="record-table evidence-table"><table>
       <thead><tr><th scope="col">Run</th><th scope="col">Evidence bundle</th><th scope="col">SHA-256</th></tr></thead>
       <tbody>{evidenceRuns.map(({ name, reference, anchor }) => <tr>
         <th scope="row">{anchor ? <span id={anchor}>{name}</span> : name}</th>
         <td><a href={evidenceHref(reference.path)}>{reference.id}</a></td>
-        <td><code class="integrity">{reference.integrity}</code></td>
+        <td><code class="integrity">sha256:<wbr />{hashHalves(reference.integrity)[0]}<wbr />{hashHalves(reference.integrity)[1]}</code></td>
       </tr>)}</tbody>
     </table></div>
     <h2 id="provenance">Provenance</h2><ul>{provenance.map(({ label, reference }) => <li>{label}: <a href={repositoryHref(reference)}>{reference.path} at {releaseLabel(reference.release)}</a> (<code class="integrity">{reference.integrity}</code>)</li>)}</ul>

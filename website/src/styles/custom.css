@@ -1018,25 +1018,30 @@
   .record-summary__scope { margin: var(--space-3) 0 0; padding-inline-start: 1.125rem; }
   .record-summary__scope li + li { margin-block-start: var(--space-1); }
   .record-summary > p:last-child { margin: var(--space-3) 0 0; }
-  /* A test record's configuration: one framed two-column table, a field per row. */
-  .record-table { margin-block: var(--space-4) var(--space-6); }
+  /* A test record's configuration: one framed two-column table, a field per row. The page wraps each
+     bare table in a plain div.record-table; the build adds the one framed scroll region inside it. */
+  .record-table > .table-overflow { margin-block: var(--space-4) var(--space-6); }
   .record-table th[scope="row"] { inline-size: 12rem; }
-  .table-overflow.record-table :is(th, td) { padding-block: var(--space-2); }
-  .table-overflow.record-table td code { white-space: normal; }
+  .record-table .table-overflow :is(th, td) { padding-block: var(--space-2); }
+  .record-table .table-overflow td code { white-space: normal; }
   @media (max-width: 40rem) {
     .record-table th[scope="row"] { inline-size: 40%; }
   }
   .record-strip { max-inline-size: var(--measure-prose); margin-block: var(--space-2) var(--space-6); color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
-  /* The evidence table: run, bundle, hash. Hashes break anywhere so the table fits a phone. */
+  /* The evidence table: run, bundle, hash. A hash breaks only at the points the page marks (after
+     "sha256:" and at the middle of its hex), so it wraps into even lines. */
   .record-table.evidence-table th[scope="row"] { inline-size: 9rem; }
-  .record-table.evidence-table code.integrity { overflow-wrap: anywhere; word-break: break-all; }
+  .record-table .table-overflow :is(code.hash, code.integrity) { overflow-wrap: normal; word-break: normal; }
   @media (max-width: 40rem) {
     /* Stacked rows: the run, its bundle, then the whole hash on its own line. */
     .evidence-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-    .evidence-table :is(table, tbody, tr, th, td) { display: block; inline-size: auto; }
+    .sl-markdown-content .evidence-table .table-overflow > table, .evidence-table :is(tbody, tr, th, td) { display: block; inline-size: auto; }
     .record-table.evidence-table th[scope="row"] { inline-size: auto; padding-block-end: 0; border-block-end: 0; }
     .evidence-table td { padding-block: var(--space-1); border-block-end: 0; }
     .evidence-table tr:last-child td:last-child { padding-block-end: var(--space-3); }
+    /* Stacked, a hairline separates the runs, not the parts of one run. */
+    .evidence-table .table-overflow tbody tr + tr > * { border-block-start: 0; }
+    .evidence-table tbody tr + tr { border-block-start: var(--border-thin) solid var(--rule); }
   }
   .provenance-note { color: var(--muted); font-size: var(--text-label); }
 

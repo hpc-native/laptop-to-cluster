@@ -27,7 +27,7 @@ describe('test record pages', () => {
       expect(strips, record.id).toHaveLength(1);
       const parts = [
         ...(record.status === 'validated' ? ['Tested'] : []),
-        `${record.result.terminal_state}; exit ${record.result.exit_code}${record.related_evidence?.length ? ' plus a run made to fail' : ''}`,
+        `${record.result.terminal_state}; exit ${record.result.exit_code}${record.related_evidence?.length ? ', plus a run made to fail' : ''}`,
         text(strips[0][1]).split(' · ').slice(record.status === 'validated' ? 2 : 1, record.status === 'validated' ? 4 : 3).join(' · '),
         date(record.execution_date),
         `review after ${date(record.review_after)}`,
@@ -82,7 +82,8 @@ describe('test record pages', () => {
       expect(rows, record.id).toHaveLength(expected.length);
       expected.forEach((reference, index) => {
         expect(text(rows[index])).toContain(reference.id);
-        expect(text(rows[index])).toContain(reference.integrity);
+        /* The hash carries <wbr> break points, which are not spaces. */
+        expect(text(rows[index].replace(/<wbr\s*\/?>/g, ''))).toContain(reference.integrity);
         expect(rows[index]).toContain(`/${reference.path}"`);
       });
       if (record.related_evidence?.length) expect(rows[1]).toMatch(/<span id="related-evidence">/);
