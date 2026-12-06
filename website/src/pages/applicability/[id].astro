@@ -5,11 +5,10 @@
 import { getCollection } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { environmentWhere, evidenceRows, formatDate, formatMonthYear, namedVersion } from '../../content/evidence';
+import { environmentWhere, evidenceRows, formatDate, formatMonthYear, namedVersion, revisionHref, revisionLabel } from '../../content/evidence';
 import type { ApplicabilityRecord, RepoRef } from '../../content/schema';
 import { RESOURCE_ACKNOWLEDGMENTS } from '../../content/resource-acknowledgments';
 import ProviderAcknowledgment from '../../components/ProviderAcknowledgment.astro';
-import { SYSTEMS } from '../../content/systems';
 import { currentRelease } from '../../../plugins/release-refs.mjs';
 import { REPOSITORY_URL } from '../../content/repository.mjs';
 
@@ -29,9 +28,33 @@ const plainRows = record.plain_language ? evidenceRows(record) : [];
 const extension = record.review_extension;
 const resourceAcknowledgment = record.resource_acknowledgment ? RESOURCE_ACKNOWLEDGMENTS[record.resource_acknowledgment] : undefined;
 const selfManaged = record.environment.operator === 'self-managed';
-const role = SYSTEMS[record.environment.public_name].role;
 /* Public text names the system as systems.ts says: a center's system by name, a self-managed one as such. */
 const where = environmentWhere(record);
+const scheduler = namedVersion(record.scheduler.family, record.scheduler.version);
+const runtime = namedVersion(record.runtime.name, record.runtime.version);
+const result = `${record.result.terminal_state}; exit ${record.result.exit_code}`;
+const sameDay = record.execution_date === record.validation_date;
+/* A SHA-256 breaks only after "sha256:" and at the middle of its hex, so it wraps into even lines. */
+const hashHalves = (value: string) => { const hex = value.replace(/^sha256:/, ''); const half = Math.ceil(hex.length / 2); return [hex.slice(0, half), hex.slice(half)]; };
+const digest = hashHalves(record.container_digest);
+/* The one-line summary under the title, from record fields only. */
+const strip = [
+  ...(record.status === 'validated' ? ['Tested'] : []),
+  result + (record.related_evidence.length > 0 ? ', plus a run made to fail' : ''),
+  scheduler,
+  runtime,
+  formatDate(record.execution_date),
+  `review after ${formatDate(record.review_after)}`,
+].join(' · ');
+const revision = { label: revisionLabel(record.workflow_revision), href: revisionHref(record.workflow_revision) };
+/* The evidence table: the success run, then each related run. Provenance lists only what the table does not. */
+const evidenceRuns = [
+  { name: 'Success run', reference: record.evidence, anchor: undefined as string | undefined },
+  ...record.related_evidence.map((reference, index) => ({ name: 'Run made to fail', reference, anchor: index === 0 ? 'related-evidence' : undefined })),
+];
+const evidencePaths = new Set(evidenceRuns.map(({ reference }) => reference.path));
+const provenance = record.provenance.filter(({ reference }) => !evidencePaths.has(reference.path));
+const releaseLabel = (value: string) => (/^[0-9a-f]{40}$/.test(value) ? value.slice(0, 7) : value);
 const headings: MarkdownHeading[] = [
   ...(plainRows.length > 0 ? [{ depth: 2, slug: 'plain-language', text: 'What this means for you' }] : []),
   { depth: 2, slug: 'tested-configuration', text: 'Tested configuration' },
@@ -58,32 +81,36 @@ const frontmatter = {
 <StarlightPage {frontmatter} {headings}>
   {record.superseded_by && <p class="notice" role="note"><strong>Superseded:</strong> a newer test record replaces this one. See <a href={`/applicability/${record.superseded_by}/`}>{record.superseded_by}</a>.</p>}
   <section class="applicability-record" data-source-id={record.id}>
+    <p class="record-strip">{strip}</p>
     {plainRows.length > 0 && <>
       <h2 id="plain-language">What this means for you</h2>
       <dl class="evidence-rows">{plainRows.map((row) => <div class="evidence-row"><dt>{row.label}</dt><dd><ul>{row.items.map((item) => <li>{item}</li>)}</ul></dd></div>)}</dl>
     </>}
     <h2 id="tested-configuration">Tested configuration</h2>
-    <div class="table-overflow record-table"><table>
+    <div class="record-table"><table>
       <tbody>
         <tr><th scope="row">Status</th><td>{record.status}</td></tr>
         <tr><th scope="row">Environment</th><td>{where}</td></tr>
-        {role && <tr><th scope="row">Environment role</th><td>{record.environment.fallback ? 'Fallback' : 'Primary'}</td></tr>}
-        <tr><th scope="row">Operated by</th><td>{selfManaged ? 'Self-managed system. Not run by a computing center.' : 'A computing center'}</td></tr>
+        {selfManaged && <tr><th scope="row">Operated by</th><td>Self-managed system. Not run by a computing center.</td></tr>}
         <tr><th scope="row">Environment scope</th><td>{record.environment.notes}</td></tr>
-        <tr><th scope="row">Scheduler</th><td>{namedVersion(record.scheduler.family, record.scheduler.version)}</td></tr>
-        <tr><th scope="row">Runtime</th><td>{namedVersion(record.runtime.name, record.runtime.version)}</td></tr>
-        <tr><th scope="row">Workflow revision</th><td><code class="hash">{record.workflow_revision}</code></td></tr>
-        <tr><th scope="row">Container image digest</th><td><code class="hash">{record.container_digest}</code></td></tr>
-        <tr><th scope="row">Execution date</th><td><time datetime={record.execution_date}>{formatDate(record.execution_date)}</time></td></tr>
-        <tr><th scope="row">Validation date</th><td><time datetime={record.validation_date}>{formatDate(record.validation_date)}</time></td></tr>
+        <tr><th scope="row">Scheduler</th><td>{scheduler}</td></tr>
+        <tr><th scope="row">Runtime</th><td>{runtime}</td></tr>
+        <tr><th scope="row">Workflow revision</th><td>{revision.href ? <a href={revision.href}><code class="hash">{revision.label}</code></a> : <code class="hash">{revision.label}</code>}</td></tr>
+        <tr><th scope="row">Container image digest</th><td><code class="hash">sha256:<wbr />{digest[0]}<wbr />{digest[1]}</code></td></tr>
+        {sameDay
+          ? <tr><th scope="row">Run and validated</th><td><time datetime={record.execution_date}>{formatDate(record.execution_date)}</time></td></tr>
+          : <>
+            <tr><th scope="row">Execution date</th><td><time datetime={record.execution_date}>{formatDate(record.execution_date)}</time></td></tr>
+            <tr><th scope="row">Validation date</th><td><time datetime={record.validation_date}>{formatDate(record.validation_date)}</time></td></tr>
+          </>}
         <tr><th scope="row">Submission ID</th><td><code>{record.submission_id}</code></td></tr>
-        <tr><th scope="row">Terminal result</th><td>{record.result.terminal_state}; exit {record.result.exit_code}</td></tr>
+        <tr><th scope="row">Terminal result</th><td>{result}</td></tr>
         <tr><th scope="row">Review after</th><td><time datetime={record.review_after}>{formatDate(record.review_after)}</time></td></tr>
       </tbody>
     </table></div>
     {extension && <>
       <h2 id="review-extension">Review extension</h2>
-      <div class="table-overflow record-table"><table>
+      <div class="record-table"><table>
         <tbody>
           <tr><th scope="row">Reviewed by</th><td>{extension.reviewed_by}</td></tr>
           <tr><th scope="row">Reviewed on</th><td><time datetime={extension.reviewed_on}>{formatDate(extension.reviewed_on)}</time></td></tr>
@@ -96,12 +123,16 @@ const frontmatter = {
     <h2 id="assumptions">Assumptions</h2><ul>{record.assumptions.map((value) => <li>{value}</li>)}</ul>
     <h2 id="limitations">Limitations</h2><ul>{record.limitations.map((value) => <li>{value}</li>)}</ul>
     <h2 id="portability-boundaries">Portability boundaries</h2><ul>{record.portability_boundaries.map((value) => <li>{value}</li>)}</ul>
-    <h2 id="evidence-and-integrity">Evidence and integrity</h2><p><a href={evidenceHref(record.evidence.path)}>{record.evidence.id}</a></p><p><code class="integrity">{record.evidence.integrity}</code></p>
-    {record.related_evidence.length > 0 && <>
-      <h3 id="related-evidence">Related evidence</h3>
-      <ul class="related-evidence">{record.related_evidence.map((reference) => <li><a href={evidenceHref(reference.path)}>{reference.id}</a> (negative test): <code class="integrity">{reference.integrity}</code></li>)}</ul>
-    </>}
-    <h2 id="provenance">Provenance</h2><ul>{record.provenance.map(({ label, reference }) => <li>{label}: <a href={repositoryHref(reference)}>{reference.path} at {reference.release}</a> (<code class="integrity">{reference.integrity}</code>)</li>)}</ul>
+    <h2 id="evidence-and-integrity">Evidence and integrity</h2>
+    <div class="record-table evidence-table"><table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Evidence bundle</th><th scope="col">SHA-256</th></tr></thead>
+      <tbody>{evidenceRuns.map(({ name, reference, anchor }) => <tr>
+        <th scope="row">{anchor ? <span id={anchor}>{name}</span> : name}</th>
+        <td><a href={evidenceHref(reference.path)}>{reference.id}</a></td>
+        <td><code class="integrity">sha256:<wbr />{hashHalves(reference.integrity)[0]}<wbr />{hashHalves(reference.integrity)[1]}</code></td>
+      </tr>)}</tbody>
+    </table></div>
+    <h2 id="provenance">Provenance</h2><ul>{provenance.map(({ label, reference }) => <li>{label}: <a href={repositoryHref(reference)}>{reference.path} at {releaseLabel(reference.release)}</a> (<code class="integrity">{reference.integrity}</code>)</li>)}</ul>
     {readme && <p class="provenance-note">This README predates the test run; the current README is in <a href={`${readme.repository}/blob/${encodeURIComponent(release)}/${encodePath(readme.path)}`}>the release</a>.</p>}
     {record.resource_acknowledgment && resourceAcknowledgment && <>
       <h2 id="resource-acknowledgment">Resource acknowledgment</h2>

@@ -17,7 +17,7 @@ const compose: CrosswalkLine[] = [
   { text: '  coordinator:', concepts: ['step'] },
   { text: '    build: .', concepts: [] },
   { text: '    command: python3 /opt/bssw/bin/coordinator.py …', concepts: [] },
-  { text: '    # ports: ["8080:8080"]  # not used: the coordinator listens on 127.0.0.1 only', concepts: ['net'] },
+  { text: '    # ports: none (127.0.0.1 only)', concepts: ['net'] },
   { text: '    healthcheck:', concepts: ['gate'] },
   { text: '      test: ["CMD", "python3", "-c", "…check /health…"]', concepts: ['gate'] },
   { text: '      interval: 1s', concepts: ['gate'] },

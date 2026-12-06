@@ -147,9 +147,9 @@
   --c-net-bg: #e3f4e8;
 }
 
-/* Content pages: the narrower prose measure takes the reading width too, so no block is narrower than
-   the column (the home page keeps 40rem for its own short blocks). Unlayered, beside the tokens. */
-:root:not([data-has-hero]) { --measure-prose: var(--measure-reading); }
+/* Content pages: the narrower prose and lede measures take the reading width too, so no block is
+   narrower than the column (the home page keeps 40rem for its own short blocks). Unlayered, beside the tokens. */
+:root:not([data-has-hero]) { --measure-prose: var(--measure-reading); --measure-lede: var(--measure-reading); }
 
 :root[data-theme="light"] {
   color-scheme: light;
@@ -775,6 +775,8 @@
   }
   :is(p, li, dd, dt, figcaption, td, th) :is(.c-step, .c-gate, .c-scratch, .c-net) { background: none; padding: 0; }
   .concept__term:is(.c-step, .c-gate, .c-scratch, .c-net) { background: var(--c-bg); padding: 0 0.3em 0.05em; }
+  /* A concept term in a table cell keeps its mark and its words on one line (the tour's "Four ideas" table). */
+  :is(td, th) > a:is(.c-step, .c-gate, .c-scratch, .c-net) { white-space: nowrap; }
 
   /* ---------- hero figure: two environments, plain HTML ---------- */
   .hero__figure { margin: 0; }
@@ -825,7 +827,9 @@
   .concept__n { margin: 0; color: var(--muted); font-family: var(--font-technical); font-size: var(--l-caption); font-variant-numeric: tabular-nums; line-height: 1.9; }
   .concept__map { margin: 0; font-family: var(--font-display); font-size: var(--l-term); line-height: 1.35; }
   .concept__was { color: var(--text); }
-  .concept__to { margin-inline: 0.15em; color: var(--muted); font-family: var(--font-body); }
+  /* The arrow and the form stay on one line; the line may break only before the arrow. */
+  .concept__becomes { white-space: nowrap; }
+  .concept__arrow { margin-inline: 0.15em; color: var(--muted); font-family: var(--font-body); }
   .concept__term { display: inline-block; font-weight: var(--weight-semibold); text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: 0.18em; }
   .concept__note { max-inline-size: 60ch; margin: var(--space-1) 0 0; font-family: var(--font-reading); font-size: var(--l-body); line-height: 1.5; }
   /* Two columns of two when the section has room: the four ideas read in about half the height. */
@@ -935,6 +939,7 @@
   .crosswalk__bridge { margin: 0 0 var(--space-3); color: var(--text); font-family: var(--font-display); font-size: var(--l-term); font-weight: var(--weight-regular); line-height: 1.35; }
   .crosswalk__to { margin-inline: 0.3em 0.1em; color: var(--muted); font-family: var(--font-body); }
   .crosswalk__term { font-weight: var(--weight-semibold); }
+  .crosswalk__becomes { white-space: nowrap; }
   .crosswalk__pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .crosswalk__arrow { display: none; }
   .crosswalk__cluster { display: grid; gap: var(--space-3); min-inline-size: 0; }
@@ -949,7 +954,39 @@
   .crosswalk__n { display: inline-block; inline-size: 2rem; margin-inline-end: 0.5625rem; color: var(--muted); letter-spacing: normal; text-align: end; -webkit-user-select: none; user-select: none; }
   @container (min-width: 52rem) {
     .crosswalk__pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr); }
-    .crosswalk__arrow { display: block; align-self: center; color: var(--muted); font-size: 1.25rem; }
+    /* Level with the first code lines, not the middle of the column: the cluster side may hold two files. */
+    .crosswalk__arrow { display: block; align-self: start; margin-block-start: 2.75rem; color: var(--muted); font-size: 1.25rem; }
+  }
+
+  /* ---------- About: the milestone roadmap ---------- */
+  /* Milestone, due date and status stay on one line where the column has room; the focus takes the rest. */
+  @media (min-width: 40rem) {
+    .roadmap-table :is(th, td):is(:nth-child(1), :nth-child(2), :nth-child(4)) { white-space: nowrap; }
+  }
+
+  /* ---------- Attribution: the funding panel and the two ledgers ---------- */
+  /* The funding acknowledgment sits in a quiet panel (the text itself is untouched); roles and licenses are
+     ledgers: a term and its details side by side where the section has room, one above the other below that. */
+  .funding-panel { margin-block-start: var(--flow-body); padding: var(--space-4) var(--space-5); background: var(--surface); border: var(--border-thin) solid var(--rule); border-radius: var(--radius-small); }
+  .funding-panel > * { margin: 0; }
+  .funding-panel > * + * { margin-block-start: var(--flow-body); }
+  .funding-panel__note { color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
+  .ledger { container-type: inline-size; margin-block-start: var(--flow-body); }
+  .ledger > div { margin: 0; padding-block: var(--space-3); border-block-start: var(--border-thin) solid var(--rule); }
+  .ledger > div:first-child { padding-block-start: 0; border-block-start: 0; }
+  .ledger dt { margin: 0; font-family: var(--font-body); font-size: var(--text-label); font-weight: var(--weight-semibold); }
+  .ledger dd { margin: var(--space-1) 0 0; }
+  @container (min-width: 36rem) {
+    .ledger > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); column-gap: var(--space-5); align-items: baseline; }
+    .ledger dd { margin: 0; }
+  }
+
+  /* ---------- cheat sheet on screen (print keeps its one-page layout) ---------- */
+  /* Step names stay on one line, and the error IDs read in three groups: prerequisites and inputs,
+     start-up and readiness, then workers, results and cleanup. */
+  @media screen {
+    .cs-steps td:first-child { white-space: nowrap; }
+    .cs-group { display: block; margin-block-start: var(--space-2); }
   }
 
   /* ---------- evidence: badge, panel, record summary ---------- */
@@ -981,13 +1018,30 @@
   .record-summary__scope { margin: var(--space-3) 0 0; padding-inline-start: 1.125rem; }
   .record-summary__scope li + li { margin-block-start: var(--space-1); }
   .record-summary > p:last-child { margin: var(--space-3) 0 0; }
-  /* A test record's configuration: one framed two-column table, a field per row. */
-  .record-table { margin-block: var(--space-4) var(--space-6); }
+  /* A test record's configuration: one framed two-column table, a field per row. The page wraps each
+     bare table in a plain div.record-table; the build adds the one framed scroll region inside it. */
+  .record-table > .table-overflow { margin-block: var(--space-4) var(--space-6); }
   .record-table th[scope="row"] { inline-size: 12rem; }
-  .table-overflow.record-table :is(th, td) { padding-block: var(--space-2); }
-  .table-overflow.record-table td code { white-space: normal; }
+  .record-table .table-overflow :is(th, td) { padding-block: var(--space-2); }
+  .record-table .table-overflow td code { white-space: normal; }
   @media (max-width: 40rem) {
     .record-table th[scope="row"] { inline-size: 40%; }
+  }
+  .record-strip { max-inline-size: var(--measure-prose); margin-block: var(--space-2) var(--space-6); color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
+  /* The evidence table: run, bundle, hash. A hash breaks only at the points the page marks (after
+     "sha256:" and at the middle of its hex), so it wraps into even lines. */
+  .record-table.evidence-table th[scope="row"] { inline-size: 9rem; }
+  .record-table .table-overflow :is(code.hash, code.integrity) { overflow-wrap: normal; word-break: normal; }
+  @media (max-width: 40rem) {
+    /* Stacked rows: the run, its bundle, then the whole hash on its own line. */
+    .evidence-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .sl-markdown-content .evidence-table .table-overflow > table, .evidence-table :is(tbody, tr, th, td) { display: block; inline-size: auto; }
+    .record-table.evidence-table th[scope="row"] { inline-size: auto; padding-block-end: 0; border-block-end: 0; }
+    .evidence-table td { padding-block: var(--space-1); border-block-end: 0; }
+    .evidence-table tr:last-child td:last-child { padding-block-end: var(--space-3); }
+    /* Stacked, a hairline separates the runs, not the parts of one run. */
+    .evidence-table .table-overflow tbody tr + tr > * { border-block-start: 0; }
+    .evidence-table tbody tr + tr { border-block-start: var(--border-thin) solid var(--rule); }
   }
   .provenance-note { color: var(--muted); font-size: var(--text-label); }
 
@@ -1090,12 +1144,12 @@
   .code-copy__status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hash, .integrity { overflow-wrap: anywhere; word-break: break-word; }
   .astro-code { color: var(--shiki-light); background-color: var(--surface); }
-  .astro-code span { color: var(--shiki-light); }
+  .astro-code span, .crosswalk__tok { color: var(--shiki-light); }
   @media screen and (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .astro-code, :root:not([data-theme="light"]) .astro-code span { color: var(--shiki-dark); }
+    :root:not([data-theme="light"]) .astro-code, :root:not([data-theme="light"]) .astro-code span, :root:not([data-theme="light"]) .crosswalk__tok { color: var(--shiki-dark); }
   }
   @media screen {
-    :root[data-l2c-js][data-theme="dark"] .astro-code, :root[data-l2c-js][data-theme="dark"] .astro-code span { color: var(--shiki-dark); }
+    :root[data-l2c-js][data-theme="dark"] .astro-code, :root[data-l2c-js][data-theme="dark"] .astro-code span, :root[data-l2c-js][data-theme="dark"] .crosswalk__tok { color: var(--shiki-dark); }
   }
 
   /* ---------- diagrams: drawn at their design size (a 720-unit viewBox at 45rem), so SVG text is
@@ -1220,7 +1274,7 @@
   .key-points > h2 + ul { margin-block-start: var(--flow-tight); }
 
   /* ---------- glossary terms: one weight, the headings' own ---------- */
-  /* A glossary term is a dt with an id (no other dt in page content has one) and a strong inside.
+  /* A glossary term is a dt with an id and a strong inside (the Attribution ledger's terms carry ids too).
      Starlight sets a dt at 700 and the strong computes to 900 (bolder), heavier than any heading;
      the whole term takes the headings' 600 instead. */
   .sl-markdown-content dt[id]:not(:where(.not-content *)),
@@ -1235,6 +1289,16 @@
   .glossary :is(dt:target, dt:has(:target)), .glossary dl > dt[id]:first-child:is(:target, :has(:target)) { padding-block-start: var(--space-3); }
   .glossary :is(dt:target, dt:has(:target)) + dd { margin-block-start: 0; padding-block-start: var(--space-1); }
   .glossary__compose { display: block; margin-block-start: var(--space-2); color: var(--muted); font-family: var(--font-body); font-size: var(--text-fine); line-height: var(--leading-fine); }
+  /* Where the column has room, the glossary reads as a ledger: the term on the left, its definition on
+     the right, one hairline across both; the landed entry keeps its tint, with the rule on the term only. */
+  .glossary { container-type: inline-size; }
+  @container (min-width: 40rem) {
+    .glossary dl { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); }
+    .glossary dl > dt { grid-column: 1; margin: 0; }
+    .glossary dl > dd { grid-column: 2; margin: 0; padding-block-start: var(--space-3); padding-inline-start: var(--space-5); border-block-start: var(--border-thin) solid var(--rule); }
+    .glossary dl > dt[id]:first-child + dd { padding-block-start: 0; border-block-start: 0; }
+    .glossary :is(dt:target, dt:has(:target)) + dd { padding-block-start: var(--space-3); padding-inline: var(--space-5) var(--space-3); box-shadow: none; }
+  }
 
   /* ---------- footer: the pager, then the site information block ---------- */
   /* Under the rule: the site links, then one line with the funding note at its start and the edit link
@@ -1327,7 +1391,11 @@
     .sc thead th { padding-block: var(--space-2); color: var(--text); background: var(--surface); font-size: var(--text-label); font-weight: var(--weight-semibold); border-block-end: var(--border-thin) solid var(--rule); }
     .sc thead th:first-child { border-start-start-radius: var(--radius-small); }
     .sc thead th:last-child { border-start-end-radius: var(--radius-small); }
-    .sc thead th:first-child { inline-size: 26%; }
+    /* The task or value column gives up room so a directive such as #SBATCH --time=00:10:00 fits on one line;
+       code in the table is set at the 14px floor, and still breaks only after a space, "=" or ",". */
+    .sc thead th:first-child { inline-size: 22%; }
+    .sc :is(th, td), .sc tbody th { padding-inline: var(--space-3); }
+    .sc__code { font-size: var(--text-fine); }
     .sc tbody tr { padding: 0; border-block: 0; }
     .sc tbody tr + tr > * { border-block-start: var(--border-thin) solid var(--rule); }
     .sc td::before { content: none; }
@@ -1394,6 +1462,7 @@
     .crosswalk__panel[data-concept] .crosswalk__line:not(.crosswalk__gap) { border-inline-start-color: CanvasText; }
     .crosswalk__tab[aria-selected="true"] { border-color: Highlight; }
     .astro-code, .astro-code span { color: CanvasText; background-color: Canvas; }
+    .crosswalk__tok { color: CanvasText; }
   }
   @media print {
     .table-overflow__instruction { display: none; }

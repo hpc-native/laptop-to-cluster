@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONCEPTS } from '../../src/content/concepts';
 import { CROSSWALK } from '../../src/content/crosswalk';
+import { CODE_CONTRAST } from '../../plugins/code-contrast.mjs';
 import { pages, text } from './dist';
 
 /* The home page crosswalk: one panel per idea with only the lines that carry it, in file order, a
@@ -9,10 +10,12 @@ import { pages, text } from './dist';
 const home = pages.find(({ path }) => path === '/')!.html;
 const section = /<section class="crosswalk not-content"[\s\S]*?<\/details>\s*<\/section>/.exec(home)![0];
 const panel = (id: string) => new RegExp(`<section class="crosswalk__panel" id="${id}"[\\s\\S]*?</div>\\s*</div>\\s*</section>`).exec(section)?.[0] ?? '';
+/* A token span is only colour: the line's words are the same with the spans taken out. */
+const TOKEN = /<span class="crosswalk__tok" style="[^"]*">([^<]*)<\/span>/g;
 /* The rows of one pane in a panel: the gap marker as "···", a line as its number (if any) and text. */
 const paneRows = (block: string, pane: string) => {
   const figure = new RegExp(`<figure class="crosswalk__pane" data-pane="${pane}">([\\s\\S]*?)</figure>`).exec(block)?.[1] ?? '';
-  return [...figure.matchAll(/<span class="crosswalk__line( crosswalk__gap)?">([\s\S]*?)\n<\/span>/g)].map(([, gap, inner]) => (gap ? '···' : text(inner)));
+  return [...figure.matchAll(/<span class="crosswalk__line( crosswalk__gap)?">([\s\S]*?)\n<\/span>/g)].map(([, gap, inner]) => (gap ? '···' : text(inner.replace(TOKEN, '$1'))));
 };
 const expected = (paneId: string, key?: string) => {
   const pane = CROSSWALK.panes.find(({ id }) => id === paneId)!;
@@ -49,5 +52,17 @@ describe('home page crosswalk', () => {
     for (const pane of ['compose', 'sbatch', 'coordinator']) expect(paneRows(block, pane), pane).toEqual(expected(pane));
     expect(text(block)).toContain('simplified · Designed, not run');
     expect(block).toContain('>Test record</a>');
+  });
+  it('colours every code line with the site\'s code colours, none of the swapped-out ones', () => {
+    const tokens = [...section.matchAll(/<span class="crosswalk__tok" style="([^"]*)">/g)].map(([, style]) => style);
+    expect(tokens.length).toBeGreaterThan(0);
+    const lines = [...section.matchAll(/<span class="crosswalk__line">([\s\S]*?)\n<\/span>/g)].map(([, inner]) => inner);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const inner of lines) expect(inner, 'a line without token spans').toMatch(/crosswalk__tok/);
+    const swapped = Object.keys(CODE_CONTRAST.light).map((colour) => colour.toLowerCase());
+    for (const style of tokens) {
+      expect(style).toMatch(/^--shiki-light:#[0-9a-fA-F]{6};--shiki-dark:#[0-9a-fA-F]{6}$/);
+      expect(swapped).not.toContain(/--shiki-light:(#[0-9a-fA-F]{6})/.exec(style)![1].toLowerCase());
+    }
   });
 });

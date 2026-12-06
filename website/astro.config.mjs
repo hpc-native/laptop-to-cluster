@@ -6,6 +6,7 @@ import accessibleTables from './plugins/accessible-tables.mjs';
 import noTranslateCode from './plugins/no-translate-code.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { releaseRefs } from './plugins/release-refs.mjs';
+import { codeContrast } from './plugins/code-contrast.mjs';
 import { CURRENT_RECORD_PATH, CURRENT_PBS_RECORD_PATH } from './src/content/current-record.ts';
 import { REPOSITORY_URL } from './src/content/repository.mjs';
 
@@ -15,25 +16,6 @@ const DESCRIPTION = 'Translate a multi-service Docker Compose stack to a schedul
 /* What the image is, not its words: in a link preview the page title and description already sit beside the card and say the same thing, so repeating them in the alt text only makes a screen reader read them twice. */
 const SOCIAL_CARD_ALT = 'Title card for the Laptop-to-Cluster Guide';
 const REPOSITORY = REPOSITORY_URL;
-
-/* github-light and github-dark are kept, except for the few colours that fall under 4.5:1 on the
-   code surface (--surface in both themes). Those are swapped for a darker or lighter neighbour. */
-export const CODE_CONTRAST = {
-  light: { '#6A737D': '#57606A', '#22863A': '#116329', '#D73A49': '#B31D28', '#E36209': '#953800' },
-  dark: { '#6A737D': '#8B949E' },
-};
-
-export const codeContrast = {
-  name: 'l2c-code-contrast',
-  span(node) {
-    const style = node.properties?.style;
-    if (typeof style !== 'string') return;
-    node.properties.style = style.replace(/--shiki-(light|dark):(#[0-9a-fA-F]{6})\b/g, (match, theme, colour) => {
-      const swap = CODE_CONTRAST[theme][colour.toUpperCase()];
-      return swap ? `--shiki-${theme}:${swap}` : match;
-    });
-  },
-};
 
 /* Small scripts every page carries. The first opens every closed disclosure in the main
    content before printing and closes it again afterwards, so collapsed material prints. The

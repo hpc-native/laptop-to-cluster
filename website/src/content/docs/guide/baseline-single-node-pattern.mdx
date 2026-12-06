@@ -1,7 +1,7 @@
 ---
 title: "Baseline pattern: single-node service + workers"
 description: "How the smallest service-and-workers pattern runs inside one allocation, with readiness before workers and verification before success, and what you change to run your own service."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 l2c:
   kindLine: "Module 2 · Reading · about 15 min"
 ---
@@ -9,9 +9,11 @@ import TestedBadge from '../../../components/TestedBadge.astro';
 import Timeline from '../../../components/Timeline.astro';
 import Diagrams from '../../../components/Diagrams.astro';
 import ImplementationReference from '../../../components/ImplementationReference.astro';
-import { CURRENT_RECORD_ID } from '../../current-record';
+import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
 <TestedBadge record={CURRENT_RECORD_ID} />
+
+<TestedBadge record={CURRENT_PBS_RECORD_ID} />
 
 <section class="module-overview" aria-labelledby="module-overview-heading">
 
@@ -120,7 +122,7 @@ Two checks guard a run, and they adapt differently:
 
 ## Implementation reference {#implementation-reference-heading}
 
-The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.1.0` source on GitHub. Use the complete package when adapting and submitting the workflow.
+The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.1.0` source on GitHub: tag `v0.1.0` is the revision the test record ran, so the line numbers match it, while the package buttons open the current release. Use the complete package when adapting and submitting the workflow.
 
 </ImplementationReference>
 

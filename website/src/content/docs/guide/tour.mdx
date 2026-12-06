@@ -1,8 +1,10 @@
 ---
 title: "The five-minute tour"
 description: "Why docker compose up stops working on a shared cluster, what you do instead in six steps, and whether this guide is for you."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 prev: false
+tableOfContents:
+  maxHeadingLevel: 2
 l2c:
   kindLine: "Module 0 · Reading · about 5 min"
 ---
@@ -41,7 +43,7 @@ On your laptop, `docker compose up` starts every service of your project. A shar
 
 It teaches only as much Slurm, PBS and Apptainer as the example needs. It does not cover jobs that span several nodes, services that must stay up past a time limit, performance tuning or your center's own onboarding. For containers on HPC beyond the example, take the SC26 tutorial [Using Containers to Accelerate HPC](https://sc-tutorial.supercontainers.org/); for your center's own setup, read its user guide. The evaluation guide also lists [when not to use this pattern](/adoption/evaluate/#when-not).
 
-## The big idea
+## The allocation is the orchestrator {#the-big-idea}
 
 You ask the scheduler (the program, usually Slurm, that shares out the cluster; see [batch scheduler](/about/glossary/#batch-scheduler)) for a fixed share of one machine for a fixed time. That share is your [allocation](/about/glossary/#allocation). When it is granted, one script starts each service inside it, checks that they work, runs the job and cleans up. Everything stops when the allocation ends.
 

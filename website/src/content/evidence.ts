@@ -1,5 +1,6 @@
 import type { ApplicabilityRecord } from './schema';
 import { systemWhere } from './systems';
+import { REPOSITORY_URL } from './repository.mjs';
 
 /* The text a Tested badge shows, built only from a test record. TestedBadge and the
    applicability page render it; tests/unit/tested-badge.test.ts checks it against the records. */
@@ -18,6 +19,12 @@ export function namedVersion(name: string, version: string): string {
   const n = name.toLowerCase();
   return lower === n || lower.startsWith(`${n} `) ? version : `${name} ${version}`;
 }
+
+const COMMIT = /^[0-9a-f]{40}$/;
+/** A workflow revision as text: a 40-character commit shows its first 7 characters, a tag such as v0.1.0 as recorded. */
+export const revisionLabel = (revision: string): string => (COMMIT.test(revision) ? revision.slice(0, 7) : revision);
+/** The commit page of a 40-character revision in the public repository; undefined for a tag. */
+export const revisionHref = (revision: string): string | undefined => (COMMIT.test(revision) ? `${REPOSITORY_URL}/commit/${revision}` : undefined);
 
 /** Where the run happened, as public text says it: the center's name, or "a self-managed OpenPBS VM (Jetstream2)" for a self-managed system. */
 export const environmentWhere = (record: ApplicabilityRecord): string => systemWhere(record.environment.public_name);
@@ -53,7 +60,7 @@ export function recordSummary(record: ApplicabilityRecord): { tested: string; sc
       `Scheduler: ${namedVersion(record.scheduler.family, record.scheduler.version)}`,
       ...(record.environment.operator === 'self-managed' ? ['Run on a self-managed system, not by a computing center'] : []),
       `Runtime: ${namedVersion(record.runtime.name, record.runtime.version)}`,
-      `Workflow revision: ${record.workflow_revision}`,
+      `Workflow revision: ${revisionLabel(record.workflow_revision)}`,
       ...evidenceRows(record)[0].items,
       ...record.limitations,
     ],

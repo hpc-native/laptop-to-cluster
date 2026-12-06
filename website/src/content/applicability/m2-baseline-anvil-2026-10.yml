@@ -47,21 +47,27 @@ related_evidence:
     integrity: sha256:8b61ac4d05c45d09743b7788ce1f94cadc80dd1883cc977c06f016a03d2e1b69
     role: negative-test
 provenance:
+  - label: Slurm template (source)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: v0.1.0
+      path: workflows/baseline-slurm-apptainer/slurm/baseline.sbatch
+      integrity: sha256:890b68266320c1a3f6863d3b53a59aba788f374dc558c797d3658a84e7582a38
   - label: Released workflow package (source)
     reference:
-      repository: https://github.com/pnsinha/laptop-to-cluster
+      repository: https://github.com/hpc-native/laptop-to-cluster
       release: v0.1.0
       path: workflows/baseline-slurm-apptainer/README.md
       integrity: sha256:c711b40cf374131da0522ba9a3bfff9599063cd1f4e91f55a54b4f4f4879a261
   - label: Recorded evidence bundle (success run)
     reference:
-      repository: https://github.com/pnsinha/laptop-to-cluster
+      repository: https://github.com/hpc-native/laptop-to-cluster
       release: a56aaf7099344c225b66e310af6c83da22375523
       path: evidence/anvil-baseline-20261007-success/manifest.json
       integrity: sha256:8d8b83efa285c80aac3ca4fbec8dfe85b69f810077d582135dc24bb8919426d4
   - label: Recorded evidence bundle (readiness-timeout run)
     reference:
-      repository: https://github.com/pnsinha/laptop-to-cluster
+      repository: https://github.com/hpc-native/laptop-to-cluster
       release: a56aaf7099344c225b66e310af6c83da22375523
       path: evidence/anvil-baseline-20261007-readiness-timeout/manifest.json
       integrity: sha256:8b61ac4d05c45d09743b7788ce1f94cadc80dd1883cc977c06f016a03d2e1b69
