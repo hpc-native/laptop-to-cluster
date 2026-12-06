@@ -57,6 +57,18 @@ provenance:
       release: 3224992a68b0adf95f7024bee4bc7f45c9e3417b
       path: workflows/baseline-slurm-apptainer/README.md
       integrity: sha256:713da9691ca269e30d0140056e0b7ec238f0d7250c7b5c8f79414c504e8c7aa5
+  - label: Recorded evidence bundle (success run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: 0ae924181211c7013e4f05288a79afbb5e149897
+      path: evidence/polaris-baseline-20261203-success/manifest.json
+      integrity: sha256:eaf85c375005295b44ea25b86d582b58adf186304a966da0fdade1e2f0f4ddfd
+  - label: Recorded evidence bundle (readiness-timeout run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: 0ae924181211c7013e4f05288a79afbb5e149897
+      path: evidence/polaris-baseline-20261203-readiness-timeout/manifest.json
+      integrity: sha256:c5475586aff8687175cae7296be1a85a4714b6a4e6447b5de06fd0ef1f04671a
 review_after: "2027-04-02"
 resource_acknowledgment: alcf
 plain_language:
