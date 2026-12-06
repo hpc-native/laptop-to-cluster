@@ -825,7 +825,9 @@
   .concept__n { margin: 0; color: var(--muted); font-family: var(--font-technical); font-size: var(--l-caption); font-variant-numeric: tabular-nums; line-height: 1.9; }
   .concept__map { margin: 0; font-family: var(--font-display); font-size: var(--l-term); line-height: 1.35; }
   .concept__was { color: var(--text); }
-  .concept__to { margin-inline: 0.15em; color: var(--muted); font-family: var(--font-body); }
+  /* The arrow and the form stay on one line; the line may break only before the arrow. */
+  .concept__becomes { white-space: nowrap; }
+  .concept__arrow { margin-inline: 0.15em; color: var(--muted); font-family: var(--font-body); }
   .concept__term { display: inline-block; font-weight: var(--weight-semibold); text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: 0.18em; }
   .concept__note { max-inline-size: 60ch; margin: var(--space-1) 0 0; font-family: var(--font-reading); font-size: var(--l-body); line-height: 1.5; }
   /* Two columns of two when the section has room: the four ideas read in about half the height. */
@@ -935,6 +937,7 @@
   .crosswalk__bridge { margin: 0 0 var(--space-3); color: var(--text); font-family: var(--font-display); font-size: var(--l-term); font-weight: var(--weight-regular); line-height: 1.35; }
   .crosswalk__to { margin-inline: 0.3em 0.1em; color: var(--muted); font-family: var(--font-body); }
   .crosswalk__term { font-weight: var(--weight-semibold); }
+  .crosswalk__becomes { white-space: nowrap; }
   .crosswalk__pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .crosswalk__arrow { display: none; }
   .crosswalk__cluster { display: grid; gap: var(--space-3); min-inline-size: 0; }
@@ -949,7 +952,8 @@
   .crosswalk__n { display: inline-block; inline-size: 2rem; margin-inline-end: 0.5625rem; color: var(--muted); letter-spacing: normal; text-align: end; -webkit-user-select: none; user-select: none; }
   @container (min-width: 52rem) {
     .crosswalk__pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr); }
-    .crosswalk__arrow { display: block; align-self: center; color: var(--muted); font-size: 1.25rem; }
+    /* Level with the first code lines, not the middle of the column: the cluster side may hold two files. */
+    .crosswalk__arrow { display: block; align-self: start; margin-block-start: 2.75rem; color: var(--muted); font-size: 1.25rem; }
   }
 
   /* ---------- evidence: badge, panel, record summary ---------- */
