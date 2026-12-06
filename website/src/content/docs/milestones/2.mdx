@@ -90,6 +90,39 @@ What each release changed, newest first.
 <details class="release-history">
 <summary>Show the notes for every release</summary>
 
+<section class="release-notes" id="release-v0-4-1" aria-labelledby="release-v0-4-1-heading">
+
+### Release v0.4.1: included changes {#release-v0-4-1-heading}
+
+<h4 id="release-v0-4-1-added">Added</h4>
+
+- Milestone 2 and Module 2 show a Tested badge for each test record they rest on: the Slurm template on Purdue Anvil and the PBS template on ALCF Polaris. Evaluate and adopt shows both records' summaries.
+- Each test record opens with a one-line status: the label, the result, the run made to fail, the scheduler and runtime versions, the run date and the review date.
+- The SC26 page explains the poster's idea, layered install trees, from the poster itself, and its acknowledgment follows the links. Milestone 2 credits the poster for that research; a guide module is planned for Milestone 3.
+- The home page crosswalk's code takes the site's syntax colours, under each idea's tint.
+
+<h4 id="release-v0-4-1-changed">Changed</h4>
+
+- Milestone 1 has one release section and a two-column table. Milestone 2's tables drop columns in which every row was the same and link the templates by file name; Scope notes and the empty "None in this release" sections go; v0.4.0's notes are regrouped into fewer bullets with the same facts; and On this page lists the main sections only.
+- The About, Talks and papers, Attribution, Accessibility and Support pages are tighter: an opening paragraph and a tidier roadmap; the link policy in the Talks introduction and the I-GUIDE poster's own title; the acknowledgment in a quiet panel, roles and licenses as two-column lists, and no sponsorship line repeating the acknowledgment; no On this page list on the two one-screen pages; the log-sanitizing rule as a notice; a line on what each issue form is for; and the maintainer's email address shown.
+- Evaluate and adopt groups its reasons not to use the pattern into five, keeping every condition, and says what PBS does instead of the Slurm-only assumptions.
+- Test record pages show the configuration more compactly, list both runs in one evidence table, show a commit revision as a short link, and list under Provenance only the sources not already shown.
+- The glossary reads as two columns where there is room, and its labels section is headed "Status labels". On screen, the cheat sheet keeps step names whole and groups the error IDs; it still prints on one page.
+- Every lede takes the column's width and wraps like the text below it. Concept rows and crosswalk headings break before the arrow, and the crosswalk's arrow sits level with its first lines; Slurm and PBS tables keep directives on one line; the tour's big idea matches the home page; Module 1's README link follows the current release; Module 2 says why its excerpts quote v0.1.0; Module 3's worksheet headers are shorter; and Module 5's FROM line fits.
+- The release workflows use the Node 24 versions of their GitHub actions.
+
+<h4 id="release-v0-4-1-corrected">Corrected</h4>
+
+- The home page's four concept notes are in the text colour again; in v0.4.0 a class-name clash made them muted.
+- Each test record table had a frame inside a frame; it now has one, and its hashes break into even halves.
+- The Purdue Anvil test records point at the project's current repository address, and the October 2026 record cites the Slurm template it ran.
+- Module 4's Scratch root row no longer repeats a general Polaris sentence that belongs to the account row.
+
+<h4 id="release-v0-4-1-immutable-citation">Immutable citation</h4>
+
+Cite [repository release v0.4.1](https://github.com/hpc-native/laptop-to-cluster/releases/tag/v0.4.1).
+
+</section>
 <section class="release-notes" id="release-v0-4-0" aria-labelledby="release-v0-4-0-heading">
 
 <span id="release-v0-3-2"></span><span id="release-v0-3-2-heading"></span>
