@@ -1,7 +1,7 @@
 ---
 title: "Attribution and licenses"
 description: "Who made this guide, who funds it, the computing behind its test records, and its licenses."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 ---
 import ResourceAcknowledgments from '../../../components/ResourceAcknowledgments.astro';
 import { ACKNOWLEDGMENT_TEXT } from '../../acknowledgment';
@@ -10,38 +10,36 @@ import { ACKNOWLEDGMENT_TEXT } from '../../acknowledgment';
 
 ## Funding acknowledgment {#funding-acknowledgment}
 
+<div class="funding-panel">
 <p class="acknowledgment">{ACKNOWLEDGMENT_TEXT}</p>
+<p class="funding-panel__note">Every page’s footer links here.</p>
+</div>
 
 ## Attribution, roles, and funding {#attribution-heading}
 
-<p><strong>Author:</strong> Parmanand Sinha, 2026 BSSw Fellow, working in an individual fellowship capacity.</p>
-<p><strong>BSSw Fellowship mentor:</strong> <a href="https://www.paratools.com/" rel="external">Sameer Shende</a>, Research Professor and Director of the Performance Research Laboratory, University of Oregon, and President of ParaTools, Inc.</p>
-<p><strong>Professional affiliation:</strong> Computational Scientist, University of Chicago Research Computing Center. This affiliation is distinct from the author’s individual fellowship work.</p>
-<p><strong>Funds administration:</strong> Fellowship funds are administered through ParaTools, Inc., under subcontract from Sustainable Horizons Institute; the University of Chicago is the author’s employer and is not the fiscal administrator of this project.</p>
-<p><strong>Sponsorship:</strong> The BSSw Fellowship Program is sponsored by the U.S. Department of Energy and the National Science Foundation.</p>
-<p><strong>Non-endorsement:</strong> Funding and affiliation acknowledgments do not imply endorsement by the University of Chicago, the U.S. Department of Energy, the National Science Foundation, or BSSw.</p>
+<dl class="ledger">
+<div><dt>Author</dt><dd>Parmanand Sinha, 2026 BSSw Fellow, working in an individual fellowship capacity.</dd></div>
+<div><dt>BSSw Fellowship mentor</dt><dd><a href="https://www.paratools.com/" rel="external">Sameer Shende</a>, Research Professor and Director of the Performance Research Laboratory, University of Oregon, and President of ParaTools, Inc.</dd></div>
+<div><dt>Professional affiliation</dt><dd>Computational Scientist, University of Chicago Research Computing Center. This affiliation is distinct from the author’s individual fellowship work.</dd></div>
+<div><dt>Funds administration</dt><dd>Fellowship funds are administered through ParaTools, Inc., under subcontract from Sustainable Horizons Institute; the University of Chicago is the author’s employer and is not the fiscal administrator of this project.</dd></div>
+<div><dt>Non-endorsement</dt><dd>Funding and affiliation acknowledgments do not imply endorsement by the University of Chicago, the U.S. Department of Energy, the National Science Foundation, or BSSw.</dd></div>
+</dl>
 
 ## Computing resources {#computing-resources}
 
-This site’s test records come from runs on the systems below. For each system, the acknowledgment and the citations are worded as the organizations behind it ask, except that allocation numbers are left out.
+This site’s test records come from runs on the systems below. For each system, the acknowledgment and the citations are worded as the organizations behind it ask.
 
 <ResourceAcknowledgments />
 
 ## Licenses {#licenses}
 
-### Executable artifacts
-Executable source, workflow assets, configuration, CI automation, and validation code use the [Apache License 2.0](https://github.com/hpc-native/laptop-to-cluster/blob/main/LICENSE).
+<dl class="ledger">
+<div><dt id="executable-artifacts">Executable artifacts</dt><dd>Executable source, workflow assets, configuration, CI automation, and validation code use the <a href="https://github.com/hpc-native/laptop-to-cluster/blob/main/LICENSE">Apache License 2.0</a>.</dd></div>
+<div><dt id="documentation-and-training">Documentation and training</dt><dd>Original documentation, learning modules, training materials, and publishable evidence use <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>.</dd></div>
+<div><dt id="fonts">Fonts</dt><dd>The site’s fonts are self-hosted under the SIL Open Font License 1.1: Source Serif 4 (The Source Serif 4 Project Authors); IBM Plex Sans and IBM Plex Mono (IBM Corp.); and a subset of Noto Sans Symbols 2 for the diagram marks (The Noto Project Authors). Each font’s license file is published beside it.</dd></div>
+</dl>
 
-### Documentation and training
-Original documentation, learning modules, training materials, and publishable evidence use [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
-
-### Fonts
-The site’s fonts are self-hosted under the SIL Open Font License 1.1: Source Serif 4 (The Source Serif 4 Project Authors); IBM Plex Sans and IBM Plex Mono (IBM Corp.); and a subset of Noto Sans Symbols 2 for the diagram marks (The Noto Project Authors). Each font’s license file is published beside it.
-
-### Which license covers what {#category-and-third-party-records}
-The [license summary](https://github.com/hpc-native/laptop-to-cluster/blob/main/README.md#license) in the repository README says which parts of the project each license covers. Releases v0.1.0 and v0.2.0 also shipped an artifact inventory and a third-party record ([v0.1.0 inventory](https://github.com/hpc-native/laptop-to-cluster/blob/v0.1.0/artifact-inventory.yml), [v0.1.0 third-party record](https://github.com/hpc-native/laptop-to-cluster/blob/v0.1.0/THIRD_PARTY.yml), [v0.2.0 inventory](https://github.com/hpc-native/laptop-to-cluster/blob/v0.2.0/artifact-inventory.yml), [v0.2.0 third-party record](https://github.com/hpc-native/laptop-to-cluster/blob/v0.2.0/THIRD_PARTY.yml)); they describe those releases only.
-
-Every page's footer links to the [funding acknowledgment](#funding-acknowledgment) above.
+<span id="category-and-third-party-records"></span>The [license summary](https://github.com/hpc-native/laptop-to-cluster/blob/main/README.md#license) in the repository README says which parts of the project each license covers. Releases v0.1.0 and v0.2.0 also shipped an artifact inventory and a third-party record ([v0.1.0 inventory](https://github.com/hpc-native/laptop-to-cluster/blob/v0.1.0/artifact-inventory.yml), [v0.1.0 third-party record](https://github.com/hpc-native/laptop-to-cluster/blob/v0.1.0/THIRD_PARTY.yml), [v0.2.0 inventory](https://github.com/hpc-native/laptop-to-cluster/blob/v0.2.0/artifact-inventory.yml), [v0.2.0 third-party record](https://github.com/hpc-native/laptop-to-cluster/blob/v0.2.0/THIRD_PARTY.yml)); they describe those releases only.
 
 </article>
 

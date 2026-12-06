@@ -1,7 +1,7 @@
 ---
 title: "One-page cheat sheet"
 description: "A printable reference for one cluster run: the six steps, how Compose ideas map to the cluster, what to set before you submit, and what the error IDs mean."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 ---
 import { CURRENT_RECORD_PATH } from '../../current-record';
 import Acknowledgment from '../../../components/Acknowledgment.astro';
@@ -16,6 +16,8 @@ Each idea keeps its shape, so the sheet still works in black and white: <span cl
 
 ## Six steps in one allocation
 
+<div class="cs-steps">
+
 | Step | What the script does |
 |---|---|
 | 1 Get an allocation | Asks for one node and a time limit, checks its inputs and makes a private job folder <span class="concept-mark" data-concept="scratch" aria-hidden="true">▲</span> |
@@ -25,6 +27,8 @@ Each idea keeps its shape, so the sheet still works in black and white: <span cl
 | 5 Verify results | With the coordinator still up, checks the results. Only a full pass writes `result.json` |
 | 6a Clean up | An exit trap asks every child process to stop, and the job folder is kept |
 | 6b Forced stop | A child still running after `CLEANUP_TIMEOUT` seconds is forced to stop (**Shim-tested**) |
+
+</div>
 
 ## Compose idea to cluster form
 
@@ -82,7 +86,7 @@ Done means the last log line the script printed begins `BSSW workflow completed`
 
 ## If it fails
 
-Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: `BSSW-PREQ-SLURM` (64), `BSSW-PREQ-PBS` (64, **Shim-tested**), `BSSW-PREQ-APPTAINER` (65), `BSSW-PREQ-COMMAND` (66), `BSSW-PREQ-VALUE` (67), `BSSW-PREQ-IMAGE` (68), `BSSW-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `BSSW-INTEGRITY-INPUT` (70, **Shim-tested**), `BSSW-INTEGRITY-IMAGE` (71), `BSSW-PREQ-STORAGE` (72), `BSSW-COORDINATOR-EXIT` (74, **Shim-tested**), `BSSW-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait), `BSSW-WORKER-EXIT` (76, **Shim-tested**), `BSSW-VERIFY-RESULT` (77, **Shim-tested**), `BSSW-CLEANUP-SIGNAL` (78), `BSSW-CLEANUP-CHILD` (79, **Shim-tested**).
+Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: <span class="cs-group">`BSSW-PREQ-SLURM` (64), `BSSW-PREQ-PBS` (64, **Shim-tested**), `BSSW-PREQ-APPTAINER` (65), `BSSW-PREQ-COMMAND` (66), `BSSW-PREQ-VALUE` (67), `BSSW-PREQ-IMAGE` (68), `BSSW-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `BSSW-INTEGRITY-INPUT` (70, **Shim-tested**), `BSSW-INTEGRITY-IMAGE` (71), `BSSW-PREQ-STORAGE` (72),</span> <span class="cs-group">`BSSW-COORDINATOR-EXIT` (74, **Shim-tested**), `BSSW-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait),</span> <span class="cs-group">`BSSW-WORKER-EXIT` (76, **Shim-tested**), `BSSW-VERIFY-RESULT` (77, **Shim-tested**), `BSSW-CLEANUP-SIGNAL` (78), `BSSW-CLEANUP-CHILD` (79, **Shim-tested**).</span>
 
 ## Do not
 

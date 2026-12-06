@@ -1,7 +1,7 @@
 ---
 title: "Glossary"
 description: "Definitions for the HPC and container terms used across the Laptop-to-Cluster guide."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 ---
 <article class="glossary">
 
@@ -40,7 +40,7 @@ Each entry starts in plain language. The "Compose" notes show what the idea repl
 <dd>An approved, encrypted path from your own computer to a service on a compute node, if your center allows one. <span class="glossary__compose"><em>Compose:</em> replaces a published port.</span></dd>
 </dl>
 
-## Evidence words
+## Status labels {#evidence-words}
 
 <dl>
 <dt id="evidence-vocabulary"><strong>Tested, Shim-tested, Designed, not run</strong></dt>

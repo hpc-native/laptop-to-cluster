@@ -1,7 +1,7 @@
 ---
 title: "Apptainer and Charliecloud"
 description: "The same OCI image under two rootless container runtimes: how Apptainer and Charliecloud build and run it, and where they differ."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 l2c:
   kindLine: "Module 5 · Reading · about 20 min"
 ---
@@ -47,7 +47,7 @@ Both runtimes also depend on a [user namespace](/about/glossary/#user-namespace)
 This guide's image comes from `container/Apptainer.def`: a Python base image pinned by its digest, the scripts in `bin/` copied to `/opt/bssw/bin`, and two environment variables. The package has no Dockerfile. A Charliecloud recipe would need the same base, the same files and the same variables, plus an empty `/work` folder, for the reason given under [the launch line](#the-launch-line-mapped). This sketch is Designed, not run. Take the digest from `container/image-lock.json`.
 
 ```
-FROM docker.io/library/python@sha256:<digest from container/image-lock.json>
+FROM docker.io/library/python@sha256:<digest>
 COPY bin/ /opt/bssw/bin/
 RUN chmod 0555 /opt/bssw/bin/*.py && mkdir /work
 ENV PYTHONDONTWRITEBYTECODE=1

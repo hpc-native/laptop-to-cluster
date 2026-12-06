@@ -1,7 +1,7 @@
 ---
 title: "Translate a Compose file"
 description: "See what each part of your Compose file becomes on a cluster, then edit the example job to run your own services."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 l2c:
   kindLine: "Module 3 · Reading · about 25 min"
 ---
@@ -35,7 +35,7 @@ Results plus an acceptable restart means continue. A stable public endpoint, a s
 
 Make a copy of this worksheet and add one row for each service.
 
-| Service | Role | Waits for | Writes | Listens on | Needs a GPU? |
+| Service | Role | Waits for | Writes | Port | GPU? |
 |---|---|---|---|---|---|
 | (name) | coordinator, worker, one-shot job, data store or interface | the service it depends on, and what proves that service is ready | the paths it writes | the port it serves | yes or no |
 

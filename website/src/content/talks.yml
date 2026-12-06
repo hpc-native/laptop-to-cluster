@@ -16,12 +16,12 @@
   location: "Chicago, IL"
   links:
     - { label: "Poster and summary in the SC26 proceedings", href: "https://sc26.supercomputing.org/proceedings/posters/poster_pages/rpost284.html" }
-    - { label: "Poster page", href: "/events/sc26-2026/" }
+    - { label: "Event page", href: "/events/sc26-2026/" }
     - { label: "Poster artifact repository", href: "https://github.com/pnsinha/union-of-containers/tree/sc26-poster" }
 - id: iguide-forum-2026-poster
   kind: poster
-  title: "I-GUIDE Forum 2026 poster"
+  title: "Geospatial AI on HPC: Infrastructure Contracts for Reproducible Containerized Workflows"
   venue: "I-GUIDE Forum 2026"
   event_date: "2026-08-05"
   links:
-    - { label: "Poster and companion page", href: "/events/iguide-forum-2026/" }
+    - { label: "Event page and poster PDF", href: "/events/iguide-forum-2026/" }

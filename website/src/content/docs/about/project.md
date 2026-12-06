@@ -1,19 +1,15 @@
 ---
 title: "About the Laptop-to-Cluster Guide"
 description: "What this project is, who it serves, and what each milestone covers."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 ---
 <article>
 
-## What this is
-
-A public guide that helps scientific software practitioners translate multi-service Docker Compose stacks into scheduler-managed, rootless-container workflows on shared HPC. It is the output of the 2026 BSSw Fellowship, running April 2026 through April 2027.
-
-## Who it is for
-
-Practitioners adapting their own stack, educators teaching the model, and fellowship reviewers examining the published work. All content is public and requires no account.
+<span id="what-this-is"></span><span id="who-it-is-for"></span>A public guide that helps scientific software practitioners translate multi-service Docker Compose stacks into scheduler-managed, rootless-container workflows on shared HPC. It is the output of the 2026 BSSw Fellowship, running April 2026 through April 2027, and is for practitioners adapting their own stack, educators teaching the model, and fellowship reviewers examining the published work. All content is public and requires no account.
 
 ## Milestone roadmap
+
+<div class="roadmap-table">
 
 | Milestone | Due | Focus | Status |
 |---|---|---|---|
@@ -22,7 +18,9 @@ Practitioners adapting their own stack, educators teaching the model, and fellow
 | Milestone 3 | Mar 2027 | Training: reusable training packages, container-first Python guidance, and reusing one CPU software layer across GPU variants (layered install trees), moved from Milestone 2 | Planned |
 | Milestone 4 | Apr 2027 | Release: adoption checklist, HPC Best Practices webinar, BSSw.io post, v1.0 tag | Planned |
 
-Each milestone page labels what was run and what was not. For example, Milestone 2’s PBS template is Tested on ALCF Polaris, and Charliecloud with this workflow is Designed, not run. Neither milestone page claims that one launch script runs unchanged at every center.
+</div>
+
+Each milestone page labels what was run and what was not, and neither claims that one launch script runs unchanged at every center.
 
 ## Authority
 
