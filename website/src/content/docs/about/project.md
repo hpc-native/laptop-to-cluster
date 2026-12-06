@@ -15,7 +15,7 @@ lastUpdated: 2026-12-05
 |---|---|---|---|
 | [Milestone 1](/milestones/1/) | Jul 2026 | Foundation: project site and public repo, first two modules, baseline single-node workflow on Slurm + Apptainer | Delivered |
 | [Milestone 2](/milestones/2/) | Dec 2026 | Portability: Slurm and PBS launch templates ([Module 4](/guide/slurm-and-pbs-templates/)), Apptainer and Charliecloud with their portability boundaries ([Module 5](/guide/apptainer-and-charliecloud/)), and community talks and posters | In progress |
-| Milestone 3 | Mar 2027 | Training: reusable training packages, container-first Python guidance, and a guide module on reusing one CPU software layer across GPU variants (layered install trees), the subject of the SC26 poster | Planned |
+| Milestone 3 | Mar 2027 | Training: reusable training packages, container-first Python guidance, and a guide module on reusing one CPU software layer across GPU variants (layered install trees), building on the [SC26 poster](/events/sc26-2026/) | Planned |
 | Milestone 4 | Apr 2027 | Release: adoption checklist, HPC Best Practices webinar, BSSw.io post, v1.0 tag | Planned |
 
 </div>
