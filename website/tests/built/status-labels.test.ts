@@ -7,7 +7,7 @@ import { pages } from './dist';
    its main element. A colon may sit between the label and the definition. Every other page uses the
    labels without defining them; the pages in POINTERS link to the glossary's entry instead. */
 const HOME = '/about/glossary/';
-const POINTERS = ['/guide/tour/', '/about/cheat-sheet/', '/adoption/evaluate/', '/guide/compose-to-hpc-translation/', '/guide/slurm-and-pbs-templates/', '/guide/apptainer-and-charliecloud/'];
+const POINTERS = ['/guide/tour/', '/about/cheat-sheet/', '/adoption/evaluate/', '/adoption/related-tools/', '/guide/compose-to-hpc-translation/', '/guide/slurm-and-pbs-templates/', '/guide/apptainer-and-charliecloud/'];
 const ENTRY = '/about/glossary/#evidence-vocabulary';
 
 /* Visible text: a tag that starts a block reads as a space, an inline tag (strong, a, code) as

@@ -23,14 +23,14 @@ On a laptop, Compose keeps your services running. On a shared cluster, something
 
 When a service must outlive a wall-time limit, centers arrive at one shape: a gateway on a server outside the cluster, with the model servers running as ordinary batch jobs that the gateway submits and replaces.
 
-| System | What it shows | Checked |
-|---|---|---|
-| ALCF FIRST, Argonne ([paper](https://arxiv.org/abs/2510.13724), [code](https://github.com/argonne-lcf/FIRST)) | An OpenAI-compatible gateway outside the cluster. In the first version, Globus Compute starts vLLM as batch jobs. The second runs replicas inside pilot jobs, puts each behind a per-node NGINX on a Unix socket, and sends a replica traffic only once it answers with a 2xx status and, if configured, a matching body. The second version has a PBS adapter only. | Nov 2026 |
-| GWDG Chat AI and SAIA, Göttingen ([paper](https://doi.org/10.1007/s11227-026-08508-3), [code](https://github.com/gwdg/saia-hpc)) | The web side runs under Docker Compose on a VM; the authors write that the cluster "is only expected to provide Slurm itself". The scheduler script routes traffic to a new job once it answers HTTP at all (any status from 200 to 499), and picks a random port per job "as Slurm provides no network virtualization". The code is under GPL-3.0. | Nov 2026 |
+| System | What it shows |
+|---|---|
+| [ALCF FIRST](https://arxiv.org/abs/2510.13724), Argonne ([FIRST code](https://github.com/argonne-lcf/FIRST)) | An OpenAI-compatible gateway outside the cluster. In the first version, Globus Compute starts vLLM as batch jobs. The second runs replicas inside pilot jobs, puts each behind a per-node NGINX on a Unix socket, and sends a replica traffic only once it answers with a 2xx status and, if configured, a matching body. The second version has a PBS adapter only. (Checked Nov 2026.) |
+| [GWDG Chat AI and SAIA](https://doi.org/10.1007/s11227-026-08508-3), Göttingen ([saia-hpc code](https://github.com/gwdg/saia-hpc)) | The web side runs under Docker Compose on a VM; the authors write that the cluster "is only expected to provide Slurm itself". The scheduler script routes traffic to a new job once it answers HTTP at all (any status from 200 to 499), and picks a random port per job "as Slurm provides no network virtualization". The code is under GPL-3.0. (Checked Nov 2026.) |
 
 **How this guide differs.** These are services with operators. This guide is for a stack that lives for one job. If your stack has to stay up, this shape, or a service your center already runs, is the better answer.
 
-## Your center runs it for you {#center-packaged}
+## Center platforms, and sending one step out {#center-packaged}
 
 Before you translate anything, check what your center already offers.
 
@@ -47,7 +47,7 @@ If your center runs Kubernetes, use it for services. These projects connect Comp
 
 ## Container runtimes you may meet {#runtimes}
 
-[Apptainer](https://apptainer.org/) and [Charliecloud](https://charliecloud.io/) run containers as an ordinary user. This guide's example uses Apptainer, which is Tested on Purdue Anvil and ALCF Polaris; with Charliecloud the pattern is [Designed, not run](/adoption/evaluate/#not-tested). Apptainer can also run a container as a background service ([`apptainer instance start`](https://apptainer.org/docs/user/main/running_services.html)), but an instance keeps running after the command that started it returns, so it is not a job step of its own that the scheduler can report on or stop. This guide starts each service with `apptainer exec` in its own job step instead.
+[Apptainer](https://apptainer.org/) and [Charliecloud](https://charliecloud.io/) run containers as an ordinary user. This guide's example uses Apptainer, which is Tested on Purdue Anvil and ALCF Polaris; with Charliecloud the pattern is [Designed, not run](/about/glossary/#evidence-vocabulary). Apptainer can also run a container as a background service ([`apptainer instance start`](https://apptainer.org/docs/user/main/running_services.html)), but an instance keeps running on its own after the command that started it returns. This guide starts each service so that the job tracks it instead: under Slurm, with `apptainer exec` in its own job step; under PBS, as a background process of the job script.
 
 ## Started is not ready {#started-is-not-ready}
 
