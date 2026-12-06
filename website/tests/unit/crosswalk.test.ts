@@ -7,7 +7,13 @@ import { CROSSWALK, CROSSWALK_REVISION } from '../../src/content/crosswalk';
    line is that line of the file at CROSSWALK_REVISION, word for word. Read from the tag, not the working
    tree, so a later change to the script cannot make the panes quote code the test record did not run. */
 const root = fileURLToPath(new URL('../../..', import.meta.url));
-const file = (path: string) => execFileSync('git', ['show', `${CROSSWALK_REVISION}:workflows/baseline-slurm-apptainer/${path}`], { cwd: root, encoding: 'utf8' }).split('\n');
+const file = (path: string) => {
+  try {
+    return execFileSync('git', ['show', `${CROSSWALK_REVISION}:workflows/baseline-slurm-apptainer/${path}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
+  } catch {
+    throw new Error(`the crosswalk is checked against tag ${CROSSWALK_REVISION}, which this checkout does not have (git fetch --tags)`);
+  }
+};
 const FILES: Record<string, string> = { sbatch: 'slurm/baseline.sbatch', coordinator: 'bin/coordinator.py' };
 
 describe('crosswalk excerpts', () => {

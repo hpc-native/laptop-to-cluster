@@ -40,11 +40,23 @@ set -m
 bash "$WORKFLOW_ROOT/slurm/baseline.sbatch" &
 job=$!
 set +m
+# The job must lead its own process group, or the record below could not see what it left running.
+job_group=$(ps -o pgid= -p "$job" 2>/dev/null) || job_group=""
+job_group=${job_group//[[:space:]]/}
 wait "$job"
 status=$?
 # Before stopping anything, record what the job left running when it exited. The job's own cleanup
-# should have stopped every step it started, so this file should be empty.
-ps -A -o pid= -o pgid= -o command= | awk -v group="$job" '$2 == group' > "$OUTPUT_ROOT/left-running.txt"
+# should have stopped every step it started, so this file should be empty. A record that cannot be
+# trusted says so, rather than coming out empty.
+left="$OUTPUT_ROOT/left-running.txt"
+if [[ -n "$job_group" && "$job_group" != "$job" ]]; then
+  printf 'not checked: the job did not run in its own process group\n' > "$left"
+elif ! snapshot=$(ps -A -o pid= -o pgid= -o command=) ||
+  ! awk -v self="$$" '$1 == self { found = 1 } END { exit !found }' <<< "$snapshot"; then
+  printf 'not checked: the process list could not be read\n' > "$left"
+else
+  awk -v group="$job" '$2 == group' <<< "$snapshot" > "$left"
+fi
 if kill -0 -- "-$job" 2>/dev/null; then
   kill -TERM -- "-$job" 2>/dev/null
   for _ in {1..20}; do kill -0 -- "-$job" 2>/dev/null || break; sleep 0.1; done

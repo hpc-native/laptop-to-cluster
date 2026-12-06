@@ -14,4 +14,5 @@ tokens, input payloads, and source paths.
 The job runs in its own process group. When it exits, the runner writes any
 process the job left running to `left-running.txt` in the output folder, then
 stops them, as a scheduler does at job end. The job's own cleanup should leave
-that file empty.
+that file empty. If the runner cannot take that record, because `ps` fails or
+the job did not get its own process group, the file says "not checked" and why.
