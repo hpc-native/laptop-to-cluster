@@ -63,6 +63,7 @@ export default defineConfig({
         ] },
         { label: 'For center staff', items: [
           'adoption/evaluate',
+          'adoption/related-tools',
           { label: 'Test record: Anvil (Slurm)', link: CURRENT_RECORD_PATH },
           { label: 'Test record: Polaris (PBS)', link: CURRENT_PBS_RECORD_PATH },
         ] },

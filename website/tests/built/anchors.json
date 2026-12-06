@@ -124,6 +124,16 @@
   "what-it-is",
   "when-not"
  ],
+ "/adoption/related-tools/": [
+  "center-packaged",
+  "key-points",
+  "kubernetes",
+  "outside-the-cluster",
+  "runtimes",
+  "sources-scope-heading",
+  "started-is-not-ready",
+  "who-keeps-it-running"
+ ],
  "/applicability/m1-baseline-anvil/": [
   "assumptions",
   "evidence-and-integrity",

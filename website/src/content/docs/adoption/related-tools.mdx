@@ -1,0 +1,82 @@
+---
+title: "Related tools"
+description: "Where this guide sits among the tools that run services on shared clusters, sorted by who keeps the services running, and when one of them fits better."
+lastUpdated: 2026-12-05
+next: { link: '/diagnostics/', label: 'Troubleshooting' }
+l2c:
+  kindLine: "Adoption guide · about 5 min"
+---
+
+<article>
+
+This guide adds nothing to your cluster: one batch job, one launch script and a rootless container runtime. Other tools solve problems next door to that one. This page groups representative ones by a single question, says what each asks of your center, and points to the better choice when this guide is not it. Each entry gives the month its source was checked. Apart from Apptainer, which runs this guide's own example, this project has not run any of these tools; follow the links before you decide.
+
+## Who keeps the services running? {#who-keeps-it-running}
+
+On a laptop, Compose keeps your services running. On a shared cluster, something else has to, and it lives in one of three places:
+
+- **Inside your batch job.** Everything starts and stops with the allocation. This is the pattern in this guide; choose it when your stack produces results and can restart as a whole (see the [decision grid](/adoption/evaluate/#decision-grid-results-or-uptime)).
+- **On a server outside the cluster.** A gateway submits batch jobs, routes traffic to them and replaces them when they end. The service can stay up for weeks, but someone has to run that server.
+- **In your center's platform.** Your center runs the app for you, for example as an Open OnDemand app or on Kubernetes.
+
+## A server outside the cluster keeps it running {#outside-the-cluster}
+
+When a service must outlive a wall-time limit, centers arrive at one shape: a gateway on a server outside the cluster, with the model servers running as ordinary batch jobs that the gateway submits and replaces.
+
+| System | What it shows | Checked |
+|---|---|---|
+| ALCF FIRST, Argonne ([paper](https://arxiv.org/abs/2510.13724), [code](https://github.com/argonne-lcf/FIRST)) | An OpenAI-compatible gateway outside the cluster. In the first version, Globus Compute starts vLLM as batch jobs. The second runs replicas inside pilot jobs, puts each behind a per-node NGINX on a Unix socket, and sends a replica traffic only once it answers with a 2xx status and, if configured, a matching body. The second version has a PBS adapter only. | Nov 2026 |
+| GWDG Chat AI and SAIA, Göttingen ([paper](https://doi.org/10.1007/s11227-026-08508-3), [code](https://github.com/gwdg/saia-hpc)) | The web side runs under Docker Compose on a VM; the authors write that the cluster "is only expected to provide Slurm itself". The scheduler script routes traffic to a new job once it answers HTTP at all (any status from 200 to 499), and picks a random port per job "as Slurm provides no network virtualization". The code is under GPL-3.0. | Nov 2026 |
+
+**How this guide differs.** These are services with operators. This guide is for a stack that lives for one job. If your stack has to stay up, this shape, or a service your center already runs, is the better answer.
+
+## Your center runs it for you {#center-packaged}
+
+Before you translate anything, check what your center already offers.
+
+- [Open OnDemand](https://openondemand.org/) is how many centers give browser access to apps that run inside a job. A browser in an Open OnDemand desktop on the same compute node can reach a service that listens only on loopback, with no SSH tunnel; in this guide that path is Designed, not run. Ask your center which apps and desktops it offers. (Checked Nov 2026.)
+- [Globus Compute](https://www.globus.org/compute) sends one step out to a cluster through an endpoint there, which can submit it through Slurm or PBS Pro, and brings the result back. [Globus Flows](https://www.globus.org/platform/services/flows) chains such steps; it starts nothing on a cluster itself, and any step that runs on a cluster goes through a Globus Compute endpoint. (Checked Nov 2026.)
+
+## Kubernetes and Slurm together {#kubernetes}
+
+If your center runs Kubernetes, use it for services. These projects connect Compose, Kubernetes and Slurm; Kompose and Move2Kube run on your own machine, and the others are set up by an administrator. (Checked Nov 2026.)
+
+- **From Compose to Kubernetes:** [Kompose](https://kompose.io/) and [Move2Kube](https://move2kube.konveyor.io/) translate a Compose file into Kubernetes resources. This guide translates the same file for Slurm or PBS.
+- **Batch work on Kubernetes:** [Volcano](https://volcano.sh/) is a batch scheduler for Kubernetes.
+- **Slurm on Kubernetes:** SchedMD's Slinky [slurm-operator](https://github.com/SlinkyProject/slurm-operator) runs Slurm itself in Kubernetes pods.
+
+## Container runtimes you may meet {#runtimes}
+
+[Apptainer](https://apptainer.org/) and [Charliecloud](https://charliecloud.io/) run containers as an ordinary user. This guide's example uses Apptainer, which is Tested on Purdue Anvil and ALCF Polaris; with Charliecloud the pattern is [Designed, not run](/adoption/evaluate/#not-tested). Apptainer can also run a container as a background service ([`apptainer instance start`](https://apptainer.org/docs/user/main/running_services.html)), but an instance keeps running after the command that started it returns, so it is not a job step of its own that the scheduler can report on or stop. This guide starts each service with `apptainer exec` in its own job step instead.
+
+## Started is not ready {#started-is-not-ready}
+
+Slurm's `--dependency=after:` and a plain Compose `depends_on` fire when the other process **starts**, not when it can answer. The gateways above add a check before sending traffic, and the checks differ in how much they prove:
+
+1. The process has started (`--dependency=after:`, `depends_on`).
+2. It answers HTTP at all (GWDG's scheduler).
+3. It answers with a 2xx status and, if configured, a matching body (FIRST's second version).
+4. It gives the exact answer the application defines (this guide's [readiness gate](/about/glossary/#readiness-gate)).
+
+<section class="key-points" aria-labelledby="key-points">
+
+## Key points
+
+- Sort the tools by one question: who keeps the services running, the batch job, a server outside the cluster, or your center.
+- Services that must stay up, as at Argonne and Göttingen, keep a gateway outside the cluster and run their model servers as batch jobs.
+- Started is not ready: the tools that serve traffic check that a service answers first, and this guide waits for the exact answer.
+- Apart from Apptainer, which runs this guide's example, this project has not run these tools; each entry links to the project's own description, with the month it was checked.
+
+</section>
+
+</article>
+<section class="sources-scope" aria-labelledby="sources-scope-heading">
+
+## Sources and scope {#sources-scope-heading}
+
+<details>
+<summary>Review source roles and citations</summary>
+<ul><li data-authority="project-decision"><strong>Project decision:</strong> Related tools are described from each project's own documentation, code or paper, checked in November 2026; quotations are from those sources. This page lists tools named in the US-RSE’26 talk and peer-reviewed work. Apart from Apptainer, which runs this guide's example, this project has not run, tested or evaluated any of them, so no Tested label applies to them; statements about this guide's own example rest on its test records, linked from <a href="/adoption/evaluate/#not-tested">What was tested where</a>. This page is context for evaluators, not a listed deliverable. <cite><a href="/milestones/2/#dissemination">Milestone 2 dissemination plan</a></cite></li></ul>
+<p>Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>
+</details>
+</section>

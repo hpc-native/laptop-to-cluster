@@ -68,8 +68,8 @@ describe('page endings', () => {
   }
 
   /* Key points is a recap card (section.key-points, styled in custom.css) on every module and on
-     Evaluate and adopt; its h2 keeps the key-points id and its place in "On this page". */
-  for (const path of [...MODULES, '/adoption/evaluate/']) {
+     Evaluate and adopt and Related tools; its h2 keeps the key-points id and its place in "On this page". */
+  for (const path of [...MODULES, '/adoption/evaluate/', '/adoption/related-tools/']) {
     it(`${path} sets Key points in its card`, () => {
       const source = html(path);
       const main = source.slice(source.indexOf('<main'), source.indexOf('</main>'));
