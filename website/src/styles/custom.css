@@ -1127,12 +1127,12 @@
   .code-copy__status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hash, .integrity { overflow-wrap: anywhere; word-break: break-word; }
   .astro-code { color: var(--shiki-light); background-color: var(--surface); }
-  .astro-code span { color: var(--shiki-light); }
+  .astro-code span, .crosswalk__tok { color: var(--shiki-light); }
   @media screen and (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .astro-code, :root:not([data-theme="light"]) .astro-code span { color: var(--shiki-dark); }
+    :root:not([data-theme="light"]) .astro-code, :root:not([data-theme="light"]) .astro-code span, :root:not([data-theme="light"]) .crosswalk__tok { color: var(--shiki-dark); }
   }
   @media screen {
-    :root[data-l2c-js][data-theme="dark"] .astro-code, :root[data-l2c-js][data-theme="dark"] .astro-code span { color: var(--shiki-dark); }
+    :root[data-l2c-js][data-theme="dark"] .astro-code, :root[data-l2c-js][data-theme="dark"] .astro-code span, :root[data-l2c-js][data-theme="dark"] .crosswalk__tok { color: var(--shiki-dark); }
   }
 
   /* ---------- diagrams: drawn at their design size (a 720-unit viewBox at 45rem), so SVG text is
@@ -1445,6 +1445,7 @@
     .crosswalk__panel[data-concept] .crosswalk__line:not(.crosswalk__gap) { border-inline-start-color: CanvasText; }
     .crosswalk__tab[aria-selected="true"] { border-color: Highlight; }
     .astro-code, .astro-code span { color: CanvasText; background-color: Canvas; }
+    .crosswalk__tok { color: CanvasText; }
   }
   @media print {
     .table-overflow__instruction { display: none; }
