@@ -10,3 +10,8 @@ Each run uses a private job-scoped directory, preserves separate coordinator,
 readiness, worker, verification, and diagnostic logs, and prints only the fixture
 runtime path. Diagnostic messages intentionally exclude account names, hostnames,
 tokens, input payloads, and source paths.
+
+The job runs in its own process group. When it exits, the runner writes any
+process the job left running to `left-running.txt` in the output folder, then
+stops them, as a scheduler does at job end. The job's own cleanup should leave
+that file empty.

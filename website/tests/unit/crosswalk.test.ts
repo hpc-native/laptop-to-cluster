@@ -1,15 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CROSSWALK } from '../../src/content/crosswalk';
+import { CROSSWALK, CROSSWALK_REVISION } from '../../src/content/crosswalk';
 
-/* The home page crosswalk quotes the workflow's own lines: each numbered line is that line of the file,
-   word for word (the files are unchanged since v0.1.0, the revision the panes name). */
-const file = (path: string) => readFileSync(new URL(`../../../workflows/baseline-slurm-apptainer/${path}`, import.meta.url), 'utf8').split('\n');
+/* The home page crosswalk quotes the workflow's own lines at the revision its panes name: each numbered
+   line is that line of the file at CROSSWALK_REVISION, word for word. Read from the tag, not the working
+   tree, so a later change to the script cannot make the panes quote code the test record did not run. */
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+const file = (path: string) => execFileSync('git', ['show', `${CROSSWALK_REVISION}:workflows/baseline-slurm-apptainer/${path}`], { cwd: root, encoding: 'utf8' }).split('\n');
 const FILES: Record<string, string> = { sbatch: 'slurm/baseline.sbatch', coordinator: 'bin/coordinator.py' };
 
 describe('crosswalk excerpts', () => {
   for (const pane of CROSSWALK.panes.filter(({ id }) => id in FILES)) {
-    it(`quote ${FILES[pane.id]} line for line`, () => {
+    it(`quote ${FILES[pane.id]} line for line at ${CROSSWALK_REVISION}`, () => {
       const lines = file(FILES[pane.id]);
       for (const { n, text } of pane.lines) expect(lines[n! - 1], `${pane.file}:${n}`).toBe(text);
     });

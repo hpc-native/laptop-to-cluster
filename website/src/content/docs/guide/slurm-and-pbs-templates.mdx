@@ -127,7 +127,7 @@ A PBS job id is a number followed by the server name, such as `1234.server`, or 
 ```sh
 # slurm/baseline.sbatch
 step_exec() {
-  "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
+  exec "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
 }
 step_exec "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
   python3 "$APP_ROOT/coordinator.py" --input /work/input.json \

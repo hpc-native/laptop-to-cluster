@@ -62,4 +62,16 @@ describe('single-node baseline deterministic fixtures', () => {
       .split('\n').filter((line) => line.includes(execution.outputDir));
     expect(left, left.join('\n')).toEqual([]);
   });
+
+  /* The job's own cleanup must stop every step it started. The fake runtime stops what a job leaves
+     running, as a scheduler does at job end, and that would hide a cleanup that signals the wrong
+     process; so look at what was still running at the moment the job script exited. */
+  it.each(['success', 'readiness-timeout', 'worker-failure', 'verification-failure', 'cleanup-failure'])(
+    'stops every step it started before the %s job ends',
+    (scenario) => {
+      const execution = run(scenario);
+      const left = readFileSync(join(execution.outputDir, 'left-running.txt'), 'utf8');
+      expect(left, left).toBe('');
+    },
+  );
 });

@@ -76,7 +76,7 @@ container_exec() {
 }
 
 step_exec() {
-  "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
+  exec "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
 }
 
 cleanup() {
