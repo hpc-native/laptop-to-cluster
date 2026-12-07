@@ -5,7 +5,7 @@
 import { getCollection } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { environmentWhere, evidenceRows, formatDate, formatMonthYear, namedVersion, revisionHref, revisionLabel } from '../../content/evidence';
+import { environmentWhere, evidenceRelease, evidenceRows, formatDate, formatMonthYear, namedVersion, revisionHref, revisionLabel } from '../../content/evidence';
 import type { ApplicabilityRecord, RepoRef } from '../../content/schema';
 import { RESOURCE_ACKNOWLEDGMENTS } from '../../content/resource-acknowledgments';
 import ProviderAcknowledgment from '../../components/ProviderAcknowledgment.astro';
@@ -19,8 +19,9 @@ const { record } = Astro.props as { record: ApplicabilityRecord };
 const REPOSITORY = REPOSITORY_URL;
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 const repositoryHref = (reference: RepoRef) => `${reference.repository}/blob/${encodeURIComponent(reference.release)}/${encodePath(reference.path)}${reference.line_anchor ?? ''}`;
-/* Evidence is linked at the release that ships it: a provenance entry for the same path names it; otherwise the workflow revision. */
-const evidenceHref = (path: string) => `${REPOSITORY}/blob/${encodeURIComponent(record.provenance.find(({ reference }) => reference.path === path)?.reference.release ?? record.workflow_revision)}/${encodePath(path)}`;
+/* Evidence is linked at the release that ships it: a provenance entry for the same path names it; otherwise the workflow
+   revision (evidenceRelease, which validate:evidence checks). */
+const evidenceHref = (path: string) => `${REPOSITORY}/blob/${encodeURIComponent(evidenceRelease(record, path))}/${encodePath(path)}`;
 /* A README from an earlier release says so, and points at the current one. */
 const release = currentRelease();
 const readme = record.provenance.map(({ reference }) => reference).find(({ path, release: at }) => /(?:^|\/)README\.md$/.test(path) && at !== release);

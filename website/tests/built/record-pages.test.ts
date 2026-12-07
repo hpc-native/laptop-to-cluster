@@ -2,11 +2,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { revisionHref, revisionLabel } from '../../src/content/evidence';
+import { evidenceRelease, revisionHref, revisionLabel } from '../../src/content/evidence';
+import { REPOSITORY_URL } from '../../src/content/repository.mjs';
 import { pages, text } from './dist';
 
 /* Test record pages: the status strip, the configuration table's rows, the short revision link, the
-   evidence table and the provenance filter, each checked against the record's own YAML. */
+   evidence table and the provenance filter, each checked against the record's own YAML. The evidence
+   links name evidenceRelease's commit, which validate:evidence checks holds each recorded bundle. */
 const directory = fileURLToPath(new URL('../../src/content/applicability', import.meta.url));
 const records = readdirSync(directory).filter((name) => name.endsWith('.yml')).map((name) => parse(readFileSync(`${directory}/${name}`, 'utf8')));
 const page = (id: string) => pages.find(({ path }) => path === `/applicability/${id}/`)?.html ?? '';
@@ -84,7 +86,8 @@ describe('test record pages', () => {
         expect(text(rows[index])).toContain(reference.id);
         /* The hash carries <wbr> break points, which are not spaces. */
         expect(text(rows[index].replace(/<wbr\s*\/?>/g, ''))).toContain(reference.integrity);
-        expect(rows[index]).toContain(`/${reference.path}"`);
+        const path = reference.path.split('/').map(encodeURIComponent).join('/');
+        expect(rows[index]).toContain(`href="${REPOSITORY_URL}/blob/${encodeURIComponent(evidenceRelease(record, reference.path))}/${path}"`);
       });
       if (record.related_evidence?.length) expect(rows[1]).toMatch(/<span id="related-evidence">/);
     }

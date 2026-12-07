@@ -25,6 +25,11 @@ const COMMIT = /^[0-9a-f]{40}$/;
 export const revisionLabel = (revision: string): string => (COMMIT.test(revision) ? revision.slice(0, 7) : revision);
 /** The commit page of a 40-character revision in the public repository; undefined for a tag. */
 export const revisionHref = (revision: string): string | undefined => (COMMIT.test(revision) ? `${REPOSITORY_URL}/commit/${revision}` : undefined);
+/** The commit or tag a test record page links an evidence bundle at: the release of the provenance entry for the same
+ * path, else the workflow revision. Bundles are committed after their run, so a record made from an earlier commit needs
+ * that entry; validate:evidence checks that the linked file is the one the record cites (scripts/evidence.ts, evidenceLinkErrors). */
+export const evidenceRelease = (record: Pick<ApplicabilityRecord, 'provenance' | 'workflow_revision'>, path: string): string =>
+  record.provenance.find(({ reference }) => reference.path === path)?.reference.release ?? record.workflow_revision;
 
 /** Where the run happened, as public text says it: the center's name, or "a self-managed OpenPBS VM (Jetstream2)" for a self-managed system. */
 export const environmentWhere = (record: ApplicabilityRecord): string => systemWhere(record.environment.public_name);
