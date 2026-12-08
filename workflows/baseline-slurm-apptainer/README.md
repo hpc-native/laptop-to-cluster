@@ -10,15 +10,16 @@ validation.
 
 ## Security and site assumptions
 
-- Submit from an authorized Slurm (or PBS) account and adapt the `#SBATCH` (or `#PBS`)
-  resource lines.
+- Submit from an authorized Slurm (or PBS) account. Pass the account and partition (the
+  queue under PBS) on the submit line, and adapt the wall-time and CPU lines if you need to.
 - Apptainer must be available on the compute node under center policy.
 - Compute-node loopback connections must be permitted, and under Slurm so must
   exclusive job steps.
 - Scratch must be private, writable, large enough for logs/results, and suitable for
   an Apptainer bind. The launcher uses mode `0700` job storage and `0600` files.
-- The image and input are regular, non-symlink files with separately supplied
-  SHA-256 records. Never use credentials, shell fragments, or sensitive data here.
+- The image and input are regular files (a symbolic link to one is fine), each with a
+  separately supplied SHA-256 record. Never use credentials, shell fragments, or
+  sensitive data here.
 
 ## Acquire the container
 
@@ -42,31 +43,32 @@ The pinned OCI record is documented at [Docker Hub](https://hub.docker.com/layer
 ## Validate and submit
 
 ```sh
-(cd workflows/baseline-slurm-apptainer/inputs && sha256sum -c tasks.json.sha256)
-W="$PWD/workflows/baseline-slurm-apptainer"
-sbatch --export=ALL,BSSW_SCRATCH_ROOT=<path>,INPUT_PATH="$W/inputs/tasks.json",EXPECTED_PATH="$W/expected/results.json",IMAGE_PATH="$W/container/baseline.sif",INPUT_SHA256_FILE="$W/inputs/tasks.json.sha256" "$W/slurm/baseline.sbatch"
+cd workflows/baseline-slurm-apptainer
+(cd inputs && sha256sum -c tasks.json.sha256)
+sbatch --account=<account> --partition=<partition> --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-Run both from the repository root. The checksum sidecar names a bare
-`tasks.json`, so check it from the `inputs` directory. Slurm runs a spooled copy
-of the batch script, so the script cannot find the workflow directory from its
-own location; the `--export` list gives it absolute paths instead. Replace
-`<path>` with a private directory that your center names and that outlives the job.
+Run both from the workflow folder. The checksum sidecar names a bare `tasks.json`, so
+check it from the `inputs` directory. Slurm runs a spooled copy of the batch script, so
+the script finds the workflow folder from where you ran `sbatch` (`SLURM_SUBMIT_DIR`),
+or from `BSSW_WORKFLOW_ROOT` if you set it. Leave out `--account` and `--partition` if
+your center sets a default. Replace `<path>` with a private directory that your center
+names and that outlives the job.
 
-Defaults expect four tasks, two workers, a 30-second limit on each readiness wait, and the
-acquired image beside its checksum. The launcher records Slurm, Apptainer, image,
-and input versions/digests in private job storage. Successful output is beneath
-`<path>/bssw-${SLURM_JOB_ID}`. If you leave `BSSW_SCRATCH_ROOT` out, the launcher
-falls back to `${SLURM_TMPDIR}/bssw-${SLURM_JOB_ID}` when `SLURM_TMPDIR` exists,
-otherwise to `${TMPDIR:-/tmp}/bssw-${SLURM_JOB_ID}`; on a shared node that
-fallback is not private.
+Defaults expect four tasks, two workers, a 30-second limit on each readiness wait and on
+each example worker's whole run, and the acquired image beside its checksum. The
+launcher records Slurm, Apptainer, image, and input versions/digests in private job
+storage. Successful output is beneath `<path>/bssw-${SLURM_JOB_ID}`. If you leave
+`BSSW_SCRATCH_ROOT` out, the launcher falls back to `${SLURM_TMPDIR}/bssw-${SLURM_JOB_ID}`
+when your center sets `SLURM_TMPDIR`, otherwise to `${TMPDIR:-/tmp}/bssw-${SLURM_JOB_ID}`.
+Any of these may be shared with other jobs, and a center's per-job folder is often
+deleted when the job ends, together with `result.json`.
 
 ## Run under PBS
 
 Status: **Tested on NCAR Derecho and ALCF Polaris** (December 2026). `pbs/baseline.pbs` keeps
-the Slurm script's contract: the same variables and bounds, except that it drops
-`BSSW_SRUN_CMD` and `BSSW_SLURM_VERSION_CMD` and adds `BSSW_WORKFLOW_ROOT` and
-`BSSW_PBS_VERSION_CMD`; the same integrity checks, runtime layout, events, readiness
+the Slurm script's contract: the same variables and bounds, except that it has no
+`BSSW_SRUN_CMD`; the same integrity checks, runtime layout, events, readiness
 gate and cleanup; and the same diagnostics and exit codes, except that a missing or
 malformed job id prints `BSSW-PREQ-PBS` where the Slurm script prints
 `BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node and on one ALCF
@@ -78,17 +80,16 @@ below. The test records are on the project site.
 
 ```sh
 cd workflows/baseline-slurm-apptainer
-W="$PWD"
-qsub -v BSSW_SCRATCH_ROOT=<path>,CLEANUP_TIMEOUT=5,IMAGE_PATH="$W/container/baseline.sif",INPUT_PATH="$W/inputs/tasks.json",INPUT_SHA256_FILE="$W/inputs/tasks.json.sha256",EXPECTED_PATH="$W/expected/results.json" -A <account> -q <queue> pbs/baseline.pbs
+qsub -A <account> -q <queue> -v BSSW_SCRATCH_ROOT=<path> pbs/baseline.pbs
 ```
 
-Run `qsub` from the workflow folder, so that `pbs/baseline.pbs` and `$PWD` resolve and
-PBS copies the job's output file there. The `-v` list passes absolute paths, as for
-Slurm. If you leave them out, the script looks in the folder you submitted from
-(`PBS_O_WORKDIR`), or in `BSSW_WORKFLOW_ROOT` if you set it. Account, queue and any
-center-specific resource lines go on the `qsub` command line, not in the file.
-The default `CLEANUP_TIMEOUT` of 10 seconds equals PBS's default `kill_delay`, so
-`CLEANUP_TIMEOUT=5` keeps the cleanup inside it.
+Run `qsub` from the workflow folder: PBS runs a spooled copy of the script, which finds
+the workflow folder from where you submitted (`PBS_O_WORKDIR`), or from
+`BSSW_WORKFLOW_ROOT` if you set it, and PBS copies the job's output file there. Pass
+any path variable as an absolute path: PBS starts the job in your home folder, so a
+relative one resolves there. Account, queue and any center-specific resource lines go
+on the `qsub` command line, not in the file. The default `CLEANUP_TIMEOUT` of 5 seconds
+stays inside PBS's default `kill_delay` of 10 seconds.
 
 Set `BSSW_SCRATCH_ROOT` to a private directory that outlives the job. If you leave it
 out, the run folder goes into PBS's `TMPDIR`, which PBS deletes when the job ends,
@@ -112,13 +113,13 @@ dot, underscore or hyphen becomes `_`.
   none, `qstat -x` shows nothing once the job has ended, and the other three checks
   decide success.
 - `bssw-baseline.o<number>` ends with
-  `BSSW workflow completed: result is in the job-scoped runtime directory.` If your
-  center adds a job summary to the end of the file, this is the last line the script
-  printed.
+  `Done: result.json is in the run folder bssw-<job id>.` If your center adds a job
+  summary to the end of the file, this is the last line the script printed.
 - `result.json` in the run folder says `"status": "success"`.
 - In `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 
-On failure the job prints a `BSSW-` ID and exits nonzero; find it on the
+On failure the job prints one line, `ERROR BSSW-…: <what went wrong>`, and exits
+nonzero; find the ID on the
 [Troubleshooting page](https://laptop-to-cluster.org/diagnostics/). A missing or
 malformed `PBS_JOBID` prints `BSSW-PREQ-PBS` and exits 64.
 
@@ -126,7 +127,7 @@ malformed `PBS_JOBID` prints `BSSW-PREQ-PBS` and exits 64.
 (SIGTERM). The script prints `BSSW-CLEANUP-SIGNAL`, stops its services and removes
 `result.json`. Once the queue's `kill_delay` has passed (10 seconds by default), PBS
 forces anything still running to stop (SIGKILL), so a slower cleanup is cut short.
-That is why the `qsub` command above sets `CLEANUP_TIMEOUT=5`.
+That is why `CLEANUP_TIMEOUT` defaults to 5 seconds.
 
 `qstat -x -f` shows the status of the bash shell PBS starts the job in (the header sets
 `-S /bin/bash`), not the script's 78: usually `Exit_status = 271` after `qdel` (256 plus
@@ -185,9 +186,9 @@ wrapper; do not edit input JSON into shell syntax.
 |---|---|---|
 | `WORKER_COUNT` | `2` | integer 1–16; ensure allocated CPUs are sufficient |
 | `TASK_COUNT` | `4` | integer 1–256 and exactly equal to input task count |
-| `READINESS_TIMEOUT` | `30` | integer 1–300 seconds, measured monotonically |
-| `CLEANUP_TIMEOUT` | `10` | integer 1–60 seconds; under PBS keep it at least 5 seconds below the queue's `kill_delay` (pass `5` for the 10-second default) |
-| `IMAGE_PATH` | `container/baseline.sif` | immutable regular SIF file |
+| `READINESS_TIMEOUT` | `30` | integer 1–300 seconds, for each readiness wait and each example worker's whole run |
+| `CLEANUP_TIMEOUT` | `5` | integer 1–60 seconds; keep it below Slurm's `KillWait` (30 seconds by default) and at least 5 seconds below PBS's `kill_delay` (10 seconds by default) |
+| `IMAGE_PATH` | `container/baseline.sif` | immutable SIF file (a link to one is fine) |
 | `IMAGE_SHA256_FILE` | `${IMAGE_PATH}.sha256` | SHA-256 sidecar from acquisition |
 | `INPUT_PATH` | `inputs/tasks.json` | schema-version 1 inert JSON |
 | `INPUT_SHA256_FILE` | input sidecar | trusted SHA-256 record |
@@ -195,13 +196,12 @@ wrapper; do not edit input JSON into shell syntax.
 | `BSSW_SCRATCH_ROOT` | scheduler temp root | center-approved private scratch |
 | `BSSW_APPTAINER_CMD` | `apptainer` | center module/wrapper command name |
 | `BSSW_SRUN_CMD` | `srun` | Slurm template only: center Slurm step command name |
-| `BSSW_SLURM_VERSION_CMD` | `scontrol` | Slurm template only: version-recording command name |
-| `BSSW_WORKFLOW_ROOT` | `PBS_O_WORKDIR` | PBS template only: the workflow folder, if you do not submit from it |
-| `BSSW_PBS_VERSION_CMD` | `qstat` | PBS template only: version-recording command name |
-| `BSSW_SHA256_CMD` | `sha256sum` | command emitting digest then filename |
+| `BSSW_WORKFLOW_ROOT` | `SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR` | the workflow folder, if you do not submit from it |
 
-`BSSW_APP_ROOT` and `BSSW_KILL_CMD` are test/runtime packaging boundaries and
-normally remain `/opt/bssw/bin` and `kill`.
+`BSSW_APP_ROOT` is where the workflow's programs are inside the image; it normally stays
+`/opt/bssw/bin`. The image's programs check the same bounds for `TASK_COUNT` (at most
+256, `bin/common.py`) and `READINESS_TIMEOUT` (at most 300, `bin/readiness.py` and
+`bin/worker.py`), so raising a bound means editing those files and rebuilding the image.
 
 ## Output and diagnostics
 
@@ -211,7 +211,10 @@ all worker-start events. `results.json` is intermediate and is not a success cla
 Only `result.json` with `status: "success"` is the success marker. Any failure or
 cleanup problem removes it and returns nonzero.
 
-Stable IDs are published in `diagnostics.json`: prerequisite failures use
+On failure the job prints one line, `ERROR <ID>: <message>`, to its output, and
+`logs/diagnostic.log` in the run folder keeps the same ID as JSON. The Troubleshooting
+page lists every ID and exit code; `diagnostics.json` lists the ones the fixture tests
+check. Prerequisite failures use
 `BSSW-PREQ-*`; digest mismatches use `BSSW-INTEGRITY-*`; readiness timeout uses
 `BSSW-READY-TIMEOUT`; early coordinator and worker failures use
 `BSSW-COORDINATOR-EXIT` and `BSSW-WORKER-EXIT`; verification uses `BSSW-VERIFY-*`;
@@ -229,8 +232,9 @@ bash website/tests/fixtures/baseline-fake-runtime/run-scenario.sh success
 
 For the PBS template, run `bash website/tests/fixtures/baseline-fake-runtime-pbs/run-scenario.sh success`
 and `(cd website && npx vitest run tests/unit/baseline-pbs-workflow.test.ts)`. That
-fixture reuses the fake Apptainer, process and checksum tools above but not their
-`srun` or `scontrol`, adds a fake `qstat`, and also covers a missing or invalid
+fixture reuses the fake Apptainer and checksum tools above and their `kill` override
+(set through `BASH_ENV`, since `kill` is a bash builtin), but not their `srun` or
+`scontrol`, adds a fake `qstat`, and also covers a missing or invalid
 `PBS_JOBID` and an unknown workflow folder.
 
 The fixture covers success, invalid input, early coordinator exit, worker failure,
@@ -258,8 +262,8 @@ trust a run there:
 - [ ] **Loopback on shared partitions.** The coordinator binds `127.0.0.1` on
   an ephemeral port. Confirm compute-node loopback connections are permitted
   on the target partition (the SSH-tunnel access pattern the SOW describes).
-- [ ] **`sha256sum` availability.** `BSSW_SHA256_CMD` defaults to `sha256sum`;
-  confirm it is on `PATH` on the compute node or override the variable.
+- [ ] **`sha256sum` availability.** Confirm `sha256sum` is on `PATH` on the compute
+  node; without it the job stops with `BSSW-PREQ-COMMAND`.
 - [ ] **Exclusive step launch.** `srun --exclusive --ntasks=1` per step; confirm
   the center permits exclusive single-task steps within the allocation.
 
