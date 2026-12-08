@@ -39,7 +39,7 @@ The example job from [Module 2](/guide/baseline-single-node-pattern/) is a launc
 
 Two scripts keep that contract. `slurm/baseline.sbatch` is for Slurm. `pbs/baseline.pbs` is for PBS, a family of [batch schedulers](/about/glossary/#batch-scheduler) that includes PBS Professional (PBS Pro) and OpenPBS. Only the lines that talk to the scheduler differ.
 
-<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)) and NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
+<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
 
 ## What stays the same
 
@@ -278,7 +278,7 @@ The test records say this about the same values, in their own words, for Purdue 
 - Under PBS the services are background processes that share the job's CPUs. Ask for enough CPUs for the coordinator plus every worker.
 - PBS deletes its own `TMPDIR` when the job finishes, so set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
 - Keep `CLEANUP_TIMEOUT` at least 5 seconds below the queue's `kill_delay`: pass `CLEANUP_TIMEOUT=5` when the default of 10 seconds applies.
-- The Slurm template is Tested on Purdue Anvil, and the PBS template on ALCF Polaris and NCAR Derecho.
+- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho and ALCF Polaris.
 
 </section>
 

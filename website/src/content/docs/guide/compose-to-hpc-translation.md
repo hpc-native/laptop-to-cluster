@@ -143,7 +143,7 @@ The pattern is the same under any scheduler and any rootless container runtime. 
 | Combination | Label | What that means |
 |---|---|---|
 | Slurm with Apptainer | Tested | Run on Purdue Anvil only. The [dated test record](/applicability/m2-baseline-anvil-2026-10/) gives the system, versions and date. |
-| PBS-family scheduler with Apptainer | Tested on ALCF Polaris and NCAR Derecho | The PBS template ran on one Polaris node and on four cores of a shared Derecho node in December 2026; the test records ([Polaris](/applicability/m2-baseline-polaris-2026-12/), [Derecho](/applicability/m2-baseline-derecho-2026-12/)) say what ran and what it checked. |
+| PBS-family scheduler with Apptainer | Tested on NCAR Derecho and ALCF Polaris | The PBS template ran on four cores of a shared Derecho node and on one Polaris node in December 2026; the test records ([Derecho](/applicability/m2-baseline-derecho-2026-12/), [Polaris](/applicability/m2-baseline-polaris-2026-12/)) say what ran and what it checked. |
 | Slurm or PBS with Charliecloud, using this workflow | Designed, not run | The pattern does not depend on Apptainer, but this workflow has not been run with Charliecloud. |
 
 What carries over: the readiness gate, job-scoped scratch, loopback, the verification check and the cleanup. What changes under PBS: a service becomes an ordinary background process instead of an `srun` job step, and the submit command, its resource lines, the job id form and how the container runtime reaches the job all differ.
