@@ -82,6 +82,6 @@ plain_language:
     - { text: "A container image you can bring with you. The test used the image tested on Purdue Anvil; nothing was built on Derecho.", from: [assumptions.2] }
   depends_on_center:
     - { text: "Your project, queue and storage. You supply the project and the queue when you submit the job.", from: [portability_boundaries.0] }
-    - { text: "How jobs are charged. Derecho charges jobs in its main queue for whole 128-core nodes; the test ran on one shared node in the develop queue.", from: [limitations.1] }
+    - { text: "How jobs are charged. Derecho charges jobs in its main queue for whole 128-core nodes; the test ran on one shared node in the develop queue.", from: [limitations.2] }
     - { text: "The coordinator listens only on loopback (127.0.0.1) on the node; the test relied on that being allowed.", from: [assumptions.1] }
     - { text: "Where you build the image. Derecho's login nodes may not run heavy work, and NCAR's container guide builds images on its Casper cluster.", from: [assumptions.2, portability_boundaries.1] }
