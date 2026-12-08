@@ -93,6 +93,17 @@ describe('test record pages', () => {
     }
   });
 
+  it('calls a README cited at the tested revision that revision\'s, and links the current one', () => {
+    for (const record of records) {
+      const readme = record.provenance.find(({ reference }: { reference: { path: string } }) => /(?:^|\/)README\.md$/.test(reference.path));
+      const note = /<p class="provenance-note">([\s\S]*?)<\/p>/.exec(section(page(record.id), 'provenance'))?.[1];
+      expect(page(record.id), record.id).not.toContain('predates the test run');
+      if (!readme || !note) continue;
+      const which = readme.reference.release === record.workflow_revision ? 'of the tested revision' : `at ${revisionLabel(readme.reference.release)}`;
+      expect(text(note).replace(/ \.$/, '.'), record.id).toBe(`This is the README ${which}; the current README is in the release.`);
+    }
+  });
+
   it('lists in provenance only what the evidence table does not', () => {
     for (const record of records) {
       const block = section(page(record.id), 'provenance');

@@ -22,7 +22,10 @@ validation.
 
 ## Acquire the container
 
-The lock file records an immutable Python 3.12.10 slim-bookworm OCI manifest.
+The lock file records an immutable Python 3.12.10 slim-bookworm OCI manifest: the
+tag's 32-bit `linux/386` image. An x86-64 compute node runs it only if its kernel
+keeps 32-bit support, as on every system tested so far, and the build warns
+`Architecture 386 does not match build arch amd64`.
 Review `container/image-lock.json`, then run:
 
 ```sh
@@ -60,14 +63,16 @@ fallback is not private.
 
 ## Run under PBS
 
-Status: **Tested on ALCF Polaris** (December 2026). `pbs/baseline.pbs` keeps
+Status: **Tested on NCAR Derecho and ALCF Polaris** (December 2026). `pbs/baseline.pbs` keeps
 the Slurm script's contract: the same variables and bounds, except that it drops
 `BSSW_SRUN_CMD` and `BSSW_SLURM_VERSION_CMD` and adds `BSSW_WORKFLOW_ROOT` and
 `BSSW_PBS_VERSION_CMD`; the same integrity checks, runtime layout, events, readiness
 gate and cleanup; and the same diagnostics and exit codes, except that a missing or
 malformed job id prints `BSSW-PREQ-PBS` where the Slurm script prints
-`BSSW-PREQ-SLURM`. It ran on one ALCF Polaris node in December 2026, with the image
-tested on Purdue Anvil (Polaris compute nodes refused `--fakeroot` image builds); its
+`BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node and on one ALCF
+Polaris node in December 2026, both with the image tested on Purdue Anvil (a separate
+job also built the image, unprivileged, on a Derecho compute node; Polaris compute
+nodes refused `--fakeroot` image builds); its
 other failure paths have been exercised only with the fake-runtime fixture described
 below. The test records are on the project site.
 

@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { ACKNOWLEDGMENT_DISCLAIMER, ACKNOWLEDGMENT_TEXT } from '../../src/content/acknowledgment';
 import {
   ACCESS_ACKNOWLEDGMENT_TEMPLATE, ACCESS_ANVIL_ACKNOWLEDGMENT, ACCESS_CITATION, ACCESS_JETSTREAM2_ACKNOWLEDGMENT, ANVIL_CITATION,
-  JETSTREAM2_CITATION, RESOURCE_ACKNOWLEDGMENTS,
+  JETSTREAM2_CITATION, NCAR_DERECHO_ACKNOWLEDGMENT, NCAR_DERECHO_CITATION, RESOURCE_ACKNOWLEDGMENTS,
 } from '../../src/content/resource-acknowledgments';
 import { applicabilityRecordSchema } from '../../src/content/schema';
 import { SYSTEMS, SYSTEM_NAMES } from '../../src/content/systems';
@@ -83,6 +83,21 @@ describe('the ACCESS acknowledgment for Jetstream2', () => {
   });
 });
 
+describe('the NSF NCAR acknowledgment for Derecho', () => {
+  const ncar = RESOURCE_ACKNOWLEDGMENTS['ncar-derecho'];
+  it('is NCAR’s sentence for University allocations, with its DOI, and its University Community Computing citation', () => {
+    expect(ncar.text).toBe(NCAR_DERECHO_ACKNOWLEDGMENT);
+    expect(NCAR_DERECHO_ACKNOWLEDGMENT).toContain('(doi:10.5065/qx9a-pg09)');
+    expect(NCAR_DERECHO_CITATION).toContain('(University Community Computing)');
+    expect(ncar.citations).toEqual([{ text: NCAR_DERECHO_CITATION, url: 'doi:10.5065/qx9a-pg09', href: 'https://doi.org/10.5065/qx9a-pg09' }]);
+    expect(ncar.sources).toEqual([{ title: 'Acknowledging NSF NCAR and CISL', url: 'https://ncar-hpc-docs.readthedocs.io/en/latest/getting-started/acknowledging-ncar-and-cisl/' }]);
+  });
+  it('NCAR Derecho requires it, and no other system claims it', () => {
+    expect(SYSTEMS['NCAR Derecho'].requiredAcknowledgment).toBe('ncar-derecho');
+    for (const name of SYSTEM_NAMES.filter((system) => system !== 'NCAR Derecho')) expect(SYSTEMS[name].requiredAcknowledgment, name).not.toBe('ncar-derecho');
+  });
+});
+
 describe('resource acknowledgments and the systems that need them', () => {
   it('a record may name exactly the keys that have a text, and every key a system requires has one', () => {
     expect([...applicabilityRecordSchema.shape.resource_acknowledgment.unwrap().options].sort()).toEqual(Object.keys(RESOURCE_ACKNOWLEDGMENTS).sort());
@@ -93,9 +108,15 @@ describe('resource acknowledgments and the systems that need them', () => {
   });
   it('every entry says who requires it, names its sources, and introduces any citations', () => {
     for (const [key, entry] of Object.entries(RESOURCE_ACKNOWLEDGMENTS)) {
-      expect(entry.note, key).toMatch(/requires this sentence/);
+      /* NCAR requires an acknowledgment of its support rather than one fixed sentence, so its note says so. */
+      expect(entry.note, key).toMatch(/requires this sentence|requires users to acknowledge/);
       expect(entry.sources.length, key).toBeGreaterThan(0);
-      if (entry.citations.length > 0) expect(entry.citationsIntro, key).toMatch(/ask for these citations:$/);
+      if (entry.citations.length > 0) expect(entry.citationsIntro, key).toMatch(entry.citations.length === 1 ? /asks? for this citation:$/ : /ask for these citations:$/);
+      /* A citation's link text is the DOI exactly as the provider prints it; the link opens a web address. */
+      for (const citation of entry.citations) {
+        expect(citation.text, key).toContain(citation.url);
+        expect(citation.href ?? citation.url, key).toMatch(/^https:\/\//);
+      }
     }
   });
   it('Purdue Anvil requires the ACCESS acknowledgment, and no other system claims it', () => {

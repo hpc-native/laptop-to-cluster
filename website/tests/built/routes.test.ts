@@ -7,7 +7,7 @@ const ORIGIN = 'https://laptop-to-cluster.org';
 const PAGES = [
   '/', '/about/accessibility/', '/about/attribution/', '/about/cheat-sheet/', '/about/glossary/', '/about/project/',
   '/about/support/', '/about/talks-and-papers/', '/adoption/evaluate/', '/adoption/related-tools/', '/applicability/m1-baseline-anvil/',
-  '/applicability/m2-baseline-anvil-2026-10/', '/applicability/m2-baseline-polaris-2026-12/', '/diagnostics/', '/events/iguide-forum-2026/', '/events/sc26-2026/',
+  '/applicability/m2-baseline-anvil-2026-10/', '/applicability/m2-baseline-derecho-2026-12/', '/applicability/m2-baseline-polaris-2026-12/', '/diagnostics/', '/events/iguide-forum-2026/', '/events/sc26-2026/',
   '/guide/baseline-single-node-pattern/', '/guide/compose-to-hpc-translation/', '/guide/scheduler-as-orchestrator/',
   '/guide/tour/', '/milestones/1/', '/milestones/2/', '/start/',
   '/guide/slurm-and-pbs-templates/', '/guide/apptainer-and-charliecloud/',

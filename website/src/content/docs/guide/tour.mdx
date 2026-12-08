@@ -1,7 +1,7 @@
 ---
 title: "The five-minute tour"
 description: "Why docker compose up stops working on a shared cluster, what you do instead in six steps, and whether this guide is for you."
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-08
 prev: false
 tableOfContents:
   maxHeadingLevel: 2
@@ -37,7 +37,7 @@ On your laptop, `docker compose up` starts every service of your project. A shar
 - A Unix shell: moving around, editing a file and running a command. Software Carpentry's [Unix shell lesson](https://swcarpentry.github.io/shell-novice/) teaches these.
 - To read this guide: nothing else.
 - To run the example: a way to sign in to a cluster that uses Slurm, an account there that lets you request one node, Apptainer on its compute nodes, and a private folder you can write to for job scratch. You do not need to have run a batch job before: [Run the example](/start/) walks you through your first one and shows how to check each item. For the wider picture, read Slurm's [Quick Start User Guide](https://slurm.schedmd.com/quickstart.html).
-- If your cluster uses PBS, [Module 4](/guide/slurm-and-pbs-templates/#submit-under-pbs) has a PBS version of the job, Tested on ALCF Polaris.
+- If your cluster uses PBS, [Module 4](/guide/slurm-and-pbs-templates/#submit-under-pbs) has a PBS version of the job, Tested on NCAR Derecho and ALCF Polaris.
 
 ### What this guide does not cover
 
@@ -99,7 +99,7 @@ Reaching a service from beyond its node needs access your center approves, such 
 
 Pages on this site use three labels, **Tested**, **Shim-tested** and **Designed, not run**, and each means one thing; the [glossary](/about/glossary/#evidence-vocabulary) defines them.
 
-The example workflow is Tested with Slurm on Purdue Anvil and with PBS on ALCF Polaris. The badge on [Module 2](/guide/baseline-single-node-pattern/) opens the Slurm test record. Anything beyond those two records, such as other centers or GPUs, is Shim-tested or Designed, not run. [What was tested where](/adoption/evaluate/#not-tested) lists all three.
+The example workflow is Tested with Slurm on Purdue Anvil and with PBS on NCAR Derecho and ALCF Polaris. The Tested badge on [Module 2](/guide/baseline-single-node-pattern/) links the three test records. Anything beyond those records, such as other centers or GPUs, is Shim-tested or Designed, not run. [What was tested where](/adoption/evaluate/#not-tested) lists all three.
 
 <span id="next-step"></span>
 

@@ -158,6 +158,18 @@
   "result-checks",
   "tested-configuration"
  ],
+ "/applicability/m2-baseline-derecho-2026-12/": [
+  "assumptions",
+  "evidence-and-integrity",
+  "limitations",
+  "plain-language",
+  "portability-boundaries",
+  "provenance",
+  "related-evidence",
+  "resource-acknowledgment",
+  "result-checks",
+  "tested-configuration"
+ ],
  "/applicability/m2-baseline-polaris-2026-12/": [
   "assumptions",
   "evidence-and-integrity",
@@ -507,6 +519,12 @@
   "release-v0-4-1-corrected",
   "release-v0-4-1-heading",
   "release-v0-4-1-immutable-citation",
+  "release-v0-4-2",
+  "release-v0-4-2-added",
+  "release-v0-4-2-changed",
+  "release-v0-4-2-corrected",
+  "release-v0-4-2-heading",
+  "release-v0-4-2-immutable-citation",
   "scope-notes"
  ],
  "/start/": [

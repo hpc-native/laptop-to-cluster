@@ -22,7 +22,7 @@ const repositoryHref = (reference: RepoRef) => `${reference.repository}/blob/${e
 /* Evidence is linked at the release that ships it: a provenance entry for the same path names it; otherwise the workflow
    revision (evidenceRelease, which validate:evidence checks). */
 const evidenceHref = (path: string) => `${REPOSITORY}/blob/${encodeURIComponent(evidenceRelease(record, path))}/${encodePath(path)}`;
-/* A README from an earlier release says so, and points at the current one. */
+/* A README cited at an earlier release than the current one says which revision it is, and points at the current one. */
 const release = currentRelease();
 const readme = record.provenance.map(({ reference }) => reference).find(({ path, release: at }) => /(?:^|\/)README\.md$/.test(path) && at !== release);
 const plainRows = record.plain_language ? evidenceRows(record) : [];
@@ -134,7 +134,7 @@ const frontmatter = {
       </tr>)}</tbody>
     </table></div>
     <h2 id="provenance">Provenance</h2><ul>{provenance.map(({ label, reference }) => <li>{label}: <a href={repositoryHref(reference)}>{reference.path} at {releaseLabel(reference.release)}</a> (<code class="integrity">{reference.integrity}</code>)</li>)}</ul>
-    {readme && <p class="provenance-note">This README predates the test run; the current README is in <a href={`${readme.repository}/blob/${encodeURIComponent(release)}/${encodePath(readme.path)}`}>the release</a>.</p>}
+    {readme && <p class="provenance-note">{readme.release === record.workflow_revision ? 'This is the README of the tested revision' : `This is the README at ${releaseLabel(readme.release)}`}; the current README is in <a href={`${readme.repository}/blob/${encodeURIComponent(release)}/${encodePath(readme.path)}`}>the release</a>.</p>}
     {record.resource_acknowledgment && resourceAcknowledgment && <>
       <h2 id="resource-acknowledgment">Resource acknowledgment</h2>
       <ProviderAcknowledgment id={record.resource_acknowledgment} acknowledgment={resourceAcknowledgment} />

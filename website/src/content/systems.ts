@@ -29,7 +29,7 @@ export const SYSTEMS: Readonly<Record<SystemName, SystemRule>> = {
   'Purdue Anvil': { scheduler: 'slurm', operator: 'center', role: 'primary', where: 'Purdue Anvil', requiredAcknowledgment: 'access-anvil' },
   'SDSC Expanse': { scheduler: 'slurm', operator: 'center', role: 'fallback', where: 'SDSC Expanse' },
   'ALCF Polaris': { scheduler: 'pbs', operator: 'center', role: null, where: 'ALCF Polaris', requiredAcknowledgment: 'alcf' },
-  'NCAR Derecho': { scheduler: 'pbs', operator: 'center', role: null, where: 'NCAR Derecho' },
+  'NCAR Derecho': { scheduler: 'pbs', operator: 'center', role: null, where: 'NCAR Derecho', requiredAcknowledgment: 'ncar-derecho' },
   'NCAR Casper': { scheduler: 'pbs', operator: 'center', role: null, where: 'NCAR Casper' },
   'Jetstream2 OpenPBS VM': { scheduler: 'pbs', operator: 'self-managed', role: null, where: 'a self-managed OpenPBS VM (Jetstream2)', requiredAcknowledgment: 'access-jetstream2' },
 };

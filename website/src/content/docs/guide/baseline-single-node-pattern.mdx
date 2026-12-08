@@ -1,19 +1,17 @@
 ---
 title: "Baseline pattern: single-node service + workers"
 description: "How the smallest service-and-workers pattern runs inside one allocation, with readiness before workers and verification before success, and what you change to run your own service."
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-08
 l2c:
   kindLine: "Module 2 · Reading · about 15 min"
 ---
-import TestedBadge from '../../../components/TestedBadge.astro';
+import TestedBadgeGroup from '../../../components/TestedBadgeGroup.astro';
 import Timeline from '../../../components/Timeline.astro';
 import Diagrams from '../../../components/Diagrams.astro';
 import ImplementationReference from '../../../components/ImplementationReference.astro';
-import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
+import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID } from '../../current-record';
 
-<TestedBadge record={CURRENT_RECORD_ID} />
-
-<TestedBadge record={CURRENT_PBS_RECORD_ID} />
+<TestedBadgeGroup records={[CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID]} />
 
 <section class="module-overview" aria-labelledby="module-overview-heading">
 
@@ -56,7 +54,7 @@ The **workflow source** is the code that script and its helpers run. It is the c
 - `container/`, the recipe and lock file for the image those programs run in;
 - `inputs/` and `expected/`, the work to do and the answers to check it against.
 
-It serves two purposes. It is a [demonstrator](/about/glossary/#demonstrator-vs-template): it shows the pattern running end to end under a real scheduler, and the evidence badge on this page links to the test record of that run. It is also a template: you edit it to run your own application, using the list in [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template). The coordinator and worker process [inert](/about/glossary/#inert-input) JSON tasks on purpose: they are placeholders that exercise the orchestration, not an application.
+It serves two purposes. It is a [demonstrator](/about/glossary/#demonstrator-vs-template): it shows the pattern running end to end under real schedulers, and the Tested badge at the top of this page links the test record of each run. It is also a template: you edit it to run your own application, using the list in [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template). The coordinator and worker process [inert](/about/glossary/#inert-input) JSON tasks on purpose: they are placeholders that exercise the orchestration, not an application.
 
 ## How the baseline works
 

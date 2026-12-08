@@ -4,7 +4,7 @@ description: "Find a failed run by the BSSW- ID it prints, its exit status or wh
 editUrl: false
 tableOfContents: false
 prev: { link: '/adoption/related-tools/', label: 'Related tools' }
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-08
 l2c:
   kindLine: "Troubleshooting"
   lede: "When a run fails, the job’s output names an ID that starts with BSSW-. Find that ID or the job’s exit status below, or start from the symptom you see."
@@ -370,7 +370,7 @@ Report sanitized coordinator logs through [support](/about/support/).
 ### Signal {#bssw-ready-timeout--signal}
 The job prints `BSSW-READY-TIMEOUT` and exits with code 75. The coordinator did not show that it was ready in time, so the job stopped it before any worker started.
 
-The job waits up to `READINESS_TIMEOUT` seconds (30 by default) for the coordinator to write its address. Then it waits up to the same time again for the coordinator to answer a health check over [loopback](/about/glossary/#loopback): the answer must say `ready` and give the job's task count. If either wait runs out, the run stops here. Running out of the first wait is Tested on [Purdue Anvil](/applicability/m2-baseline-anvil-2026-10/) and [ALCF Polaris](/applicability/m2-baseline-polaris-2026-12/). Running out of the second wait is Shim-tested.
+The job waits up to `READINESS_TIMEOUT` seconds (30 by default) for the coordinator to write its address. Then it waits up to the same time again for the coordinator to answer a health check over [loopback](/about/glossary/#loopback): the answer must say `ready` and give the job's task count. If either wait runs out, the run stops here. Running out of the first wait is Tested on [Purdue Anvil](/applicability/m2-baseline-anvil-2026-10/), [NCAR Derecho](/applicability/m2-baseline-derecho-2026-12/) and [ALCF Polaris](/applicability/m2-baseline-polaris-2026-12/). Running out of the second wait is Shim-tested.
 
 ### Likely causes {#bssw-ready-timeout--likely-causes}
 `READINESS_TIMEOUT` is shorter than the time the coordinator needs to start on your node. Or the health check cannot reach the coordinator, because your center does not allow loopback connections on compute nodes. Or the coordinator started but is stuck and does not answer.

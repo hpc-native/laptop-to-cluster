@@ -17,13 +17,15 @@ import { read, repoRoot, root } from './content-helpers';
 const applicabilityDirectory = join(root, 'src/content/applicability');
 const baseYaml = parse(read('src/content/applicability/m2-baseline-anvil-2026-10.yml')) as Record<string, any>;
 
-/** A record in the shape of the October Anvil record, moved to another system and scheduler. */
+/** A record in the shape of the October Anvil record, moved to another system and scheduler.
+ *  On its default system, NCAR Derecho, it carries the acknowledgment Derecho requires; a test that moves it to another system sets that system's own. */
 function record(overrides: Record<string, any> = {}) {
   const { superseded_by: _superseded, review_extension: _extension, resource_acknowledgment: _acknowledgment, ...base } = baseYaml;
   return {
     ...base,
     id: 'synthetic-pbs',
     environment: { public_name: 'NCAR Derecho', fallback: false, operator: 'center', notes: 'Synthetic.' },
+    ...('environment' in overrides ? {} : { resource_acknowledgment: 'ncar-derecho' }),
     scheduler: { family: 'PBS Pro', version: 'pbs 2024.1.1', kind: 'pbs' },
     result: { terminal_state: 'F', exit_code: 0, checks: ['scheduler job_state F exit 0'] },
     ...overrides,
@@ -93,9 +95,9 @@ describe('systems and operators', () => {
   const polaris = { public_name: 'ALCF Polaris', fallback: false, operator: 'center', notes: 'n' };
   const vm = { public_name: 'Jetstream2 OpenPBS VM', fallback: false, operator: 'self-managed', notes: 'n' };
   it('accepts every new system with its operator', () => {
-    for (const name of ['NCAR Derecho', 'NCAR Casper']) {
-      expect(parseRecord(record({ environment: { public_name: name, fallback: false, operator: 'center', notes: 'n' } })).success, name).toBe(true);
-    }
+    const center = (public_name: string) => ({ public_name, fallback: false, operator: 'center', notes: 'n' });
+    expect(parseRecord(record({ environment: center('NCAR Derecho'), resource_acknowledgment: 'ncar-derecho' })).success).toBe(true);
+    expect(parseRecord(record({ environment: center('NCAR Casper') })).success).toBe(true);
     expect(parseRecord(record({ environment: polaris, resource_acknowledgment: 'alcf' })).success).toBe(true);
     expect(parseRecord(record({ environment: vm, resource_acknowledgment: 'access-jetstream2' })).success).toBe(true);
   });
@@ -134,6 +136,10 @@ describe('resource acknowledgments', () => {
     const polaris = { public_name: 'ALCF Polaris', fallback: false, operator: 'center', notes: 'n' };
     expect(messages(record({ environment: polaris })).join()).toContain('must set resource_acknowledgment: alcf (Argonne Leadership Computing Facility acknowledgment)');
     expect(parseRecord(record({ environment: polaris, resource_acknowledgment: 'alcf' })).success).toBe(true);
+  });
+  it('a run on NCAR Derecho must carry the NSF NCAR acknowledgment', () => {
+    const derecho = { public_name: 'NCAR Derecho', fallback: false, operator: 'center', notes: 'n' };
+    expect(messages(record({ environment: derecho })).join()).toContain('must set resource_acknowledgment: ncar-derecho (NSF NCAR acknowledgment for Derecho)');
   });
   it('another system cannot claim it', () => {
     expect(messages(record({ resource_acknowledgment: 'alcf' })).join()).toContain('does not apply to NCAR Derecho');

@@ -1,7 +1,7 @@
 ---
 title: "Slurm and PBS launch templates"
 description: "One example job, two schedulers: what stays the same between the Slurm and PBS versions, what changes and why, and how to submit the PBS one."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-08
 l2c:
   kindLine: "Module 4 · Hands-on · about 25 min"
 ---
@@ -39,7 +39,7 @@ The example job from [Module 2](/guide/baseline-single-node-pattern/) is a launc
 
 Two scripts keep that contract. `slurm/baseline.sbatch` is for Slurm. `pbs/baseline.pbs` is for PBS, a family of [batch schedulers](/about/glossary/#batch-scheduler) that includes PBS Professional (PBS Pro) and OpenPBS. Only the lines that talk to the scheduler differ.
 
-<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
+<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
 
 ## What stays the same
 
@@ -265,7 +265,7 @@ Check these with your center as well:
 
 ### What the test records found {#what-the-test-records-found}
 
-The test records say this about the same values, in their own words, for Purdue Anvil (Slurm) and ALCF Polaris (PBS). A value neither record mentions is left out.
+The test records say this about the same values, in their own words, for Purdue Anvil (Slurm) and NCAR Derecho (PBS). A value neither record mentions is left out.
 
 <VariationTable view="records" record={CURRENT_RECORD_ID} pbsRecord={CURRENT_PBS_RECORD_ID} />
 
@@ -278,7 +278,7 @@ The test records say this about the same values, in their own words, for Purdue 
 - Under PBS the services are background processes that share the job's CPUs. Ask for enough CPUs for the coordinator plus every worker.
 - PBS deletes its own `TMPDIR` when the job finishes, so set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
 - Keep `CLEANUP_TIMEOUT` at least 5 seconds below the queue's `kill_delay`: pass `CLEANUP_TIMEOUT=5` when the default of 10 seconds applies.
-- The Slurm template is Tested on Purdue Anvil, and the PBS template on ALCF Polaris.
+- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho and ALCF Polaris.
 
 </section>
 

@@ -1,0 +1,47 @@
+---
+/* Several test records under one Tested badge, read only from the records (src/content/applicability/<id>.yml):
+   one line per record, naming where it ran, its scheduler and the month it was tested, with the place linking
+   to the record; then one "What this means for you" disclosure that holds each record's three rows (Tested,
+   You need, Depends on your center). Pages list their records Slurm first. A record that is not validated
+   needs its own warning, so if any is, each record gets its own TestedBadge instead. */
+import { getEntry } from 'astro:content';
+import TestedBadge from './TestedBadge.astro';
+import { environmentWhere, evidenceRows, formatMonthYear } from '../content/evidence';
+
+interface Props { records: string[] }
+const { records: ids } = Astro.props;
+const records = await Promise.all(ids.map(async (id) => {
+  const entry = await getEntry('applicability', id);
+  if (!entry) throw new Error(`TestedBadgeGroup: no test record ${id}`);
+  return entry.data;
+}));
+const grouped = records.every(({ status }) => status === 'validated');
+const lines = records.map((record) => ({
+  id: record.id,
+  href: `/applicability/${record.id}/`,
+  where: environmentWhere(record),
+  scheduler: record.scheduler.kind === 'slurm' ? 'Slurm' : 'PBS',
+  month: formatMonthYear(record.validation_date),
+  rows: evidenceRows(record),
+}));
+---
+{grouped ? (
+  <section class="tested-group not-content" aria-label="Tested workflow scope">
+    <p class="evidence-badge">Tested</p>
+    <ul class="tested-group__records" role="list">
+      {lines.map((line) => <li data-source-id={line.id}><a href={line.href}>{line.where}</a> · {line.scheduler} · {line.month}</li>)}
+    </ul>
+    <details class="evidence-panel tested-group__panel">
+      <summary>What this means for you</summary>
+      {lines.map((line) => (
+        <div class="tested-group__record" data-source-id={line.id}>
+          <p class="tested-group__name">{line.where} ({line.scheduler})</p>
+          <dl class="evidence-rows">
+            {line.rows.map((row) => <div class="evidence-row"><dt>{row.label}</dt><dd><ul>{row.items.map((item) => <li>{item}</li>)}</ul></dd></div>)}
+          </dl>
+        </div>
+      ))}
+      <p class="evidence-untested"><a href="/adoption/evaluate/#not-tested">What hasn’t been tested yet</a></p>
+    </details>
+  </section>
+) : ids.map((id) => <TestedBadge record={id} />)}

@@ -1,7 +1,7 @@
 ---
 title: "One-page cheat sheet"
 description: "A printable reference for one cluster run: the six steps, how Compose ideas map to the cluster, what to set before you submit, and what the error IDs mean."
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-08
 ---
 import { CURRENT_RECORD_PATH } from '../../current-record';
 import Acknowledgment from '../../../components/Acknowledgment.astro';
@@ -68,7 +68,7 @@ EXPECTED_PATH=$WF/expected/results.json \
   slurm/baseline.sbatch
 ```
 
-On PBS (Tested on ALCF Polaris), run the first three lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
+On PBS (Tested on NCAR Derecho and ALCF Polaris), run the first three lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
 
 ```bash
 qsub -A <account> -q <queue> \
