@@ -1,7 +1,7 @@
 ---
 title: "Run the example"
 description: "Get the code, record your local values, get the image, submit the example job, check that it worked, and copy your results out."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-08
 l2c:
   kindLine: "Hands-on · about 45 min, plus any wait for a node"
 ---
@@ -10,7 +10,7 @@ import CommandLabel from '../../components/CommandLabel.astro';
 import RunStep from '../../components/RunStep.astro';
 import SchedulerComparison from '../../components/SchedulerComparison.astro';
 import { SCHEDULER_VALUES } from '../scheduler-comparisons';
-import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_PATH } from '../current-record';
+import { CURRENT_DERECHO_RECORD_PATH, CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_PATH } from '../current-record';
 
 <article class="start-path" aria-label="Running the example, step by step">
 
@@ -436,7 +436,7 @@ Use [Troubleshooting](/diagnostics/) to match the ID or symptom you see. If no e
 
 ## How we know this works {#how-we-know-heading}
 
-The example workflow has three published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a>, <a href={CURRENT_PBS_RECORD_PATH}>PBS on ALCF Polaris</a> and <a href="/applicability/m2-baseline-derecho-2026-12/">PBS on NCAR Derecho</a>.
+The example workflow has three published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a>, <a href={CURRENT_PBS_RECORD_PATH}>PBS on ALCF Polaris</a> and <a href={CURRENT_DERECHO_RECORD_PATH}>PBS on NCAR Derecho</a>.
 
 </section>
 

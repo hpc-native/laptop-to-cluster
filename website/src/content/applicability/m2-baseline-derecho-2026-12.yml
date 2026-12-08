@@ -15,7 +15,7 @@ runtime:
   version: apptainer 1.4.1
 container_digest: sha256:e871d1e08d712ed708b88a3ecd5d0f5f137ba31b41a5d8fd83d8e44710b7cd33
 workflow_revision: v0.4.0
-validation_date: "2026-12-07"
+validation_date: "2026-12-08"
 execution_date: "2026-12-07"
 submission_id: "8434689"
 result:
@@ -32,6 +32,7 @@ assumptions:
 limitations:
   - This run does not validate multi-node execution
   - One shared develop-queue node; production jobs in the main queue are charged for whole 128-core nodes
+  - With READINESS_TIMEOUT=1, the coordinator answered in time on four tries, which finished with exit 0; the fifth, the recorded readiness-timeout run, hit the limit and exited 75
 portability_boundaries:
   - Queue, project, storage, network, and runtime-module policy
   - The Apptainer module is specific to Derecho, and Derecho login nodes may not run resource-heavy work, so the image was built elsewhere

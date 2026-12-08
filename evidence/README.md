@@ -9,7 +9,7 @@ This directory contains the representative Purdue Anvil run bundles behind the t
 
 **December 2026 (PBS).** These back the records of the PBS template, `pbs/baseline.pbs`, with the image tested on Purdue Anvil:
 - `polaris-baseline-20261203-success/` and `polaris-baseline-20261203-readiness-timeout/` back `applicability/m2-baseline-polaris-2026-12.yml` (ALCF Polaris, PBS Professional 2026.1, Apptainer 1.4.1).
-- `derecho-baseline-20261208-success/` and `derecho-baseline-20261208-readiness-timeout/` back `applicability/m2-baseline-derecho-2026-12.yml` (NCAR Derecho, PBS Professional 2024.1.6, Apptainer 1.4.1; four cores of a shared node in the develop queue). The bundle folders carry the UTC date of the runs; the record's dates are Derecho's local ones.
+- `derecho-baseline-20261208-success/` and `derecho-baseline-20261208-readiness-timeout/` back `applicability/m2-baseline-derecho-2026-12.yml` (NCAR Derecho, PBS Professional 2024.1.6, Apptainer 1.4.1; four cores of a shared node in the develop queue). The bundle folders and the record's validation date carry the runs' UTC date; its execution date is Derecho's local date, which the manifest's start time gives.
 
 **July 2026 (release v0.1.0).** These back the earlier record `applicability/m1-baseline-anvil.yml`, which the October record supersedes:
 

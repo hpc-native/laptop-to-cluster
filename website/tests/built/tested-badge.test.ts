@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { revisionLabel } from '../../src/content/evidence';
 import { SYSTEMS, type SystemName } from '../../src/content/systems';
-import { CURRENT_PBS_RECORD_ID, CURRENT_RECORD_ID } from '../../src/content/current-record';
+import { CURRENT_DERECHO_RECORD_ID, CURRENT_PBS_RECORD_ID, CURRENT_RECORD_ID } from '../../src/content/current-record';
 import { pages, text } from './dist';
 
 /* Check 2, evidence: every Tested badge and record summary says exactly what its test record says,
@@ -12,9 +12,9 @@ import { pages, text } from './dist';
    on (the home page carries none: Parm, Dec 4, 2026). The expected strings are built here from the YAML and the systems table, independently of
    the component. */
 const BADGE_PAGES = ['/guide/baseline-single-node-pattern/', '/milestones/1/', '/milestones/2/'];
-/* The records each page's badges come from, in page order: Slurm on Anvil, then PBS on Polaris. */
+/* The records each page's badges come from, in page order: Slurm on Anvil, then PBS on Polaris and on Derecho. */
 const BADGE_RECORDS: Record<string, string[]> = {
-  '/guide/baseline-single-node-pattern/': [CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID],
+  '/guide/baseline-single-node-pattern/': [CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, CURRENT_DERECHO_RECORD_ID],
   '/milestones/1/': ['m1-baseline-anvil'],
   '/milestones/2/': ['m2-baseline-anvil-2026-10', 'm2-baseline-polaris-2026-12', 'm2-baseline-derecho-2026-12'],
 };
@@ -68,9 +68,9 @@ describe('Tested badges', () => {
     expect(text(hero)).not.toMatch(/real cluster|been run on|has been tested/i);
   });
 
-  it('summarise the two current records on the evaluation guide, Slurm first', () => {
-    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/', '/adoption/evaluate/']);
-    expect(summaries.map(({ id }) => id)).toEqual([CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID]);
+  it('summarise the three current records on the evaluation guide, Slurm first', () => {
+    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/', '/adoption/evaluate/', '/adoption/evaluate/']);
+    expect(summaries.map(({ id }) => id)).toEqual([CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, CURRENT_DERECHO_RECORD_ID]);
   });
 
   for (const { id, block } of summaries) it(`summarise record ${id} on the evaluation guide`, () => {

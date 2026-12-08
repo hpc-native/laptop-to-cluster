@@ -13,3 +13,10 @@ export const CURRENT_PBS_RECORD_ID = 'm2-baseline-polaris-2026-12';
 
 /** The PBS record's page. */
 export const CURRENT_PBS_RECORD_PATH = `/applicability/${CURRENT_PBS_RECORD_ID}/`;
+
+/* The test record of the PBS template at a second center. Module 2 and the evaluation guide show it
+   after the Polaris record; Module 4's "What varies by center" table stays with the Polaris record. */
+export const CURRENT_DERECHO_RECORD_ID = 'm2-baseline-derecho-2026-12';
+
+/** The Derecho record's page. */
+export const CURRENT_DERECHO_RECORD_PATH = `/applicability/${CURRENT_DERECHO_RECORD_ID}/`;
