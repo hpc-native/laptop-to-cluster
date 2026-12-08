@@ -20,10 +20,10 @@ fi
 # PBS runs a spooled copy of the script, not the file in the repository.
 cp "$WORKFLOW_ROOT/pbs/baseline.pbs" "$OUTPUT_ROOT/spool/job.SC"
 # A PBS node has no Slurm. PATH gets this fixture's tools first (a fake qstat, and srun
-# and scontrol stubs that fail as a missing command does), then only the fake Apptainer,
-# kill and checksum tools of the Slurm fixture, never its pass-through srun or scontrol.
+# and scontrol stubs that fail as a missing command does), then only the fake Apptainer
+# and checksum tools of the Slurm fixture, never its pass-through srun or scontrol.
 mkdir -p "$OUTPUT_ROOT/bin"
-for tool in apptainer fake-kill fixture-sha256; do
+for tool in apptainer fixture-sha256 sha256sum; do
   ln -s "$SLURM_FIXTURE_DIR/bin/$tool" "$OUTPUT_ROOT/bin/$tool"
 done
 export PATH="$FIXTURE_DIR/bin:$OUTPUT_ROOT/bin:$PATH"
@@ -41,9 +41,7 @@ else
 fi
 export TMPDIR="$OUTPUT_ROOT/scratch"
 export BSSW_APPTAINER_CMD=apptainer
-export BSSW_PBS_VERSION_CMD=qstat
-export BSSW_KILL_CMD="$SLURM_FIXTURE_DIR/bin/fake-kill"
-export BSSW_SHA256_CMD="$SLURM_FIXTURE_DIR/bin/fixture-sha256"
+export BASH_ENV="$SLURM_FIXTURE_DIR/kill-override.bash"
 export BSSW_APP_ROOT="$WORKFLOW_ROOT/bin"
 export BSSW_FAKE_RUNTIME_DIR="$OUTPUT_ROOT/scratch/bssw-4242.fakeserver"
 export BSSW_FIXTURE_SCENARIO="$SCENARIO"

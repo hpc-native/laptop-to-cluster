@@ -39,6 +39,15 @@ describe('the PBS template uses no Slurm tool', () => {
   });
 });
 
+/* A failure prints one plain line to the job output; once the run folder exists, the same ID is
+   also written as JSON to logs/diagnostic.log, which the test-record tools keep. */
+function expectDiagnostic(execution: { combined: string; runtime: string }, id: string, inRunFolder: boolean) {
+  expect(execution.combined).toContain(`ERROR ${id}: `);
+  expect(execution.combined).not.toContain('"diagnosticId"');
+  const log = join(execution.runtime, 'logs/diagnostic.log');
+  if (inRunFolder) expect(readFileSync(log, 'utf8')).toContain(`"diagnosticId":"${id}"`);
+}
+
 describe('single-node PBS baseline deterministic fixtures', () => {
   it('covers every scenario of the package diagnostics list', () => {
     expect(Object.keys(exitCodes).sort()).toEqual(Object.keys(mappings).sort());
@@ -65,7 +74,7 @@ describe('single-node PBS baseline deterministic fixtures', () => {
     it(`maps ${scenario} to ${diagnostic} without a success marker`, () => {
       const execution = run(scenario);
       expect(execution.status).toBe(exitCodes[scenario]);
-      expect(execution.combined).toContain(`\"diagnosticId\":\"${diagnostic}\"`);
+      expectDiagnostic(execution, diagnostic, !scenario.includes('pbs-jobid'));
       expect(existsSync(join(execution.runtime, 'result.json'))).toBe(false);
       expect(execution.combined).not.toContain('SECRET_FIXTURE_VALUE');
       if (scenario === 'readiness-timeout' && existsSync(join(execution.runtime, 'events.jsonl'))) {
@@ -77,7 +86,7 @@ describe('single-node PBS baseline deterministic fixtures', () => {
   it('stops with a named error, not a guessed path, when the workflow folder is unknown', () => {
     const execution = run('unknown-workflow-folder');
     expect(execution.status).toBe(69);
-    expect(execution.combined).toContain('"diagnosticId":"BSSW-PREQ-INPUT","message":"the workflow folder is unknown: set BSSW_WORKFLOW_ROOT or run qsub from it"');
+    expect(execution.combined).toContain('ERROR BSSW-PREQ-INPUT: the workflow folder is unknown: run qsub from it or set BSSW_WORKFLOW_ROOT');
     expect(existsSync(execution.runtime)).toBe(false);
   });
 });

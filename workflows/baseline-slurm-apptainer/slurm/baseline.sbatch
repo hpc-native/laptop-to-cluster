@@ -6,161 +6,170 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=slurm-%j.out
 
-set -Eeuo pipefail
-umask 077
+# Baseline workflow, Slurm version. One allocation on one node runs a coordinator and
+# WORKER_COUNT workers from one Apptainer image, each as its own job step. No worker starts
+# until the coordinator gives the exact answer the job expects (the readiness gate). The job
+# then checks the results and stops every step it started.
+#
+# Submit from the workflow folder; leave out --account and --partition if your center sets them:
+#   sbatch --account=<account> --partition=<partition> \
+#     --export=ALL,BSSW_SCRATCH_ROOT=<private folder> slurm/baseline.sbatch
+#
+# Ask for one CPU per service: --cpus-per-task of at least WORKER_COUNT + 1.
+# Every setting and every failure ID is described in README.md.
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-WORKFLOW_ROOT=$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)
-APPTAINER_CMD=${BSSW_APPTAINER_CMD:-apptainer}
+set -Eeuo pipefail   # stop at the first failing command or unset variable
+umask 077            # files and folders this job creates are private to you
+
+# === Settings you may change (pass them with sbatch --export=ALL,NAME=value) ===
+WORKFLOW_ROOT=${BSSW_WORKFLOW_ROOT:-${SLURM_SUBMIT_DIR:-}}   # default: the folder you ran sbatch in
+WORKER_COUNT=${WORKER_COUNT:-2}               # 1 to 16 workers
+TASK_COUNT=${TASK_COUNT:-4}                   # must equal the number of tasks in INPUT_PATH
+READINESS_TIMEOUT=${READINESS_TIMEOUT:-30}    # 1 to 300 s for each readiness wait and each worker's run
+CLEANUP_TIMEOUT=${CLEANUP_TIMEOUT:-5}         # 1 to 60 s; keep it below your cluster's KillWait
+INPUT_PATH=${INPUT_PATH:-${WORKFLOW_ROOT:+${WORKFLOW_ROOT%/}/inputs/tasks.json}}
+INPUT_SHA256_FILE=${INPUT_SHA256_FILE:-${WORKFLOW_ROOT:+${WORKFLOW_ROOT%/}/inputs/tasks.json.sha256}}
+EXPECTED_PATH=${EXPECTED_PATH:-${WORKFLOW_ROOT:+${WORKFLOW_ROOT%/}/expected/results.json}}
+IMAGE_PATH=${IMAGE_PATH:-${WORKFLOW_ROOT:+${WORKFLOW_ROOT%/}/container/baseline.sif}}
+IMAGE_SHA256_FILE=${IMAGE_SHA256_FILE:-${IMAGE_PATH:+${IMAGE_PATH}.sha256}}
+APPTAINER_CMD=${BSSW_APPTAINER_CMD:-apptainer}   # or a wrapper that loads your center's module
 SRUN_CMD=${BSSW_SRUN_CMD:-srun}
-SLURM_VERSION_CMD=${BSSW_SLURM_VERSION_CMD:-scontrol}
-KILL_CMD=${BSSW_KILL_CMD:-kill}
-SHA256_CMD=${BSSW_SHA256_CMD:-sha256sum}
-APP_ROOT=${BSSW_APP_ROOT:-/opt/bssw/bin}
-WORKER_COUNT=${WORKER_COUNT:-2}
-TASK_COUNT=${TASK_COUNT:-4}
-READINESS_TIMEOUT=${READINESS_TIMEOUT:-30}
-CLEANUP_TIMEOUT=${CLEANUP_TIMEOUT:-10}
-INPUT_PATH=${INPUT_PATH:-${WORKFLOW_ROOT}/inputs/tasks.json}
-EXPECTED_PATH=${EXPECTED_PATH:-${WORKFLOW_ROOT}/expected/results.json}
-IMAGE_PATH=${IMAGE_PATH:-${WORKFLOW_ROOT}/container/baseline.sif}
-INPUT_SHA256_FILE=${INPUT_SHA256_FILE:-${WORKFLOW_ROOT}/inputs/tasks.json.sha256}
-IMAGE_SHA256_FILE=${IMAGE_SHA256_FILE:-${IMAGE_PATH}.sha256}
-RUNTIME_DIR=""
-DIAGNOSTIC_LOG=""
-EVENT_LOG=""
-RESULT_PATH=""
-CHILDREN=()
+# Also BSSW_SCRATCH_ROOT, the private folder for the run folder (Step 1 explains the fallback).
 
+# Set by the script.
+APP_ROOT=${BSSW_APP_ROOT:-/opt/bssw/bin}   # where the workflow's programs are inside the image
+RUNTIME_DIR="" DIAGNOSTIC_LOG="" EVENT_LOG="" RESULT_PATH=""
+CHILDREN=()                                # the job steps that cleanup must stop
+
+# === Helpers (no need to edit) ===
+# Keep the job's own error output on descriptor 3, so a failure message reaches it even
+# while the output of a step is going to a log.
+exec 3>&2
+
+now() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
+
+# events.jsonl records each milestone of the run; the test-record tools read it.
 emit_event() {
-  local event=$1 code=${2:-}
   [[ -n "$EVENT_LOG" ]] || return 0
-  if [[ -n "$code" ]]; then
-    printf '{"event":"%s","at":"%s","diagnosticId":"%s"}\n' "$event" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$code" >> "$EVENT_LOG"
+  if [[ -n "${2:-}" ]]; then
+    printf '{"event":"%s","at":"%s","diagnosticId":"%s"}\n' "$1" "$(now)" "$2"
   else
-    printf '{"event":"%s","at":"%s"}\n' "$event" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" >> "$EVENT_LOG"
-  fi
+    printf '{"event":"%s","at":"%s"}\n' "$1" "$(now)"
+  fi >> "$EVENT_LOG" 2>/dev/null || true
 }
 
+# A failure prints one plain line to the job output and one JSON line to logs/diagnostic.log.
 emit_diagnostic() {
   local id=$1 message=$2
-  local line
-  printf -v line '{"diagnosticId":"%s","message":"%s","status":"failure"}' "$id" "$message"
-  printf '%s\n' "$line" >&2
-  if [[ -n "$DIAGNOSTIC_LOG" ]]; then printf '%s\n' "$line" >> "$DIAGNOSTIC_LOG"; fi
+  printf 'ERROR %s: %s\n' "$id" "$message" >&3
+  [[ -z "$DIAGNOSTIC_LOG" ]] ||
+    printf '{"diagnosticId":"%s","message":"%s","status":"failure"}\n' "$id" "$message" \
+      >> "$DIAGNOSTIC_LOG" 2>/dev/null || true
 }
 
+# Stop the job with a failure ID and exit code. A failed run never keeps result.json.
 fail() {
   local id=$1 code=$2 message=$3
-  if [[ -n "$RESULT_PATH" ]]; then rm -f -- "$RESULT_PATH"; fi
-  emit_event "failure" "$id"
+  [[ -z "$RESULT_PATH" ]] || rm -f -- "$RESULT_PATH"
   emit_diagnostic "$id" "$message"
+  emit_event "failure" "$id"
   exit "$code"
 }
 
-is_uint_range() {
-  local value=$1 minimum=$2 maximum=$3
-  [[ "$value" =~ ^[0-9]+$ ]] && (( 10#$value >= minimum && 10#$value <= maximum ))
+is_uint_range() { [[ "$1" =~ ^[0-9]+$ ]] && (( 10#$1 >= $2 && 10#$1 <= $3 )); }
+
+# The SHA-256 recorded in a checksum file: its first field, as sha256sum writes it.
+recorded_sha256() {
+  local sha=""
+  [[ -f "$1" ]] || return 1
+  { read -r sha _ || true; } 2>/dev/null < "$1"
+  [[ "$sha" =~ ^[0-9a-fA-F]{64}$ ]] || return 1
+  printf '%s\n' "$sha" | tr '[:upper:]' '[:lower:]'
 }
 
-digest_file() {
-  local output
-  output=$("$SHA256_CMD" "$1") || return 1
-  output=${output%%[[:space:]]*}
-  [[ "$output" =~ ^[0-9a-fA-F]{64}$ ]] || return 1
-  printf '%s\n' "$output" | tr '[:upper:]' '[:lower:]'
-}
+file_sha256() { local line; line=$(sha256sum -- "$1" 2>/dev/null) || return 1; printf '%s\n' "${line%% *}"; }
 
+# Run one command in the image, with the run folder mounted at /work.
 container_exec() {
-  "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" "$@"
+  "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" "$@" 3>&-
 }
 
+# Start one job step on one CPU. Call it only with a trailing &: exec makes $! the srun
+# process that cleanup stops. Called in the foreground, it would replace this script.
 step_exec() {
-  exec "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
+  exec "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@" 3>&-
 }
 
+# === Step 6 of 6, set up first and run last: clean up ===
+# When the job exits for any reason, ask every step it started to stop (SIGTERM), wait up to
+# CLEANUP_TIMEOUT seconds, then force any that are left (SIGKILL).
 cleanup() {
   local rc=$? cleanup_failed=0 deadline pid alive
   set +u
   trap - EXIT TERM INT HUP
   for pid in "${CHILDREN[@]}"; do
-    if "$KILL_CMD" -0 "$pid" 2>/dev/null; then
-      "$KILL_CMD" -TERM "$pid" 2>/dev/null || cleanup_failed=1
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || cleanup_failed=1
     fi
   done
   deadline=$((SECONDS + CLEANUP_TIMEOUT))
   while (( SECONDS < deadline )); do
     alive=0
     for pid in "${CHILDREN[@]}"; do
-      if "$KILL_CMD" -0 "$pid" 2>/dev/null; then alive=1; fi
+      if kill -0 "$pid" 2>/dev/null; then alive=1; fi
     done
     (( alive == 0 )) && break
     sleep 0.1
   done
   for pid in "${CHILDREN[@]}"; do
-    if "$KILL_CMD" -0 "$pid" 2>/dev/null; then
-      "$KILL_CMD" -KILL "$pid" 2>/dev/null || cleanup_failed=1
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -KILL "$pid" 2>/dev/null || cleanup_failed=1
     fi
     wait "$pid" 2>/dev/null || true
   done
+  if (( cleanup_failed != 0 )); then rc=79; fi
+  if (( rc != 0 )) && [[ -n "$RESULT_PATH" ]]; then rm -f -- "$RESULT_PATH"; fi
   if (( cleanup_failed != 0 )); then
-    [[ -n "$RESULT_PATH" ]] && rm -f -- "$RESULT_PATH"
-    emit_diagnostic "BSSW-CLEANUP-CHILD" "bounded child cleanup failed"
-    rc=79
-  elif (( rc != 0 )) && [[ -n "$RESULT_PATH" ]]; then
-    rm -f -- "$RESULT_PATH"
+    emit_diagnostic "BSSW-CLEANUP-CHILD" "cleanup could not stop every step it started"
+    emit_event "failure" "BSSW-CLEANUP-CHILD"
   fi
   exit "$rc"
 }
 
-on_signal() {
-  emit_diagnostic "BSSW-CLEANUP-SIGNAL" "job received a termination signal"
-  exit 78
-}
+# scancel, the wall-time limit or Ctrl-C: report it; cleanup then runs as the job exits.
+on_signal() { fail "BSSW-CLEANUP-SIGNAL" 78 "the job was told to stop before it finished"; }
 trap cleanup EXIT
 trap on_signal TERM INT HUP
 
-[[ -n "${SLURM_JOB_ID:-}" && "$SLURM_JOB_ID" =~ ^[0-9]+([_.][0-9]+)?$ ]] || \
-  fail "BSSW-PREQ-SLURM" 64 "a valid Slurm job context is required"
-command -v "$SRUN_CMD" >/dev/null 2>&1 || \
-  fail "BSSW-PREQ-SLURM" 64 "the Slurm step launcher is unavailable"
-command -v "$APPTAINER_CMD" >/dev/null 2>&1 || \
-  fail "BSSW-PREQ-APPTAINER" 65 "Apptainer is unavailable on the compute node"
-command -v "$SHA256_CMD" >/dev/null 2>&1 || \
-  fail "BSSW-PREQ-COMMAND" 66 "the configured SHA-256 command is unavailable"
-is_uint_range "$WORKER_COUNT" 1 16 || \
-  fail "BSSW-PREQ-VALUE" 67 "WORKER_COUNT must be an integer in 1..16"
-is_uint_range "$TASK_COUNT" 1 256 || \
-  fail "BSSW-PREQ-VALUE" 67 "TASK_COUNT must be an integer in 1..256"
-is_uint_range "$READINESS_TIMEOUT" 1 300 || \
-  fail "BSSW-PREQ-VALUE" 67 "READINESS_TIMEOUT must be an integer in 1..300"
-is_uint_range "$CLEANUP_TIMEOUT" 1 60 || \
-  fail "BSSW-PREQ-VALUE" 67 "CLEANUP_TIMEOUT must be an integer in 1..60"
-[[ -f "$IMAGE_PATH" && ! -L "$IMAGE_PATH" ]] || \
-  fail "BSSW-PREQ-IMAGE" 68 "the configured immutable image is missing or unsafe"
-[[ -f "$INPUT_PATH" && ! -L "$INPUT_PATH" && -f "$EXPECTED_PATH" ]] || \
-  fail "BSSW-PREQ-INPUT" 69 "the input or expected-output document is missing or unsafe"
-[[ -f "$INPUT_SHA256_FILE" && -f "$IMAGE_SHA256_FILE" ]] || \
-  fail "BSSW-PREQ-INPUT" 69 "required checksum metadata is missing"
-read -r EXPECTED_INPUT_SHA _ < "$INPUT_SHA256_FILE" || \
-  fail "BSSW-PREQ-INPUT" 69 "input checksum metadata is unreadable"
-read -r EXPECTED_IMAGE_SHA _ < "$IMAGE_SHA256_FILE" || \
-  fail "BSSW-PREQ-IMAGE" 68 "image checksum metadata is unreadable"
-[[ "$EXPECTED_INPUT_SHA" =~ ^[0-9a-fA-F]{64}$ ]] || \
-  fail "BSSW-PREQ-INPUT" 69 "input checksum metadata is invalid"
-[[ "$EXPECTED_IMAGE_SHA" =~ ^[0-9a-fA-F]{64}$ ]] || \
-  fail "BSSW-PREQ-IMAGE" 68 "image checksum metadata is invalid"
-EXPECTED_INPUT_SHA=$(printf '%s' "$EXPECTED_INPUT_SHA" | tr '[:upper:]' '[:lower:]')
-EXPECTED_IMAGE_SHA=$(printf '%s' "$EXPECTED_IMAGE_SHA" | tr '[:upper:]' '[:lower:]')
-ACTUAL_INPUT_SHA=$(digest_file "$INPUT_PATH") || \
-  fail "BSSW-INTEGRITY-INPUT" 70 "input SHA-256 calculation failed"
-[[ "$ACTUAL_INPUT_SHA" == "$EXPECTED_INPUT_SHA" ]] || \
-  fail "BSSW-INTEGRITY-INPUT" 70 "input SHA-256 does not match the immutable record"
-ACTUAL_IMAGE_SHA=$(digest_file "$IMAGE_PATH") || \
-  fail "BSSW-INTEGRITY-IMAGE" 71 "image SHA-256 calculation failed"
-[[ "$ACTUAL_IMAGE_SHA" == "$EXPECTED_IMAGE_SHA" ]] || \
-  fail "BSSW-INTEGRITY-IMAGE" 71 "image SHA-256 does not match the immutable record"
+# === Step 1 of 6: check the allocation and prepare the run folder (no need to edit) ===
+[[ -n "${SLURM_JOB_ID:-}" && "$SLURM_JOB_ID" =~ ^[0-9]+([_.][0-9]+)?$ ]] ||
+  fail "BSSW-PREQ-SLURM" 64 "no Slurm job ID was found: submit this file with sbatch"
+command -v "$SRUN_CMD" >/dev/null 2>&1 ||
+  fail "BSSW-PREQ-SLURM" 64 "srun was not found on the compute node (set BSSW_SRUN_CMD)"
+[[ -n "$INPUT_PATH" && -n "$EXPECTED_PATH" && -n "$IMAGE_PATH" && -n "$INPUT_SHA256_FILE" ]] ||
+  fail "BSSW-PREQ-INPUT" 69 "the workflow folder is unknown: run sbatch from it or set BSSW_WORKFLOW_ROOT"
+command -v "$APPTAINER_CMD" >/dev/null 2>&1 && APPTAINER_VERSION=$("$APPTAINER_CMD" --version 2>&1) ||
+  fail "BSSW-PREQ-APPTAINER" 65 "Apptainer did not run on the compute node (load its module or set BSSW_APPTAINER_CMD)"
+command -v sha256sum >/dev/null 2>&1 ||
+  fail "BSSW-PREQ-COMMAND" 66 "sha256sum was not found on the compute node"
+is_uint_range "$WORKER_COUNT" 1 16 || fail "BSSW-PREQ-VALUE" 67 "WORKER_COUNT must be a whole number from 1 to 16"
+is_uint_range "$TASK_COUNT" 1 256 || fail "BSSW-PREQ-VALUE" 67 "TASK_COUNT must be a whole number from 1 to 256"
+is_uint_range "$READINESS_TIMEOUT" 1 300 || fail "BSSW-PREQ-VALUE" 67 "READINESS_TIMEOUT must be a whole number from 1 to 300"
+is_uint_range "$CLEANUP_TIMEOUT" 1 60 || fail "BSSW-PREQ-VALUE" 67 "CLEANUP_TIMEOUT must be a whole number from 1 to 60"
 
+# The image and the input must be the exact files their checksum files record.
+[[ -f "$IMAGE_PATH" ]] || fail "BSSW-PREQ-IMAGE" 68 "the image file was not found (IMAGE_PATH)"
+EXPECTED_IMAGE_SHA=$(recorded_sha256 "$IMAGE_SHA256_FILE") ||
+  fail "BSSW-PREQ-IMAGE" 68 "the image checksum file is missing or is not a SHA-256 line (IMAGE_SHA256_FILE)"
+IMAGE_SHA=$(file_sha256 "$IMAGE_PATH") && [[ "$IMAGE_SHA" == "$EXPECTED_IMAGE_SHA" ]] ||
+  fail "BSSW-INTEGRITY-IMAGE" 71 "the image does not match its recorded SHA-256"
+[[ -f "$INPUT_PATH" && -f "$EXPECTED_PATH" ]] ||
+  fail "BSSW-PREQ-INPUT" 69 "the input or expected-results file was not found (INPUT_PATH, EXPECTED_PATH)"
+EXPECTED_INPUT_SHA=$(recorded_sha256 "$INPUT_SHA256_FILE") ||
+  fail "BSSW-PREQ-INPUT" 69 "the input checksum file is missing or is not a SHA-256 line (INPUT_SHA256_FILE)"
+
+# The run folder goes in BSSW_SCRATCH_ROOT. Without it: SLURM_TMPDIR if your center sets one,
+# else TMPDIR, else /tmp. Those may be shared with other jobs or deleted when the job ends.
 if [[ -n "${BSSW_SCRATCH_ROOT:-}" ]]; then
   SCRATCH_ROOT=$BSSW_SCRATCH_ROOT
 elif [[ -n "${SLURM_TMPDIR:-}" ]]; then
@@ -168,35 +177,39 @@ elif [[ -n "${SLURM_TMPDIR:-}" ]]; then
 else
   SCRATCH_ROOT=${TMPDIR:-/tmp}
 fi
-[[ -d "$SCRATCH_ROOT" && -w "$SCRATCH_ROOT" && ! -L "$SCRATCH_ROOT" ]] || \
-  fail "BSSW-PREQ-STORAGE" 72 "the selected scratch root is not a safe writable directory"
+[[ -d "$SCRATCH_ROOT" && -w "$SCRATCH_ROOT" ]] ||
+  fail "BSSW-PREQ-STORAGE" 72 "the scratch folder does not exist or is not writable (BSSW_SCRATCH_ROOT)"
 RUNTIME_DIR=${SCRATCH_ROOT%/}/bssw-${SLURM_JOB_ID}
-[[ ! -e "$RUNTIME_DIR" ]] || \
-  fail "BSSW-PREQ-STORAGE" 72 "the job-scoped runtime directory already exists"
-mkdir -m 700 -- "$RUNTIME_DIR" || \
-  fail "BSSW-PREQ-STORAGE" 72 "the job-scoped runtime directory could not be created"
-mkdir -m 700 -- "$RUNTIME_DIR/logs" || \
-  fail "BSSW-PREQ-STORAGE" 72 "the job log directory could not be created"
+mkdir -m 700 -- "$RUNTIME_DIR" 2>/dev/null && mkdir -m 700 -- "$RUNTIME_DIR/logs" ||
+  fail "BSSW-PREQ-STORAGE" 72 "the run folder bssw-${SLURM_JOB_ID} could not be created; it may already exist"
 DIAGNOSTIC_LOG=$RUNTIME_DIR/logs/diagnostic.log
 EVENT_LOG=$RUNTIME_DIR/events.jsonl
 RESULT_PATH=$RUNTIME_DIR/result.json
-install -m 600 -- "$INPUT_PATH" "$RUNTIME_DIR/input.json"
-install -m 600 -- "$EXPECTED_PATH" "$RUNTIME_DIR/expected.json"
-[[ "$(digest_file "$RUNTIME_DIR/input.json")" == "$ACTUAL_INPUT_SHA" ]] || \
-  fail "BSSW-INTEGRITY-INPUT" 70 "the job-scoped input copy failed integrity verification"
+
+# The job works on its own copies; the input copy is the one checked against its checksum.
+install -m 600 -- "$INPUT_PATH" "$RUNTIME_DIR/input.json" 2>/dev/null &&
+  install -m 600 -- "$EXPECTED_PATH" "$RUNTIME_DIR/expected.json" 2>/dev/null ||
+  fail "BSSW-PREQ-STORAGE" 72 "the input files could not be copied into the run folder"
+INPUT_SHA=$(file_sha256 "$RUNTIME_DIR/input.json") && [[ "$INPUT_SHA" == "$EXPECTED_INPUT_SHA" ]] ||
+  fail "BSSW-INTEGRITY-INPUT" 70 "the input does not match its recorded SHA-256"
 {
   printf 'job_id=%s\n' "$SLURM_JOB_ID"
-  printf 'slurm='; "$SLURM_VERSION_CMD" --version 2>&1 || printf 'unavailable\n'
-  printf 'apptainer='; "$APPTAINER_CMD" --version 2>&1
-  printf 'image_sha256=%s\ninput_sha256=%s\n' "$ACTUAL_IMAGE_SHA" "$ACTUAL_INPUT_SHA"
+  printf 'slurm=%s\n' "$(scontrol --version 2>/dev/null || printf 'unavailable')"
+  printf 'apptainer=%s\n' "$APPTAINER_VERSION"
+  printf 'image_sha256=%s\ninput_sha256=%s\n' "$IMAGE_SHA" "$INPUT_SHA"
 } > "$RUNTIME_DIR/versions.txt"
 emit_event "job-start"
+printf 'Job %s: %s workers, %s tasks, run folder bssw-%s\n' \
+  "$SLURM_JOB_ID" "$WORKER_COUNT" "$TASK_COUNT" "$SLURM_JOB_ID"
 
 container_exec python3 "$APP_ROOT/validate_input.py" \
   --input /work/input.json --task-count "$TASK_COUNT" \
-  > "$RUNTIME_DIR/logs/input-validation.log" 2>&1 || \
-  fail "BSSW-PREQ-INPUT" 73 "the inert input document failed schema or bounds validation"
+  > "$RUNTIME_DIR/logs/input-validation.log" 2>&1 ||
+  fail "BSSW-PREQ-INPUT" 73 "the input file failed validation (see logs/input-validation.log)"
 
+# === Step 2 of 6: start the coordinator as a job step ===
+# srun runs programs, not shell functions, so each launch spells out the apptainer command.
+# A change to its options belongs here, in the worker launch and in container_exec.
 step_exec "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
   python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
@@ -205,25 +218,29 @@ COORDINATOR_PID=$!
 CHILDREN+=("$COORDINATOR_PID")
 emit_event "coordinator-start"
 
+# === Step 3 of 6: wait until the coordinator gives the exact answer (the readiness gate) ===
+# Started is not ready. Wait for it to publish its address, then for /health to report TASK_COUNT.
 ENDPOINT_DEADLINE=$((SECONDS + READINESS_TIMEOUT))
 while [[ ! -s "$RUNTIME_DIR/endpoint.json" ]]; do
-  "$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \
-    fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited before publishing its endpoint"
-  (( SECONDS < ENDPOINT_DEADLINE )) || \
-    fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not become semantically ready before the deadline"
+  kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+    fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before it published its address (see logs/coordinator.log)"
+  (( SECONDS < ENDPOINT_DEADLINE )) ||
+    fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not publish its address within READINESS_TIMEOUT"
   sleep 0.05
 done
 ENDPOINT=$(container_exec python3 -c \
-  'import json; print(json.load(open("/work/endpoint.json", encoding="utf-8"))["endpoint"])') || \
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator endpoint record is invalid"
+  'import json; print(json.load(open("/work/endpoint.json", encoding="utf-8"))["endpoint"])') ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator's endpoint.json could not be read"
 container_exec python3 "$APP_ROOT/readiness.py" --endpoint "$ENDPOINT" \
   --task-count "$TASK_COUNT" --timeout "$READINESS_TIMEOUT" \
-  > "$RUNTIME_DIR/logs/readiness.log" 2>&1 || \
-  fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not become semantically ready before the deadline"
-"$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited immediately after readiness"
+  > "$RUNTIME_DIR/logs/readiness.log" 2>&1 ||
+  fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not give the expected /health answer within READINESS_TIMEOUT (see logs/readiness.log)"
+kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped right after it became ready (see logs/coordinator.log)"
 emit_event "coordinator-ready"
 
+# === Step 4 of 6: run the workers, one job step each ===
+# --max-wait caps each worker's whole run (claim, work, submit); it reuses READINESS_TIMEOUT.
 WORKER_PIDS=()
 for ((index=1; index<=10#$WORKER_COUNT; index++)); do
   printf -v worker_id 'worker-%02d' "$index"
@@ -236,17 +253,16 @@ for ((index=1; index<=10#$WORKER_COUNT; index++)); do
   emit_event "worker-start"
 done
 for worker_pid in "${WORKER_PIDS[@]}"; do
-  if ! wait "$worker_pid"; then
-    fail "BSSW-WORKER-EXIT" 76 "at least one exclusive worker step failed"
-  fi
+  wait "$worker_pid" || fail "BSSW-WORKER-EXIT" 76 "a worker step failed (see logs/worker-*.log)"
 done
-"$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited before result verification"
+
+# === Step 5 of 6: check the results (the application's own check) ===
+kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before the results were checked (see logs/coordinator.log)"
 container_exec python3 "$APP_ROOT/verify.py" --input /work/input.json \
   --results /work/results.json --expected /work/expected.json --output /work/result.json \
-  > "$RUNTIME_DIR/logs/verification.log" 2>&1 || \
-  fail "BSSW-VERIFY-RESULT" 77 "result schema, count, uniqueness, or expected content verification failed"
-[[ -s "$RESULT_PATH" ]] || \
-  fail "BSSW-VERIFY-RESULT" 77 "the verifier did not atomically create the success result"
+  > "$RUNTIME_DIR/logs/verification.log" 2>&1 ||
+  fail "BSSW-VERIFY-RESULT" 77 "the results did not pass verification (see logs/verification.log)"
+[[ -s "$RESULT_PATH" ]] || fail "BSSW-VERIFY-RESULT" 77 "verify.py finished without writing result.json"
 emit_event "verification-success"
-printf 'BSSW workflow completed: result is in the job-scoped runtime directory.\n'
+printf 'Done: result.json is in the run folder bssw-%s.\n' "$SLURM_JOB_ID"

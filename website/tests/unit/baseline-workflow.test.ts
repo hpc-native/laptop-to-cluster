@@ -27,6 +27,15 @@ function run(scenario: string) {
   };
 }
 
+/* A failure prints one plain line to the job output; once the run folder exists, the same ID is
+   also written as JSON to logs/diagnostic.log, which the test-record tools keep. */
+function expectDiagnostic(execution: { combined: string; runtime: string }, id: string, inRunFolder: boolean) {
+  expect(execution.combined).toContain(`ERROR ${id}: `);
+  expect(execution.combined).not.toContain('"diagnosticId"');
+  const log = join(execution.runtime, 'logs/diagnostic.log');
+  if (inRunFolder) expect(readFileSync(log, 'utf8')).toContain(`"diagnosticId":"${id}"`);
+}
+
 describe('single-node baseline deterministic fixtures', () => {
   it('produces one verified unique result per task after readiness', () => {
     const execution = run('success');
@@ -45,7 +54,7 @@ describe('single-node baseline deterministic fixtures', () => {
     it(`maps ${scenario} to ${diagnostic} without a success marker`, () => {
       const execution = run(scenario);
       expect(execution.status).not.toBe(0);
-      expect(execution.combined).toContain(`\"diagnosticId\":\"${diagnostic}\"`);
+      expectDiagnostic(execution, diagnostic, true);
       expect(existsSync(join(execution.runtime, 'result.json'))).toBe(false);
       expect(execution.combined).not.toContain('SECRET_FIXTURE_VALUE');
       if (scenario === 'readiness-timeout' && existsSync(join(execution.runtime, 'events.jsonl'))) {

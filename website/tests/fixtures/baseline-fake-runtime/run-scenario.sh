@@ -16,14 +16,16 @@ fi
 if [[ "$SCENARIO" == checksum-mismatch ]]; then
   printf '%064d  input.json\n' 0 > "$OUTPUT_ROOT/input.sha256"
 fi
+# Slurm runs a spooled copy of the script, from the folder sbatch was run in.
+mkdir -p "$OUTPUT_ROOT/spool"
+cp "$WORKFLOW_ROOT/slurm/baseline.sbatch" "$OUTPUT_ROOT/spool/slurm_script"
+export SLURM_SUBMIT_DIR="$WORKFLOW_ROOT"
 export PATH="$FIXTURE_DIR/bin:$PATH"
+export BASH_ENV="$FIXTURE_DIR/kill-override.bash"
 export SLURM_JOB_ID=4242
 export SLURM_TMPDIR="$OUTPUT_ROOT/scratch"
 export BSSW_APPTAINER_CMD=apptainer
 export BSSW_SRUN_CMD=srun
-export BSSW_SLURM_VERSION_CMD=scontrol
-export BSSW_KILL_CMD="$FIXTURE_DIR/bin/fake-kill"
-export BSSW_SHA256_CMD="$FIXTURE_DIR/bin/fixture-sha256"
 export BSSW_APP_ROOT="$WORKFLOW_ROOT/bin"
 export BSSW_FAKE_RUNTIME_DIR="$OUTPUT_ROOT/scratch/bssw-4242"
 export BSSW_FIXTURE_SCENARIO="$SCENARIO"
@@ -32,12 +34,13 @@ export IMAGE_PATH="$OUTPUT_ROOT/baseline.sif"
 export IMAGE_SHA256_FILE="$OUTPUT_ROOT/image.sha256"
 export INPUT_PATH="$OUTPUT_ROOT/input.json"
 export INPUT_SHA256_FILE="$OUTPUT_ROOT/input.sha256"
-export EXPECTED_PATH="$WORKFLOW_ROOT/expected/results.json"
+# EXPECTED_PATH is left unset on purpose: the script derives it from SLURM_SUBMIT_DIR.
+unset EXPECTED_PATH BSSW_WORKFLOW_ROOT BSSW_SCRATCH_ROOT
 export WORKER_COUNT=2 TASK_COUNT=4 READINESS_TIMEOUT=3 CLEANUP_TIMEOUT=1
 # Run the job in its own process group and, when it ends, stop anything it left running, as a
 # scheduler does at job end, so a step the job's cleanup missed cannot outlive the fixture run.
 set -m
-bash "$WORKFLOW_ROOT/slurm/baseline.sbatch" &
+bash "$OUTPUT_ROOT/spool/slurm_script" &
 job=$!
 set +m
 # The job must lead its own process group, or the record below could not see what it left running.
