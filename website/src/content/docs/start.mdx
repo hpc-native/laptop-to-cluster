@@ -47,7 +47,7 @@ Then confirm these assumptions before you run the example:
 - **Storage:** a center-approved private folder that outlives the job, with room for the image, the run files and the results. The job makes its own [job-scoped](/about/glossary/#job-scoped-scratch) run folder inside it.
 - **Runtime and image:** Apptainer is available on the compute nodes, and you can build or obtain the image (see "Get the container image").
 
-On a PBS cluster, skip the quick start, which is for Slurm: follow the steps from [Get the code](#get-the-code) through [Check the input](#check-the-input), then [submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs). The PBS template is Tested on ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)).
+On a PBS cluster, skip the quick start, which is for Slurm: follow the steps from [Get the code](#get-the-code) through [Check the input](#check-the-input), then [submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs). The PBS template is Tested on ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)) and NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)).
 
 New to this guide? The [five-minute tour](/guide/tour/) says who it is for and what you need before you run anything. This page stays focused on running the example.
 
@@ -436,7 +436,7 @@ Use [Troubleshooting](/diagnostics/) to match the ID or symptom you see. If no e
 
 ## How we know this works {#how-we-know-heading}
 
-The example workflow has two published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a> and <a href={CURRENT_PBS_RECORD_PATH}>PBS on ALCF Polaris</a>.
+The example workflow has three published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a>, <a href={CURRENT_PBS_RECORD_PATH}>PBS on ALCF Polaris</a> and <a href="/applicability/m2-baseline-derecho-2026-12/">PBS on NCAR Derecho</a>.
 
 </section>
 

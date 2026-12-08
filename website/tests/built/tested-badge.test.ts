@@ -16,7 +16,7 @@ const BADGE_PAGES = ['/guide/baseline-single-node-pattern/', '/milestones/1/', '
 const BADGE_RECORDS: Record<string, string[]> = {
   '/guide/baseline-single-node-pattern/': [CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID],
   '/milestones/1/': ['m1-baseline-anvil'],
-  '/milestones/2/': ['m2-baseline-anvil-2026-10', 'm2-baseline-polaris-2026-12'],
+  '/milestones/2/': ['m2-baseline-anvil-2026-10', 'm2-baseline-polaris-2026-12', 'm2-baseline-derecho-2026-12'],
 };
 const directory = fileURLToPath(new URL('../../src/content/applicability', import.meta.url));
 const records = new Map(readdirSync(directory).filter((name) => name.endsWith('.yml')).map((name) => {

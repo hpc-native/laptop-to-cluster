@@ -16,6 +16,6 @@ const parts = citations.map((citation) => {
 {parts.length > 0 && <>
   <p class="resource-citations-intro">{intro}</p>
   <ul class="resource-citations">
-    {parts.map(({ citation, before, after }) => <li>{before}<a href={citation.url}>{citation.url}</a>{after}</li>)}
+    {parts.map(({ citation, before, after }) => <li>{before}<a href={citation.href ?? citation.url}>{citation.url}</a>{after}</li>)}
   </ul>
 </>}

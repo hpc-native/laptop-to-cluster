@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALCF_ACKNOWLEDGMENT, ACCESS_ANVIL_ACKNOWLEDGMENT, ACCESS_CITATION, ANVIL_CITATION, RESOURCE_ACKNOWLEDGMENTS } from '../../src/content/resource-acknowledgments';
+import { ALCF_ACKNOWLEDGMENT, ACCESS_ANVIL_ACKNOWLEDGMENT, ACCESS_CITATION, ANVIL_CITATION, NCAR_DERECHO_ACKNOWLEDGMENT, NCAR_DERECHO_CITATION, RESOURCE_ACKNOWLEDGMENTS } from '../../src/content/resource-acknowledgments';
 import { dist, pages, text } from './dist';
 
 /* The acknowledgments computing resources ask for, as the built site shows them: on the attribution page
@@ -46,6 +46,15 @@ describe('resource acknowledgments in the built site', () => {
     expect(where).toEqual(['/about/attribution/', '/applicability/m2-baseline-polaris-2026-12/']);
     const record = text(main(page('/applicability/m2-baseline-polaris-2026-12/')));
     expect(count(record, ALCF_ACKNOWLEDGMENT)).toBe(1);
+  });
+
+  it('the NCAR acknowledgment appears only where it is required: the Derecho test record and the attribution list, with its citation linked to doi.org', () => {
+    const where = pages.filter(({ html }) => text(main(html)).includes(NCAR_DERECHO_ACKNOWLEDGMENT)).map(({ path }) => path).sort();
+    expect(where).toEqual(['/about/attribution/', '/applicability/m2-baseline-derecho-2026-12/']);
+    const record = main(page('/applicability/m2-baseline-derecho-2026-12/'));
+    expect(count(text(record), NCAR_DERECHO_ACKNOWLEDGMENT)).toBe(1);
+    expect(prose(record)).toContain(NCAR_DERECHO_CITATION);
+    expect(record).toContain('<a href="https://doi.org/10.5065/qx9a-pg09">doi:10.5065/qx9a-pg09</a>');
   });
 
   it('the attribution page gives the ACCESS acknowledgment for Purdue Anvil once, with its note, citations and sources', () => {
