@@ -106,7 +106,7 @@
   script: { kind: not-in-script }
   why: { text: "Rootless builds need a helper that some centers do not install. Where they fail, build elsewhere and copy the image in.", href: "/start/#get-the-container-image" }
   anvil_from: ["portability_boundaries.4"]
-  pbs_from: []
+  pbs_from: ["portability_boundaries.2"]
 - id: network-policy
   order: 8
   group: center-policy

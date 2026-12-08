@@ -67,8 +67,9 @@ the Slurm script's contract: the same variables and bounds, except that it drops
 gate and cleanup; and the same diagnostics and exit codes, except that a missing or
 malformed job id prints `BSSW-PREQ-PBS` where the Slurm script prints
 `BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node and on one ALCF
-Polaris node in December 2026, both with the image tested on Purdue Anvil (nothing was
-built on Derecho, and Polaris compute nodes refused `--fakeroot` image builds); its
+Polaris node in December 2026, both with the image tested on Purdue Anvil (a separate
+job also built the image, unprivileged, on a Derecho compute node; Polaris compute
+nodes refused `--fakeroot` image builds); its
 other failure paths have been exercised only with the fake-runtime fixture described
 below. The test records are on the project site.
 

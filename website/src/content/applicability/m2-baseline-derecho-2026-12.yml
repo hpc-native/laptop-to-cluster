@@ -28,7 +28,7 @@ result:
 assumptions:
   - Four cores on one shared node in the Derecho develop queue
   - Loopback communication is permitted
-  - The image is the one tested on Purdue Anvil (the same SHA-256), copied to Derecho; NCAR's container guide builds images on Casper, and nothing was built on Derecho
+  - The image is the one tested on Purdue Anvil (the same SHA-256), copied to Derecho; NCAR's container guide builds images on Casper
 limitations:
   - This run does not validate multi-node execution
   - "CPU only: the job requested no GPUs (ngpus=0) and ran in the cpudev queue"
@@ -37,6 +37,7 @@ limitations:
 portability_boundaries:
   - Queue, project, storage, network, and runtime-module policy
   - The Apptainer module is specific to Derecho, and Derecho login nodes may not run resource-heavy work, so the image was built elsewhere
+  - "The release's container/acquire.sh builds the image unprivileged on a Derecho compute node: a separate job on December 8, 2026 finished with exit 0 under Apptainer 1.4.1 (not setuid, no subuid mapping, no fakeroot command); the recorded runs used the Anvil-tested image"
 evidence:
   id: derecho-baseline-20261208-success
   path: evidence/derecho-baseline-20261208-success/manifest.json
@@ -79,9 +80,9 @@ plain_language:
     from: [result.checks, related_evidence.0]
   you_need:
     - { text: "Access to a few cores through PBS. The test used four cores on one shared node in Derecho's develop queue.", from: [assumptions.0] }
-    - { text: "A container image you can bring with you. The test used the image tested on Purdue Anvil; nothing was built on Derecho.", from: [assumptions.2] }
+    - { text: "A container image. The test used the image tested on Purdue Anvil; the release's script also builds it on a Derecho compute node, without special privileges.", from: [assumptions.2, portability_boundaries.2] }
   depends_on_center:
     - { text: "Your project, queue and storage. You supply the project and the queue when you submit the job.", from: [portability_boundaries.0] }
     - { text: "How jobs are charged. Derecho charges jobs in its main queue for whole 128-core nodes; the test ran on one shared node in the develop queue.", from: [limitations.2] }
     - { text: "The coordinator listens only on loopback (127.0.0.1) on the node; the test relied on that being allowed.", from: [assumptions.1] }
-    - { text: "Where you build the image. Derecho's login nodes may not run heavy work, and NCAR's container guide builds images on its Casper cluster.", from: [assumptions.2, portability_boundaries.1] }
+    - { text: "Where you build the image. Derecho's login nodes may not run heavy work; NCAR's container guide builds images on its Casper cluster, and the example's image also builds in a job on a Derecho compute node.", from: [assumptions.2, portability_boundaries.1, portability_boundaries.2] }
