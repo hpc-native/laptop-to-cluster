@@ -1015,6 +1015,16 @@
   .evidence-untested { max-inline-size: var(--measure-prose); margin: var(--space-3) 0 0; }
   .applicability-projection--escalated { display: block; padding: var(--space-3) var(--space-4); background: var(--warning-surface); border-inline-start: 0.375rem double var(--text); border-radius: 0 var(--radius-small) var(--radius-small) 0; }
   .applicability-projection--escalated > * + * { margin-block-start: var(--space-2); }
+  /* TestedBadgeGroup: one badge for several records. The badge sits beside one line per record, in the
+     caption's sizes (the place, a link, in the label size); the disclosure spans the width below, as a
+     single badge's does, and holds each record's rows under the record's name. */
+  .tested-group { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-3); max-inline-size: var(--measure-prose); margin-block: var(--space-6); }
+  .tested-group > * { margin: 0; }
+  .tested-group__records { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--text-fine); line-height: var(--leading-fine); }
+  .tested-group__records a { font-size: var(--text-label); }
+  .tested-group__panel { grid-column: 1 / -1; }
+  .tested-group__name { margin: var(--space-3) 0 var(--space-2); font-weight: var(--weight-semibold); }
+  .tested-group__record + .tested-group__record .tested-group__name { margin-block-start: var(--space-5); }
   .record-summary { max-inline-size: var(--measure-prose); margin-block: var(--space-6); padding: var(--space-4) var(--space-5); background: var(--raised); border: var(--border-thin) solid var(--rule); border-radius: var(--radius-small); }
   .record-summary__tested { margin: 0; font-family: var(--font-reading); font-size: var(--text-reading); line-height: var(--leading-reading); }
   .record-summary__scope { margin: var(--space-3) 0 0; padding-inline-start: 1.125rem; }
