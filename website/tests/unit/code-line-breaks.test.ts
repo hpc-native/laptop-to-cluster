@@ -3,8 +3,8 @@ import { keepHyphensTogether } from '../../plugins/code-line-breaks.mjs';
 
 /* Inline code never breaks at a hyphen: a short code that has one does not wrap at all, and a long one
    wraps only after a space, "/", "=" or ",", with each hyphenated part, and each placeholder that holds
-   a space, kept whole. Code blocks, code
-   that already holds markup, and code with no hyphen are left as they are. */
+   a space, kept whole. In a table cell a path wraps only after a "/", each part kept whole. Code blocks,
+   code that already holds markup, and code with no hyphen and no path in a cell are left as they are. */
 describe('inline code line breaks', () => {
   it('keeps a short hyphenated code on one line, adding the class beside its other attributes', () => {
     expect(keepHyphensTogether('<p>Run <code translate="no">--cpus-per-task=4</code>.</p>'))
@@ -34,6 +34,21 @@ describe('inline code line breaks', () => {
     expect(keepHyphensTogether('<li>directives, <code translate="no">\u2013export</code> and <code>\u2013cleanenv</code></li>'))
       .toBe('<li>directives, <code translate="no" class="code-nobr">--export</code> and <code class="code-nobr">--cleanenv</code></li>');
     expect(keepHyphensTogether('<code>2026\u20132027</code>')).toBe('<code>2026\u20132027</code>');
+  });
+
+  it('in a table cell, lets a path wrap only after a "/", keeping each part whole', () => {
+    expect(keepHyphensTogether('<td><a href="x"><code>slurm/baseline.sbatch</code></a></td>'))
+      .toBe('<td><a href="x"><code><span class="code-nobr">slurm/</span><wbr><span class="code-nobr">baseline.sbatch</span></code></a></td>');
+    expect(keepHyphensTogether('<th scope="row"><code>PREPEND_LD_LIBRARY_PATH=/.singularity.d/libs</code></th>'))
+      .toBe('<th scope="row"><code><span class="code-nobr">PREPEND_LD_LIBRARY_PATH=</span><wbr><span class="code-nobr">/.singularity.d/</span><wbr><span class="code-nobr">libs</span></code></th>');
+    expect(keepHyphensTogether('<td><code>apptainer build &lt;image&gt;.sif docker://&lt;name&gt;@sha256:&lt;digest&gt;</code></td>'))
+      .toBe('<td><code><span class="code-nobr">apptainer</span> <span class="code-nobr">build</span> <span class="code-nobr">&lt;image&gt;.sif</span> <span class="code-nobr">docker://</span><wbr><span class="code-nobr">&lt;name&gt;@sha256:&lt;digest&gt;</span></code></td>');
+  });
+
+  it('outside a table cell, and for code in a cell without a "/", keeps the hyphen rule only', () => {
+    expect(keepHyphensTogether('<p><code>slurm/baseline.sbatch</code></p>')).toBe('<p><code>slurm/baseline.sbatch</code></p>');
+    expect(keepHyphensTogether('<td><code>BSSW-PREQ-SLURM</code> and <code>result.json</code></td>'))
+      .toBe('<td><code class="code-nobr">BSSW-PREQ-SLURM</code> and <code>result.json</code></td>');
   });
 
   it('changes no text', () => {

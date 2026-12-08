@@ -1084,6 +1084,11 @@
   .table-overflow > table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .table-overflow caption { padding-block: var(--space-3); padding-inline: 0; color: var(--primary); font-family: var(--font-display); font-size: 1.125rem; font-weight: var(--weight-semibold); text-align: start; }
   .table-overflow :is(th, td) { padding: var(--space-3) var(--space-4); text-align: start; vertical-align: top; border: 0; }
+  /* On a phone, cells keep less side padding, so a path kept whole between its "/" breaks
+     (plugins/code-line-breaks.mjs) still fits a three-column table. */
+  @media (max-width: 30rem) {
+    .table-overflow :is(th, td) { padding-inline: var(--space-3); }
+  }
   .table-overflow th { color: var(--text); font-size: var(--text-label); font-weight: var(--weight-semibold); background: none; }
   .table-overflow td { font-size: var(--text-label); }
   .table-overflow thead th { padding-block: var(--space-2); background: var(--surface); }
