@@ -71,7 +71,7 @@ describe('resource acknowledgments in the built site', () => {
       expect(heading).toBeGreaterThanOrEqual(0);
       expectAnvilBlock(html.slice(heading), '');
       /* The note about an older README belongs to Provenance, above this section. */
-      const readme = html.indexOf('This README predates the test run');
+      const readme = html.indexOf('the current README is in');
       if (readme >= 0) expect(readme).toBeLessThan(heading);
     });
   }
