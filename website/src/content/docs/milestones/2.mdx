@@ -10,7 +10,7 @@ import TalkFact from '../../../components/TalkFact.astro';
 
 <p class="record-context"><strong>Status:</strong> In progress · <strong>Due:</strong> <time datetime="2026-12-15">December 15, 2026</time></p>
 
-<TestedBadgeGroup records={['m2-baseline-anvil-2026-10', 'm2-baseline-polaris-2026-12', 'm2-baseline-derecho-2026-12']} />
+<TestedBadgeGroup records={['m2-baseline-anvil-2026-10', 'm2-baseline-derecho-2026-12', 'm2-baseline-polaris-2026-12']} />
 
 <article>
 
@@ -31,7 +31,7 @@ All three are published.
 | Deliverable | Status | Public URL |
 |---|---|---|
 | Slurm template | Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)) | [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch) |
-| PBS template | Tested on ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)) and NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) | [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) |
+| PBS template | Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)) | [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) |
 | What varies by center | Published | [Module 4: what varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) |
 
 ## Dissemination engagements {#dissemination}
@@ -96,10 +96,11 @@ What each release changed, newest first.
 
 - A test record of the PBS template on NCAR Derecho: four cores of one shared node in the develop queue, PBS Professional 2024.1.6 and Apptainer 1.4.1, with the image tested on Purdue Anvil, and a second run made to fail at the readiness gate. Milestone 2 and Module 2 list it in their Tested badge, and Evaluate and adopt shows its summary.
 - The NSF NCAR acknowledgment for Derecho, with NCAR's citation, on the record page and under Computing resources on the Attribution page.
-- The sidebar's For center staff group links the Derecho test record, after the Polaris one.
+- The sidebar's For center staff group links the Derecho test record, before the Polaris one.
 
 <h4 id="release-v0-4-2-changed">Changed</h4>
 
+- NCAR Derecho is the PBS template's primary test record: Module 4's "What the test records found" table quotes it, and the sidebar, the Tested badges and Evaluate and adopt list it before ALCF Polaris. Milestone 2 still names Polaris, whose December 3 run met the deliverable. Derecho has no answer yet for container build privileges, so that cell reads "Not recorded".
 - Milestone 2 and Module 2 show one Tested badge for their three test records, in place of three stacked badges: one line per record, naming where it ran, its scheduler and the month, and one "What this means for you" for all three.
 - Pages that say where the PBS template was tested name NCAR Derecho beside ALCF Polaris: Milestone 2, Run the example, the five-minute tour, Modules 3, 4 and 5, Evaluate and adopt, Related tools, Troubleshooting, the cheat sheet, and the repository and workflow READMEs.
 

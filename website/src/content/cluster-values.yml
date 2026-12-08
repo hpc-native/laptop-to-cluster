@@ -1,7 +1,7 @@
 # What varies by center. One row per value a reader sets or asks about. Scheduler syntax comes from
 # the public Slurm and PBS Pro documentation; a value that is not scheduler syntax has one form under
 # `both`. Test-record cells are never written here: anvil_from points at items in the Slurm test record
-# (Purdue Anvil) and pbs_from at items in the PBS one (ALCF Polaris), and the page prints the record's
+# (Purdue Anvil) and pbs_from at items in the PBS one (NCAR Derecho), and the page prints the record's
 # own words. A row with no pointer for one record shows "Not recorded" in that record's column, and a
 # value neither record mentions is left out of the test-record table. script says how
 # the unchanged slurm/baseline.sbatch and pbs/baseline.pbs treat the value; the unit test checks it
@@ -106,7 +106,7 @@
   script: { kind: not-in-script }
   why: { text: "Rootless builds need a helper that some centers do not install. Where they fail, build elsewhere and copy the image in.", href: "/start/#get-the-container-image" }
   anvil_from: ["portability_boundaries.4"]
-  pbs_from: ["assumptions.2"]
+  pbs_from: []
 - id: network-policy
   order: 8
   group: center-policy

@@ -7,7 +7,7 @@ import noTranslateCode from './plugins/no-translate-code.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { releaseRefs } from './plugins/release-refs.mjs';
 import { codeContrast } from './plugins/code-contrast.mjs';
-import { CURRENT_RECORD_PATH, CURRENT_PBS_RECORD_PATH, CURRENT_DERECHO_RECORD_PATH } from './src/content/current-record.ts';
+import { CURRENT_RECORD_PATH, CURRENT_PBS_RECORD_PATH, SECONDARY_PBS_RECORD_PATH } from './src/content/current-record.ts';
 import { REPOSITORY_URL } from './src/content/repository.mjs';
 
 const ORIGIN = 'https://laptop-to-cluster.org';
@@ -65,8 +65,8 @@ export default defineConfig({
           'adoption/evaluate',
           'adoption/related-tools',
           { label: 'Test record: Anvil (Slurm)', link: CURRENT_RECORD_PATH },
-          { label: 'Test record: Polaris (PBS)', link: CURRENT_PBS_RECORD_PATH },
-          { label: 'Test record: Derecho (PBS)', link: CURRENT_DERECHO_RECORD_PATH },
+          { label: 'Test record: Derecho (PBS)', link: CURRENT_PBS_RECORD_PATH },
+          { label: 'Test record: Polaris (PBS)', link: SECONDARY_PBS_RECORD_PATH },
         ] },
         { label: 'While you run it', items: [
           { label: 'Troubleshooting', slug: 'diagnostics' },
