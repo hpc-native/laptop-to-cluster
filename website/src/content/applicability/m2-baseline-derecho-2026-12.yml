@@ -31,6 +31,7 @@ assumptions:
   - The image is the one tested on Purdue Anvil (the same SHA-256), copied to Derecho; NCAR's container guide builds images on Casper, and nothing was built on Derecho
 limitations:
   - This run does not validate multi-node execution
+  - "CPU only: the job requested no GPUs (ngpus=0) and ran in the cpudev queue"
   - One shared develop-queue node; production jobs in the main queue are charged for whole 128-core nodes
   - With READINESS_TIMEOUT=1, the coordinator answered in time on four tries, which finished with exit 0; the fifth, the recorded readiness-timeout run, hit the limit and exited 75
 portability_boundaries:
