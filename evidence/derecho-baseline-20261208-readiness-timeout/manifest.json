@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "derecho-baseline-20261208-readiness-timeout",
+  "profile": "baseline-service-workers",
+  "evidenceKind": "readiness-timeout",
+  "workflowId": "module-2-baseline",
+  "workflowRevision": "v0.4.0",
+  "releaseCandidate": "v0.4.0",
+  "representativeEnvironment": {
+    "publicName": "NCAR Derecho",
+    "fallback": false,
+    "operator": "center"
+  },
+  "run": {
+    "schedulerKind": "pbs",
+    "schedulerVersion": "pbs professional 2024.1.6.20260805092812",
+    "runtimeVersion": "apptainer 1.4.1",
+    "containerDigest": "sha256:e871d1e08d712ed708b88a3ecd5d0f5f137ba31b41a5d8fd83d8e44710b7cd33",
+    "submissionId": "8434711",
+    "startedAt": "2026-12-07T23:38:38-07:00",
+    "endedAt": "2026-12-07T23:38:47-07:00",
+    "nodes": 1,
+    "coordinatorCount": 1,
+    "workerCount": 2,
+    "terminalState": "F",
+    "exitCode": 75
+  },
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2026-12-08T06:38:41Z",
+      "type": "coordinator-started"
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-08T06:38:42Z",
+      "type": "failed",
+      "code": "BSSW-READINESS-TIMEOUT"
+    }
+  ],
+  "checks": [
+    {
+      "name": "bounded failure",
+      "passed": true,
+      "detail": "F exit 75"
+    },
+    {
+      "name": "timeout diagnostic",
+      "passed": true,
+      "detail": "BSSW-READINESS-TIMEOUT recorded after coordinator start"
+    },
+    {
+      "name": "workers not started",
+      "passed": true,
+      "detail": "no workers-started event is present"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "scheduler.log",
+      "sha256": "sha256:b3645d923731fef4e607bd644385d349f734108378235740a1dfa9abe32b9b02",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "scheduler-job.json",
+      "sha256": "sha256:58480d68fb8b6cb492f676720f0c68284400c827a3a1fa0fa211ead800f18725",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "artifacts/events.jsonl",
+      "sha256": "sha256:6ab9ca9d7fb4c0a89edfcb74b73e1314560d4052e0911bb11d1bb0d2736644cf",
+      "mediaType": "application/x-ndjson"
+    },
+    {
+      "path": "artifacts/versions.txt",
+      "sha256": "sha256:1d894590ab32dc835675bc948c2d269bfd69f3cf372a3da3c3568c3ab562aac8",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/coordinator.log",
+      "sha256": "sha256:f7b895fdd1d3ea2fe45762e0ad9624449452bc6de14419e8bcab5614554709e3",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/diagnostic.log",
+      "sha256": "sha256:b3645d923731fef4e607bd644385d349f734108378235740a1dfa9abe32b9b02",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/input-validation.log",
+      "sha256": "sha256:1d8050425d3edf4c92da74ddac9b1a10abfeb8107aef0fc54700b7f930688647",
+      "mediaType": "text/plain"
+    }
+  ],
+  "redactions": [
+    "configured sensitive values"
+  ],
+  "assumptions": [
+    "Four cores on one shared node in the Derecho develop queue",
+    "A deliberately bounded readiness deadline (READINESS_TIMEOUT=1) is configured",
+    "The image is the one tested on Purdue Anvil (the same SHA-256), copied to Derecho; NCAR's container guide builds images on Casper, and nothing was built on Derecho"
+  ],
+  "limitations": [
+    "This failure run tests readiness-timeout handling only"
+  ],
+  "portabilityBoundaries": [
+    "Scheduler accounting and timeout-state presentation vary by site"
+  ],
+  "reviewer": "P. Sinha",
+  "reviewAfter": "2027-04-07"
+}

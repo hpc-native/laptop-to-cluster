@@ -1,0 +1,3 @@
+{"event":"job-start","at":"2026-12-08T06:38:41Z"}
+{"event":"coordinator-start","at":"2026-12-08T06:38:41Z"}
+{"event":"failure","at":"2026-12-08T06:38:42Z","diagnosticId":"BSSW-READY-TIMEOUT"}
