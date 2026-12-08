@@ -1,7 +1,7 @@
 ---
 title: "Apptainer and Charliecloud"
 description: "The same OCI image under two rootless container runtimes: how Apptainer and Charliecloud build and run it, and where they differ."
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-08
 l2c:
   kindLine: "Module 5 · Reading · about 20 min"
 ---
@@ -44,7 +44,7 @@ Both runtimes also depend on a [user namespace](/about/glossary/#user-namespace)
 | Privileges to build | Builds use user namespaces. The fullest root emulation needs entries for you in [`/etc/subuid` and `/etc/subgid`](/about/glossary/#subuid-subgid), the lists of extra user ids you may use inside a container. Where you have no entries there, Apptainer maps only root to you and may add the host's [`fakeroot`](/about/glossary/#fakeroot) program as well, which makes commands believe they run as root. | `ch-image` is completely unprivileged: no [setuid helpers](/about/glossary/#setuid-helper), and no `/etc/subuid` or `/etc/subgid`. Package installers that expect real root may need its root emulation, which makes such commands believe they run as root. |
 | The image's own environment variables | Always applied, though you can override them. | Written to `/ch/environment`, and applied only when you run with `--set-env`. |
 
-This guide's image comes from `container/Apptainer.def`: a Python base image pinned by its digest, the scripts in `bin/` copied to `/opt/bssw/bin`, and two environment variables. The package has no Dockerfile. A Charliecloud recipe would need the same base, the same files and the same variables, plus an empty `/work` folder, for the reason given under [the launch line](#the-launch-line-mapped). This sketch is Designed, not run. Take the digest from `container/image-lock.json`.
+This guide's image comes from `container/Apptainer.def`: a 32-bit Python base image pinned by its digest, the scripts in `bin/` copied to `/opt/bssw/bin`, and two environment variables. The package has no Dockerfile. A Charliecloud recipe would need the same base, the same files and the same variables, plus an empty `/work` folder, for the reason given under [the launch line](#the-launch-line-mapped). This sketch is Designed, not run. Take the digest from `container/image-lock.json`.
 
 ```
 FROM docker.io/library/python@sha256:<digest>
@@ -55,6 +55,8 @@ ENV PYTHONUNBUFFERED=1
 ```
 
 From the workflow folder, `ch-image build -t bssw-baseline -f <Dockerfile> .` would build it, and `ch-convert bssw-baseline <path>/baseline.sqfs` would pack it into one SquashFS file.
+
+A tag such as `python:3.12.10-slim-bookworm` lists one image per platform, each with its own digest, so pinning one of those digests pins one platform's image. This guide's lock pins the tag's 32-bit `linux/386` image. An x86-64 compute node runs that image only if its kernel keeps 32-bit support, as on every system tested so far, and an Apptainer build warns `Architecture 386 does not match build arch amd64`. When you pin your own base, copy the digest your registry lists for your nodes' platform: `linux/amd64` for x86-64 nodes.
 
 ## The launch line, mapped
 
@@ -177,6 +179,7 @@ For your center, write down which runtime and version is installed, whether unpr
 <li data-authority="official-docs"><strong>Apptainer documentation:</strong> OCI images, read-only SIF images mounted as SquashFS, and image variables under <code>--cleanenv</code>. <cite><a href="https://apptainer.org/docs/user/1.5/docker_and_oci.html">Support for Docker and OCI Containers (User Guide 1.5)</a></cite></li>
 <li data-authority="official-docs"><strong>Apptainer documentation:</strong> the <code>exec</code> options. <cite><a href="https://apptainer.org/docs/user/1.5/cli/apptainer_exec.html">apptainer exec (User Guide 1.5)</a></cite></li>
 <li data-authority="official-docs"><strong>Apptainer documentation:</strong> user namespaces, kernel versions, network namespaces, and rootless fakeroot requirements. <cite><a href="https://apptainer.org/docs/admin/1.5/user_namespace.html">User Namespaces and Fakeroot (Admin Guide 1.5)</a></cite></li>
+<li data-authority="upstream-source"><strong>Apptainer source code, versions 1.4.1 and 1.5.3:</strong> when an image’s architecture differs from the build architecture, the build warns and keeps the image’s architecture. <cite><a href="https://github.com/apptainer/apptainer/blob/v1.5.3/internal/pkg/build/assemblers/sif.go">internal/pkg/build/assemblers/sif.go</a></cite></li>
 <li data-authority="official-docs"><strong>Charliecloud documentation:</strong> <code>ch-run</code> options, image formats, default binds, environment handling, <code>--write-fake</code>, <code>--feature</code>, CDI and the SquashFS unmount warning. <cite><a href="https://charliecloud.io/v0.45.2/ch-run.html">ch-run (0.45.2)</a></cite></li>
 <li data-authority="official-docs"><strong>Charliecloud documentation:</strong> unprivileged builds, pulls and their destination names, <code>COPY</code> and <code>/ch/environment</code>. <cite><a href="https://charliecloud.io/v0.45.2/ch-image.html">ch-image (0.45.2)</a></cite></li>
 <li data-authority="official-docs"><strong>Charliecloud documentation:</strong> image format conversion. <cite><a href="https://charliecloud.io/v0.45.2/ch-convert.html">ch-convert (0.45.2)</a></cite></li>
@@ -186,7 +189,9 @@ For your center, write down which runtime and version is installed, whether unpr
 <li data-authority="official-docs"><strong>Charliecloud documentation:</strong> the version history of <code>--cdi</code>. <cite><a href="https://charliecloud.io/v0.39/ch-run.html">ch-run (0.39)</a> and <a href="https://charliecloud.io/v0.40/ch-run.html">ch-run (0.40)</a></cite></li>
 <li data-authority="official-docs"><strong>Charliecloud project:</strong> documentation versions and the supported release. <cite><a href="https://charliecloud.io/">charliecloud.io</a></cite></li>
 <li data-authority="official-docs"><strong>Dynamic loader:</strong> the library search order (<code>DT_RPATH</code>, <code>LD_LIBRARY_PATH</code>, <code>DT_RUNPATH</code>, the cache, the default folders). <cite><a href="https://man7.org/linux/man-pages/man8/ld.so.8.html">ld.so(8) manual page</a></cite></li>
+<li data-authority="official-docs"><strong>Linux kernel documentation:</strong> the <code>ia32_emulation=</code> boot option, which allows or disables 32-bit programs on x86-64. <cite><a href="https://docs.kernel.org/admin-guide/kernel-parameters.html">The kernel’s command-line parameters</a></cite></li>
+<li data-authority="official-docs"><strong>OCI image specification:</strong> an image index lists image manifests for specific platforms, each with its own digest. <cite><a href="https://github.com/opencontainers/image-spec/blob/v1.1.1/image-index.md">Image Index Specification (v1.1.1)</a></cite></li>
 </ul>
-<p>Documentation read on 2026-11-29. Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>
+<p>Documentation read on 2026-11-29 (the kernel parameters, the OCI image specification and the Apptainer source on 2026-12-08). Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>
 </details>
 </section>

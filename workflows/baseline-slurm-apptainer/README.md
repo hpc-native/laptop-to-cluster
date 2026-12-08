@@ -22,7 +22,10 @@ validation.
 
 ## Acquire the container
 
-The lock file records an immutable Python 3.12.10 slim-bookworm OCI manifest.
+The lock file records an immutable Python 3.12.10 slim-bookworm OCI manifest: the
+tag's 32-bit `linux/386` image. An x86-64 compute node runs it only if its kernel
+keeps 32-bit support, as on every system tested so far, and the build warns
+`Architecture 386 does not match build arch amd64`.
 Review `container/image-lock.json`, then run:
 
 ```sh
