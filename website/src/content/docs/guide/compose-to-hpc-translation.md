@@ -118,7 +118,7 @@ sbatch --account=<account> --partition=<partition> \
   --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/l2c-<job ID>`, under the scratch root you set.
+When the job succeeds, the last line of its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, is `Done: result.json is in the run folder l2c-<job ID>.` It names the run folder, but it does not print a path: the folder is `<path>/l2c-<job ID>`, under the scratch root you set.
 
 ## Step 5: Verify the result
 

@@ -49,7 +49,7 @@ One batch script asks the scheduler for one node. Inside that [allocation](/abou
 
 The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.5.0`:
 
-- `slurm/baseline.sbatch`, the launch script;
+- `slurm/baseline.sbatch`, the launch script, and `pbs/baseline.pbs`, the same job for PBS ([Module 4](/guide/slurm-and-pbs-templates/));
 - `bin/`, the small Python programs the script starts: the coordinator, the worker, the readiness probe, the input validator, and the verifier;
 - `container/`, the recipe and lock file for the image those programs run in;
 - `inputs/` and `expected/`, the work to do and the answers to check it against.

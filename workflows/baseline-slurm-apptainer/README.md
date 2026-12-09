@@ -88,7 +88,7 @@ malformed job id prints `L2C-PREQ-PBS` where the Slurm script prints
 `L2C-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node in December 2026, with the image that
 `container/acquire.sh` built, unprivileged, on a Derecho compute node; Purdue Anvil ran
 the same image file. An earlier revision also ran on one ALCF Polaris node, whose compute
-nodes refused `--fakeroot` image builds. Its
+nodes refused `--fakeroot` image builds. The PBS template's
 other failure paths have been exercised only with the fake-runtime fixture described
 below. The test records are on the project site.
 
@@ -293,7 +293,8 @@ trust a run there:
 When a run on a new cluster completes, record it as an applicability record
 (`evidence/`) and set the published validation status from its manifest.
 
-Validation record: https://laptop-to-cluster.org/applicability/m2-baseline-anvil-2026-12/
+Validation records: https://laptop-to-cluster.org/applicability/m2-baseline-anvil-2026-12/ (Slurm)
+and https://laptop-to-cluster.org/applicability/m2-baseline-derecho-2026-12b/ (PBS)
 
 ## Acknowledgment
 
