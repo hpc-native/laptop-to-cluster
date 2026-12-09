@@ -261,7 +261,7 @@ The test records say this about the same values, in their own words, for Purdue 
 - Under PBS the services are background processes that share the job's CPUs. Ask for enough CPUs for the coordinator plus every worker.
 - PBS deletes its own `TMPDIR` when the job finishes, so set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
 - Keep `CLEANUP_TIMEOUT` at least 5 seconds below the queue's `kill_delay`; its default of 5 seconds fits PBS's default of 10.
-- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho and ALCF Polaris.
+- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho. An earlier revision of the PBS template also ran on ALCF Polaris.
 
 </section>
 

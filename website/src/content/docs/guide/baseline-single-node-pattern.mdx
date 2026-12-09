@@ -78,16 +78,16 @@ Without its safety checks, the pattern fits in a dozen lines. This sketch is **D
 trap 'kill $COORD $WORKERS 2>/dev/null' EXIT            # 6. clean up: set first, runs last
 RUN=$BSSW_SCRATCH_ROOT/bssw-$SLURM_JOB_ID
 mkdir -m 700 "$RUN"                                     # 1. a private run folder
-srun --ntasks=1 apptainer exec app.sif coordinator &    # 2. start the coordinator
+srun --ntasks=1 apptainer exec --bind "$RUN:/work" app.sif coordinator &   # 2. start the coordinator
 COORD=$!
 until health_is_exact; do                               # 3. started is not ready:
   kill -0 $COORD || exit 74; sleep 1                    #    wait for the exact answer
 done
 for i in 1 2; do                                        # 4. one job step per worker
-  srun --ntasks=1 apptainer exec app.sif worker & WORKERS="$WORKERS $!"
+  srun --ntasks=1 apptainer exec --bind "$RUN:/work" app.sif worker & WORKERS="$WORKERS $!"
 done
 wait $WORKERS
-apptainer exec app.sif verify                           # 5. check the results
+apptainer exec --bind "$RUN:/work" app.sif verify      # 5. check the results
 ```
 
 The full script adds what a shared cluster needs: it checks the image and the input against their recorded SHA-256, gives up after `READINESS_TIMEOUT`, names every failure with an ID and an exit code, records each step in `events.jsonl`, and stops every step it started within `CLEANUP_TIMEOUT`.
@@ -122,7 +122,7 @@ The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `r
 <span id="expected-result"></span>
 [Run the example](/start/) walks through every step, from getting the code to the four checks in [Check that it worked](/start/#check-that-it-worked). A zero exit alone is not success: only verification writes `result.json`, and only when every task has exactly one result and every check passed. The test record linked from this page's evidence badge shows what a real run produced.
 
-<span id="what-varies-by-center"></span>Your account, partition, limits, how Apptainer is provided and where scratch lives differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each value in Slurm and PBS syntax, how to find yours, and what the test records found on Purdue Anvil (Slurm) and ALCF Polaris (PBS).
+<span id="what-varies-by-center"></span>Your account, partition, limits, how Apptainer is provided and where scratch lives differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each value in Slurm and PBS syntax, how to find yours, and what the test records found on Purdue Anvil (Slurm) and NCAR Derecho (PBS).
 
 ## Failure modes
 
@@ -135,7 +135,7 @@ Two checks guard a run, and they adapt differently:
 - **The readiness gate is part of the pattern.** It replaces Compose `depends_on`: workers must not start until the service can really serve. Keep the gate and change only what "ready" means for your service.
 - **Result verification is part of your application.** For your own application, expect to keep a verification step but not this one: replace `bin/verify.py` with your own definition of correct. Remove it only if a zero exit truly means success for you, which is rarely true. A process can exit cleanly after producing wrong, partial, or stale output, and nothing else in the pattern checks that.
 
-[Module 3, Step 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) lists every file you keep or replace and the 14 adapter variables you can set.
+[Module 3, Step 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) lists every file you keep or replace and the adapter variables you can set: 13 for the Slurm template, 12 for the PBS one.
 
 <ImplementationReference>
 

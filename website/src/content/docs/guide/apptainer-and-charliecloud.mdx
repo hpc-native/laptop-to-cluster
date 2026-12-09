@@ -114,7 +114,7 @@ Ask your center's support these four questions before you try either runtime:
 
 Both runtimes change from one version to the next, so check what your center has with `apptainer --version` or `ch-run --version`.
 
-- **Apptainer.** This page follows the Apptainer 1.5 user and admin guides. The test records name the Apptainer versions that ran on Purdue Anvil, NCAR Derecho and ALCF Polaris.
+- **Apptainer.** This page follows the Apptainer 1.5 user and admin guides. The current test records name the Apptainer versions that ran on Purdue Anvil and NCAR Derecho.
 - **Charliecloud.** This page follows the current documentation, version 0.45.2, and the project supports only its current release. Some options are recent: `--cdi` first appears in the 0.40 documentation and is absent from 0.39's. Read the documentation for your version at [charliecloud.io](https://charliecloud.io/).
 
 ## Field notes (not test evidence) {#field-notes}
@@ -140,7 +140,7 @@ These four observations come from work outside this guide's workflow. They are n
 - `--cleanenv` keeps a minimal environment and the image's own variables. `ch-run` passes the host environment through, with small changes such as a new `HOME`, unless you remove it, and applies the image's variables only with `--set-env`.
 - `--nv` brings the host's GPU libraries in for you. With Charliecloud, CDI, `ch-fromhost` or your own binds do that.
 - Both runtimes need unprivileged user namespaces. Ask your center what is enabled and which versions are installed.
-- Apptainer is Tested here, with Slurm on Purdue Anvil and with PBS on NCAR Derecho and ALCF Polaris. Charliecloud with this workflow is Designed, not run.
+- Apptainer is Tested here, with Slurm on Purdue Anvil and with PBS on NCAR Derecho. Charliecloud with this workflow is Designed, not run.
 
 </section>
 

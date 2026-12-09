@@ -69,7 +69,7 @@ Where a row says Tested without naming a system, it ran on Purdue Anvil under Sl
 | stopping a stuck service by force | A short grace period, then a forced stop | Shim-tested; Designed, not run on a cluster |
 | the scheduler's time-limit signal | The script catches the signal and runs the same cleanup | Designed, not run |
 | a GPU device request | A scheduler GPU request plus the runtime's GPU flag | Designed, not run |
-| the same pattern on a PBS-family scheduler | `pbs/baseline.pbs`: each service is an ordinary background process inside the allocation, not a job step ([Module 4](/guide/slurm-and-pbs-templates/)) | Tested on ALCF Polaris |
+| the same pattern on a PBS-family scheduler | `pbs/baseline.pbs`: each service is an ordinary background process inside the allocation, not a job step ([Module 4](/guide/slurm-and-pbs-templates/)) | Tested on NCAR Derecho |
 | the same pattern with Charliecloud instead of Apptainer | A `ch-run` launch line ([Module 5](/guide/apptainer-and-charliecloud/)) | Designed, not run |
 
 The status column uses the site's three labels, which the [glossary](/about/glossary/#evidence-vocabulary) defines. [What was tested where](/adoption/evaluate/#not-tested) names the clusters and links the full test records.

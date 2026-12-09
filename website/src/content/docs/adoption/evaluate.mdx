@@ -49,13 +49,13 @@ Rows marked Slurm only do not apply under PBS: the PBS template starts each serv
 | `sha256sum` on the compute nodes | The script checks the image and the input against recorded checksums. | Run `command -v sha256sum` in a job on a compute node. |
 | The image and input are regular files with recorded SHA-256 values | The script refuses to run when a checksum does not match. | Run `sha256sum -c` on the input's record, as [Run the example](/start/) shows. |
 
-The values you set differ from center to center. The [What varies by center table](/guide/slurm-and-pbs-templates/#what-varies-by-center) in Module 4 gives each one in Slurm and PBS syntax, how to find it, and what the test records say for Purdue Anvil and ALCF Polaris.
+The values you set differ from center to center. The [What varies by center table](/guide/slurm-and-pbs-templates/#what-varies-by-center) in Module 4 gives each one in Slurm and PBS syntax, how to find it, and what the test records say for Purdue Anvil and NCAR Derecho.
 
 ## What was tested where {#not-tested}
 
 Three labels describe every claim on this site: **Tested**, **Shim-tested** and **Designed, not run**. The [glossary](/about/glossary/#evidence-vocabulary) defines them.
 
-**Tested.** The three summaries below are generated from the test records, so they always name the cluster, versions and date of each current record: the Slurm template on Purdue Anvil, then the PBS template on NCAR Derecho and on ALCF Polaris, both running the image tested on Purdue Anvil.
+**Tested.** The two summaries below are generated from the test records, so they always name the cluster, versions and date of each current record: the Slurm template on Purdue Anvil, then the PBS template on NCAR Derecho, both running the same image.
 
 <TestedBadge record={CURRENT_RECORD_ID} variant="summary" />
 
@@ -65,7 +65,7 @@ Three labels describe every claim on this site: **Tested**, **Shim-tested** and 
 
 **Designed, not run.** None of the following has been run:
 
-- Centers other than Purdue Anvil, NCAR Derecho and ALCF Polaris.
+- Centers other than Purdue Anvil and NCAR Derecho. An earlier revision of the PBS template also ran on ALCF Polaris.
 - Charliecloud for this workflow.
 - GPUs.
 - More than one node.

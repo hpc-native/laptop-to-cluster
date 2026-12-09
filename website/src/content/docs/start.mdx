@@ -47,7 +47,7 @@ Then confirm these assumptions before you run the example:
 - **Storage:** a center-approved private folder that outlives the job, with room for the image, the run files and the results. The job makes its own [job-scoped](/about/glossary/#job-scoped-scratch) run folder inside it.
 - **Runtime and image:** Apptainer is available on the compute nodes, and you can build or obtain the image (see "Get the container image").
 
-On a PBS cluster, skip the quick start, which is for Slurm: follow the steps from [Get the code](#get-the-code) through [Check the input](#check-the-input), then [submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs). The PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)).
+On a PBS cluster, skip the quick start, which is for Slurm: follow the steps from [Get the code](#get-the-code) through [Check the input](#check-the-input), then [submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs). The PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12b/)).
 
 New to this guide? The [five-minute tour](/guide/tour/) says who it is for and what you need before you run anything. This page stays focused on running the example.
 
@@ -133,7 +133,7 @@ First, the values the scheduler needs. Each scheduler's column says how to find 
 
 <SchedulerComparison label="Scheduler values to record" taskHeading="Value" rows={SCHEDULER_VALUES} />
 
-The PBS commands for finding these values (`qstat -Q`, `qstat -Qf` and `pbsnodes -a`) and the PBS memory form come from the PBS Professional documentation and are Designed, not run; your center's PBS setup may differ. The PBS template itself is Tested on ALCF Polaris.
+The PBS commands for finding these values (`qstat -Q`, `qstat -Qf` and `pbsnodes -a`) and the PBS memory form come from the PBS Professional documentation and are Designed, not run; your center's PBS setup may differ. The PBS template itself is Tested on NCAR Derecho.
 
 Then the workflow's own values, which are the same under both schedulers:
 
@@ -141,7 +141,7 @@ Then the workflow's own values, which are the same under both schedulers:
 |---|---|---|
 | Apptainer module | How the compute nodes provide the runtime | `module spider apptainer`, or your center's software guide |
 | Scratch root (`BSSW_SCRATCH_ROOT`) | A private directory that outlives the job, under which the job makes its `bssw-<job id>` run folder | Your center's storage guide. Set it explicitly; do not rely on the fallback to `/tmp` |
-| Image and input paths | Absolute paths to the image, the input, and the expected results | The files you prepare in "Get the container image" and "Check the input"; "Submit the job" shows where they go |
+| Image and input paths | Nothing to set if you submit from the workflow folder: the job finds the image, the input and the expected results there. Pass absolute paths only to use other files | The files you prepare in "Get the container image" and "Check the input" |
 | Worker and task counts | How many workers run, and how many tasks they share | The defaults are 2 workers and 4 tasks (`WORKER_COUNT`, `TASK_COUNT`). `TASK_COUNT` must equal the number of tasks in `inputs/tasks.json` |
 | Readiness timeout | The limit on each of the two waits in the [readiness gate](/about/glossary/#readiness-gate), and on each worker's run | The default is 30 seconds (`READINESS_TIMEOUT`, 1 to 300) |
 | Tunnel or accelerator request | Needed only if you extend the example | Your center's documentation. The example uses neither |
