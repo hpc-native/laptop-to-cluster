@@ -1,7 +1,7 @@
 ---
 title: "Slurm and PBS launch templates"
 description: "One example job, two schedulers: what stays the same between the Slurm and PBS versions, what changes and why, and how to submit the PBS one."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Module 4 · Hands-on · about 25 min"
 ---
@@ -48,7 +48,7 @@ Whichever scheduler runs the job, four parts of the pattern do not change.
 - **The allocation is the orchestrator.** One job asks for one node for a fixed time. Inside that allocation, one script starts the coordinator and the workers, orders them and stops them. Nothing else starts or restarts them.
 - **The readiness gate.** No worker starts until the coordinator passes two timed checks: its address file must appear within `L2C_READINESS_TIMEOUT` seconds, and then `/health` must give the exact expected answer within another `L2C_READINESS_TIMEOUT` seconds. Otherwise the job stops with [L2C-READY-TIMEOUT](/diagnostics/#l2c-ready-timeout). The same `L2C_READINESS_TIMEOUT` is also each example worker's deadline for its whole run, checked between requests. See [readiness gate](/about/glossary/#readiness-gate).
 - **Job-scoped scratch.** Every run file goes into a new private folder, `l2c-<job id>`, under the scratch root. The script refuses to reuse a folder that already exists. See [job-scoped scratch](/about/glossary/#job-scoped-scratch).
-- **Bounded cleanup.** A cleanup step, registered at the start, stops every service when the script exits, whether it passed or failed. It asks first, and forces any service still running after `L2C_CLEANUP_TIMEOUT` seconds. The forced stop is Shim-tested; on a cluster it is Designed, not run.
+- **Bounded cleanup.** A cleanup step, registered at the start, stops every service when the script exits, whether it passed or failed. It asks first, and forces any service still running after `L2C_CLEANUP_TIMEOUT` seconds, counted in whole seconds, so up to a second sooner. The forced stop is Shim-tested; on a cluster it is Designed, not run.
 
 The rest is the same as well: the checksum checks, the input check, the event record in `events.jsonl`, `result.json` as the only success marker, and the `L2C-` error IDs and exit codes, except that a bad job id prints `L2C-PREQ-PBS` instead of `L2C-PREQ-SLURM` (exit 64 in both). The PBS template takes 12 [adapter variables](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template), and the Slurm template the same 12, with the same meaning and limits, plus `L2C_SRUN_CMD`, the command that starts each job step (`srun` by default). Each template lists them in its settings block. Every setting starts with `L2C_`; [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) says what happens to an old name.
 
@@ -60,7 +60,7 @@ Each row shows how the example job does one thing under each scheduler. A direct
 
 ## Walk through the PBS template
 
-Open [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) beside [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch). The comment block at the top of the PBS file lists its differences. Each change below shows the Slurm lines first, then the PBS lines that replace them, then why the change was needed.
+Open [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) beside [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch). Each change below shows the Slurm lines first, then the PBS lines that replace them, then why the change was needed.
 
 ### 1. The directives
 

@@ -4,7 +4,9 @@
 job-filesystem boundaries. It never starts a container or claims cluster validation.
 Supported scenarios are `success`, `invalid-input`, `early-coordinator-exit`,
 `worker-failure`, `checksum-mismatch`, `verification-failure`, `cleanup-failure`,
-and `readiness-timeout`.
+`readiness-timeout`, and four setting checks: `old-name` (a `BSSW_` setting),
+`unprefixed-name` (an old unprefixed setting), `leading-zero-value` and
+`no-scratch-root`.
 
 Each run uses a private job-scoped directory, preserves separate coordinator,
 readiness, worker, verification, and diagnostic logs, and prints only the fixture

@@ -1,7 +1,7 @@
 ---
 title: "Run the example"
 description: "Get the code, record your local values, get the image, submit the example job, check that it worked, and copy your results out."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Hands-on · about 45 min, plus any wait for a node"
 ---
@@ -232,7 +232,7 @@ Run it where your center allows image builds: the script needs Apptainer, `pytho
 workflows/baseline-slurm-apptainer/container/acquire.sh
 ```
 
-The script builds the image from a digest-pinned base into a temporary file, installs it as `container/baseline.sif`, and writes its SHA-256 to `container/baseline.sif.sha256`.
+The script builds the image from a digest-pinned base into a temporary file, installs it as `container/baseline.sif`, and writes its SHA-256 to `container/baseline.sif.sha256`. If you built the image with a release before v0.5.0, run it again: the templates now look for the image's programs in `/opt/l2c/bin`.
 
 <Fragment slot="success">
 
@@ -244,7 +244,7 @@ The script's last line is `Built the image from its pinned base and recorded its
 
 If a check in the script fails, it prints a `L2C-PREQ-*` or `L2C-INTEGRITY-*` ID; look it up in [Troubleshooting](/diagnostics/).
 
-Some centers do not allow an unprivileged `apptainer build`. If the build fails with an Apptainer error rather than a BSSW ID, build `container/Apptainer.def` where you have privileges (or ask your center's support), copy the `.sif` file into `container/`, and create `container/baseline.sif.sha256` with your SHA-256 tool.
+Some centers do not allow an unprivileged `apptainer build`. If the build fails with an Apptainer error rather than an L2C ID, build `container/Apptainer.def` where you have privileges (or ask your center's support), copy the `.sif` file into `container/`, and create `container/baseline.sif.sha256` with your SHA-256 tool.
 
 </Fragment>
 
@@ -447,7 +447,7 @@ The templates in this release have two published test records, each saying what 
 <summary>Review source roles and citations</summary>
 <ul>
 <li data-authority="project-decision"><strong>Project decision:</strong> Prerequisite and adaptation sequence for the single-node baseline. <cite>Milestone 1 bounded workflow</cite></li>
-<li data-authority="project-decision"><strong>Why the December 2026 tests apply to this release:</strong> the two test records ran revision <code>a122e93</code>, and this release has the same <code>slurm/baseline.sbatch</code>, <code>pbs/baseline.pbs</code>, workflow README and files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code>. <cite>Release notes, v0.5.0</cite></li>
+<li data-authority="project-decision"><strong>Why the December 2026 tests apply to this release:</strong> the two test records ran revision <code>a122e93</code>, and this release has the same <code>slurm/baseline.sbatch</code>, <code>pbs/baseline.pbs</code> and files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code>; since that revision only the workflow README has changed, with notes on upgrading an image, the <code>BSSW_</code> check and whole-second timing. <cite>Release notes, v0.5.0</cite></li>
 <li data-authority="project-decision"><strong>Why both test records ran an image built on NCAR Derecho:</strong> on the Apptainer on Purdue Anvil, <code>container/acquire.sh</code> could not build the image without extra privileges, so the release's script built it in a job on a Derecho compute node, and the Anvil test ran that same file. <cite>Test records, Purdue Anvil and NCAR Derecho, December 2026</cite></li>
 <li data-authority="official-docs"><strong>Slurm documentation:</strong> the job id <code>sbatch</code> prints, checking and cancelling jobs, the partition summary <code>sinfo -s</code> prints, and a shell in a job with <code>srun --pty</code>. <cite><a href="https://slurm.schedmd.com/sbatch.html">sbatch</a>, <a href="https://slurm.schedmd.com/squeue.html">squeue</a>, <a href="https://slurm.schedmd.com/sacct.html">sacct</a>, <a href="https://slurm.schedmd.com/scancel.html">scancel</a>, <a href="https://slurm.schedmd.com/sinfo.html">sinfo</a> and <a href="https://slurm.schedmd.com/srun.html">srun</a> manual pages</cite></li>
 </ul>

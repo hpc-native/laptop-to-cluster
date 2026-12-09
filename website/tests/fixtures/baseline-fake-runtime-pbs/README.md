@@ -9,4 +9,4 @@ comes first on `PATH`: a fake `qstat` that answers `--version`, and `srun` and
 a container or a PBS server and cannot support a validated-environment claim.
 
 Scenarios are those of the Slurm fixture plus `missing-pbs-jobid`, `invalid-pbs-jobid`
-and `unknown-workflow-folder` (no `PBS_O_WORKDIR` and no `BSSW_WORKFLOW_ROOT`).
+and `unknown-workflow-folder` (no `PBS_O_WORKDIR` and no `L2C_WORKFLOW_ROOT`).

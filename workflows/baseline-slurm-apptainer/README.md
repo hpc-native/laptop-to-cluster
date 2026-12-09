@@ -42,6 +42,11 @@ the immutable input to a submitted run. Alternatively build the checked-in
 `container/Apptainer.def`, then create `baseline.sif.sha256` with your SHA-256 tool.
 The pinned OCI record is documented at [Docker Hub](https://hub.docker.com/layers/library/python/3.12.10-slim-bookworm/images/sha256-97983fa8cc88343512862c62307159a82261c3528dc025f79e5a3f7af43e50b4).
 
+If you built the image with a release before v0.5.0, run the command again. Those images keep
+their programs in `/opt/bssw/bin`, so with this release's templates the job stops at the input
+check with `L2C-PREQ-INPUT` (exit 73), and `logs/input-validation.log` says it cannot open
+`/opt/l2c/bin/validate_input.py`.
+
 ## Validate and submit
 
 ```sh
@@ -67,9 +72,11 @@ together with `result.json`.
 
 Every setting starts with `L2C_`. A setting under its name before v0.5.0 (`BSSW_...`) stops
 the job with `L2C-PREQ-VALUE` (exit 67); an old unprefixed name, such as
-`READINESS_TIMEOUT`, is ignored with a `WARNING` line. The job's first line names the
-settings in effect: `Job <id>: 2 workers, 4 tasks, readiness 30s, cleanup 5s, run folder
-l2c-<id>`.
+`READINESS_TIMEOUT`, is ignored with a `WARNING` line. The check covers every variable in the
+job's environment whose name starts with `BSSW_`, even one set for another tool: unset it
+before you submit (in bash, `unset ${!BSSW_@}`). After any `WARNING` lines, the job prints one
+line naming the settings in effect: `Job <id>: 2 workers, 4 tasks, readiness 30s, cleanup 5s,
+run folder l2c-<id>`.
 
 ## Run under PBS
 
@@ -206,6 +213,11 @@ wrapper; do not edit input JSON into shell syntax.
 | `L2C_SRUN_CMD` | `srun` | Slurm template only: center Slurm step command name |
 | `L2C_WORKFLOW_ROOT` | `SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR` | the workflow folder, if you do not submit from it |
 
+The first readiness wait (for the coordinator's address) and the cleanup's grace period are
+counted in whole seconds, so each can end up to a second early; with `L2C_READINESS_TIMEOUT=1`
+the first wait can end almost at once. The `/health` wait and the workers' deadlines use a
+precise clock.
+
 Write each number without a leading zero: the templates reject `08` rather than let bash
 read it as octal.
 
@@ -250,8 +262,9 @@ fixture reuses the fake Apptainer and checksum tools above and their `kill` over
 `PBS_JOBID` and an unknown workflow folder.
 
 The fixture covers success, invalid input, early coordinator exit, worker failure,
-checksum mismatch, verification failure, cleanup failure, and readiness timeout
-through fake scheduler, runtime, process, clock/timeout, and filesystem boundaries.
+checksum mismatch, verification failure, cleanup failure, readiness timeout, and four
+setting checks (a setting under its old `BSSW_` name, an old unprefixed name, a number
+with a leading zero, and a missing `L2C_SCRATCH_ROOT`) through fake scheduler, runtime, process, clock/timeout, and filesystem boundaries.
 It does not execute Slurm or Apptainer and cannot support a validated-environment
 claim.
 

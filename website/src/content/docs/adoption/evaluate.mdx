@@ -1,7 +1,7 @@
 ---
 title: "Evaluate and adopt"
 description: "What the pattern assumes, where it was tested, and when a service your center already runs is the better choice."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Adoption guide · about 5 min"
 ---
@@ -61,7 +61,7 @@ Three labels describe every claim on this site: **Tested**, **Shim-tested** and 
 
 <TestedBadge record={CURRENT_PBS_RECORD_ID} variant="summary" />
 
-**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in eight scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step) and readiness timeout. The PBS template runs the same eight scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test record on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a>; an earlier revision also ran on ALCF Polaris.
+**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in twelve scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step), readiness timeout, and four setting checks: a setting under its old `BSSW_` name, an old unprefixed name, a number with a leading zero and a missing scratch root. The PBS template runs the same twelve scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test record on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a>; an earlier revision also ran on ALCF Polaris.
 
 **Designed, not run.** None of the following has been run:
 

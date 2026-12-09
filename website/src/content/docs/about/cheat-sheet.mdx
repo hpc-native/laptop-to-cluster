@@ -1,7 +1,7 @@
 ---
 title: "One-page cheat sheet"
 description: "A printable reference for one cluster run: the six steps, how Compose ideas map to the cluster, what to set before you submit, and what the error IDs mean."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 import { CURRENT_RECORD_PATH } from '../../current-record';
 import Acknowledgment from '../../../components/Acknowledgment.astro';
@@ -74,7 +74,7 @@ Done means the last log line the script printed begins `Done: result.json is in 
 
 ## If it fails
 
-Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: <span class="cs-group">`L2C-PREQ-SLURM` (64), `L2C-PREQ-PBS` (64, **Shim-tested**), `L2C-PREQ-APPTAINER` (65), `L2C-PREQ-COMMAND` (66), `L2C-PREQ-VALUE` (67), `L2C-PREQ-IMAGE` (68), `L2C-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `L2C-INTEGRITY-INPUT` (70, **Shim-tested**), `L2C-INTEGRITY-IMAGE` (71), `L2C-PREQ-STORAGE` (72),</span> <span class="cs-group">`L2C-COORDINATOR-EXIT` (74, **Shim-tested**), `L2C-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait),</span> <span class="cs-group">`L2C-WORKER-EXIT` (76, **Shim-tested**), `L2C-VERIFY-RESULT` (77, **Shim-tested**), `L2C-CLEANUP-SIGNAL` (78), `L2C-CLEANUP-CHILD` (79, **Shim-tested**).</span>
+Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: <span class="cs-group">`L2C-PREQ-SLURM` (64), `L2C-PREQ-PBS` (64, **Shim-tested**), `L2C-PREQ-APPTAINER` (65), `L2C-PREQ-COMMAND` (66), `L2C-PREQ-VALUE` (67, **Shim-tested**), `L2C-PREQ-IMAGE` (68), `L2C-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `L2C-INTEGRITY-INPUT` (70, **Shim-tested**), `L2C-INTEGRITY-IMAGE` (71), `L2C-PREQ-STORAGE` (72, **Shim-tested**),</span> <span class="cs-group">`L2C-COORDINATOR-EXIT` (74, **Shim-tested**), `L2C-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait),</span> <span class="cs-group">`L2C-WORKER-EXIT` (76, **Shim-tested**), `L2C-VERIFY-RESULT` (77, **Shim-tested**), `L2C-CLEANUP-SIGNAL` (78), `L2C-CLEANUP-CHILD` (79, **Shim-tested**).</span>
 
 ## Do not
 
