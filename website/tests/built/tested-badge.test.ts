@@ -111,8 +111,8 @@ describe('Tested badges', () => {
     expect(text(hero)).not.toMatch(/real cluster|been run on|has been tested/i);
   });
 
-  it('summarise the three current records on the evaluation guide, Slurm first', () => {
-    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/', '/adoption/evaluate/', '/adoption/evaluate/']);
+  it('summarise the two current records on the evaluation guide, Slurm first', () => {
+    expect(summaries.map(({ path }) => path)).toEqual(['/adoption/evaluate/', '/adoption/evaluate/']);
     expect(summaries.map(({ id }) => id)).toEqual([CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID]);
   });
 
