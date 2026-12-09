@@ -37,11 +37,19 @@ function expectDiagnostic(execution: { combined: string; runtime: string }, id: 
 }
 
 describe('single-node baseline deterministic fixtures', () => {
+  it('rejects a setting written with a leading zero instead of crashing on it', () => {
+    const execution = run('leading-zero-value');
+    expect(execution.status).toBe(67);
+    expect(execution.combined).toContain('ERROR BSSW-PREQ-VALUE: READINESS_TIMEOUT must be a whole number from 1 to 300');
+  });
+
   it('produces one verified unique result per task after readiness', () => {
     const execution = run('success');
     expect(execution.status, execution.combined).toBe(0);
     const result = JSON.parse(readFileSync(join(execution.runtime, 'result.json'), 'utf8'));
     expect(result).toMatchObject({ schemaVersion: 1, status: 'success', taskCount: 4 });
+    /* Success is announced only after cleanup has stopped every service. */
+    expect(execution.stdout).toMatch(/Results verified\.\n[\s\S]*Done: result\.json is in the run folder bssw-[^\n]*\.\n(FIXTURE_RUNTIME=[^\n]*\n)?$/);
     expect(new Set(result.results.map((item: { taskId: string }) => item.taskId)).size).toBe(4);
     const events = readFileSync(join(execution.runtime, 'events.jsonl'), 'utf8');
     expect(events.indexOf('coordinator-ready')).toBeLessThan(events.indexOf('worker-start'));
@@ -56,6 +64,7 @@ describe('single-node baseline deterministic fixtures', () => {
       expect(execution.status).not.toBe(0);
       expectDiagnostic(execution, diagnostic, true);
       expect(existsSync(join(execution.runtime, 'result.json'))).toBe(false);
+      expect(execution.combined).not.toContain('Done:');
       expect(execution.combined).not.toContain('SECRET_FIXTURE_VALUE');
       if (scenario === 'readiness-timeout' && existsSync(join(execution.runtime, 'events.jsonl'))) {
         expect(readFileSync(join(execution.runtime, 'events.jsonl'), 'utf8')).not.toContain('worker-start');

@@ -33,7 +33,7 @@ describe('the Slurm and PBS templates share their code outside the scheduler lin
 
   it('has the same readiness gate and the same result check', () => {
     expect(section(slurm, '# === Step 3 of 6', '# === Step 4 of 6')).toBe(section(pbs, '# === Step 3 of 6', '# === Step 4 of 6'));
-    const check = (text: string) => section(text, '# === Step 5 of 6', "printf 'Done:");
+    const check = (text: string) => section(text, '# === Step 5 of 6', "printf 'Results verified.");
     expect(check(slurm)).toBe(check(pbs));
   });
 

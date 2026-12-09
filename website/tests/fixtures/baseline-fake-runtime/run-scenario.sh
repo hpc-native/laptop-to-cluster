@@ -37,6 +37,8 @@ export INPUT_SHA256_FILE="$OUTPUT_ROOT/input.sha256"
 # EXPECTED_PATH is left unset on purpose: the script derives it from SLURM_SUBMIT_DIR.
 unset EXPECTED_PATH BSSW_WORKFLOW_ROOT BSSW_SCRATCH_ROOT
 export WORKER_COUNT=2 TASK_COUNT=4 READINESS_TIMEOUT=3 CLEANUP_TIMEOUT=1
+# leading-zero-value: a setting written with a leading zero, which bash arithmetic would read as octal.
+if [[ "$SCENARIO" == leading-zero-value ]]; then export READINESS_TIMEOUT=08; fi
 # Run the job in its own process group and, when it ends, stop anything it left running, as a
 # scheduler does at job end, so a step the job's cleanup missed cannot outlive the fixture run.
 set -m

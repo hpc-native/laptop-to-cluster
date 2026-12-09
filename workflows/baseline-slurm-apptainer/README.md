@@ -18,8 +18,9 @@ validation.
 - Scratch must be private, writable, large enough for logs/results, and suitable for
   an Apptainer bind. The launcher uses mode `0700` job storage and `0600` files.
 - The image and input are regular files (a symbolic link to one is fine), each with a
-  separately supplied SHA-256 record. Never use credentials, shell fragments, or
-  sensitive data here.
+  separately supplied SHA-256 record. The checksums show that the files match their
+  records, not who made them, so keep the records where only you can change them.
+  Never use credentials, shell fragments, or sensitive data here.
 
 ## Acquire the container
 
@@ -55,8 +56,8 @@ or from `BSSW_WORKFLOW_ROOT` if you set it. Leave out `--account` and `--partiti
 your center sets a default. Replace `<path>` with a private directory that your center
 names and that outlives the job.
 
-Defaults expect four tasks, two workers, a 30-second limit on each readiness wait and on
-each example worker's whole run, and the acquired image beside its checksum. The
+Defaults expect four tasks, two workers, a 30-second deadline for each readiness wait and
+for each example worker's whole run, and the acquired image beside its checksum. The
 launcher records Slurm, Apptainer, image, and input versions/digests in private job
 storage. Successful output is beneath `<path>/bssw-${SLURM_JOB_ID}`. If you leave
 `BSSW_SCRATCH_ROOT` out, the launcher falls back to `${SLURM_TMPDIR}/bssw-${SLURM_JOB_ID}`
@@ -66,15 +67,15 @@ deleted when the job ends, together with `result.json`.
 
 ## Run under PBS
 
-Status: **Tested on NCAR Derecho and ALCF Polaris** (December 2026). `pbs/baseline.pbs` keeps
+Status: **Tested on NCAR Derecho** (December 2026). `pbs/baseline.pbs` keeps
 the Slurm script's contract: the same variables and bounds, except that it has no
 `BSSW_SRUN_CMD`; the same integrity checks, runtime layout, events, readiness
 gate and cleanup; and the same diagnostics and exit codes, except that a missing or
 malformed job id prints `BSSW-PREQ-PBS` where the Slurm script prints
-`BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node and on one ALCF
-Polaris node in December 2026, both with the image tested on Purdue Anvil (a separate
-job also built the image, unprivileged, on a Derecho compute node; Polaris compute
-nodes refused `--fakeroot` image builds); its
+`BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node in December 2026, with the image
+tested on Purdue Anvil (a separate job also built the image, unprivileged, on a Derecho
+compute node); an earlier revision also ran on one ALCF Polaris node, whose compute
+nodes refused `--fakeroot` image builds. Its
 other failure paths have been exercised only with the fake-runtime fixture described
 below. The test records are on the project site.
 
@@ -106,15 +107,17 @@ part of the job id; the header sets `-j oe`). The workflow's own files are benea
 `<path>/bssw-<job id>`, where any character of the job id other than a letter, digit,
 dot, underscore or hyphen becomes `_`.
 
-**How to check the result.** Accept a run only when all four of these agree:
+**How to check the result.** Accept a run only when every check below that applies agrees:
+all four if your center keeps job history, the last three if it does not.
 
 - The job finished with exit status 0. If your center keeps job history,
   `qstat -x -f <job id>` shows `job_state = F` and `Exit_status = 0`. If it keeps
   none, `qstat -x` shows nothing once the job has ended, and the other three checks
   decide success.
 - `bssw-baseline.o<number>` ends with
-  `Done: result.json is in the run folder bssw-<job id>.` If your center adds a job
-  summary to the end of the file, this is the last line the script printed.
+  `Done: result.json is in the run folder bssw-<job id>.` The script prints it only after
+  its cleanup has stopped every service, just after `Results verified.` If your center
+  adds a job summary to the end of the file, this is the last line the script printed.
 - `result.json` in the run folder says `"status": "success"`.
 - In `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 
@@ -186,7 +189,7 @@ wrapper; do not edit input JSON into shell syntax.
 |---|---|---|
 | `WORKER_COUNT` | `2` | integer 1–16; ensure allocated CPUs are sufficient |
 | `TASK_COUNT` | `4` | integer 1–256 and exactly equal to input task count |
-| `READINESS_TIMEOUT` | `30` | integer 1–300 seconds, for each readiness wait and each example worker's whole run |
+| `READINESS_TIMEOUT` | `30` | integer 1–300 seconds: a deadline for each readiness wait and for each example worker's whole run, checked between requests, so a request in flight can run a few seconds past it |
 | `CLEANUP_TIMEOUT` | `5` | integer 1–60 seconds; keep it below Slurm's `KillWait` (30 seconds by default) and at least 5 seconds below PBS's `kill_delay` (10 seconds by default) |
 | `IMAGE_PATH` | `container/baseline.sif` | immutable SIF file (a link to one is fine) |
 | `IMAGE_SHA256_FILE` | `${IMAGE_PATH}.sha256` | SHA-256 sidecar from acquisition |
@@ -198,6 +201,9 @@ wrapper; do not edit input JSON into shell syntax.
 | `BSSW_SRUN_CMD` | `srun` | Slurm template only: center Slurm step command name |
 | `BSSW_WORKFLOW_ROOT` | `SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR` | the workflow folder, if you do not submit from it |
 
+Write each number without a leading zero: the templates reject `08` rather than let bash
+read it as octal.
+
 `BSSW_APP_ROOT` is where the workflow's programs are inside the image; it normally stays
 `/opt/bssw/bin`. The image's programs check the same bounds for `TASK_COUNT` (at most
 256, `bin/common.py`) and `READINESS_TIMEOUT` (at most 300, `bin/readiness.py` and
@@ -206,10 +212,11 @@ wrapper; do not edit input JSON into shell syntax.
 ## Output and diagnostics
 
 `logs/` separates coordinator, readiness, each worker, verifier, input validation,
-and machine-readable diagnostic output. `events.jsonl` proves readiness precedes
-all worker-start events. `results.json` is intermediate and is not a success claim.
-Only `result.json` with `status: "success"` is the success marker. Any failure or
-cleanup problem removes it and returns nonzero.
+and machine-readable diagnostic output. `events.jsonl` records that readiness came
+before every worker start. `results.json` is intermediate and is not a success claim.
+Only `result.json` with `status: "success"` is the success marker. A handled failure or
+cleanup problem removes it and returns nonzero; a job stopped outright (SIGKILL) can
+leave it behind, so check the exit status as well.
 
 On failure the job prints one line, `ERROR <ID>: <message>`, to its output, and
 `logs/diagnostic.log` in the run folder keeps the same ID as JSON. The Troubleshooting
@@ -270,7 +277,7 @@ trust a run there:
 When a run on a new cluster completes, record it as an applicability record
 (`evidence/`) and set the published validation status from its manifest.
 
-Validation record: https://laptop-to-cluster.org/applicability/m2-baseline-anvil-2026-10/
+Validation record: https://laptop-to-cluster.org/applicability/m2-baseline-anvil-2026-12/
 
 ## Acknowledgment
 

@@ -53,6 +53,8 @@ export INPUT_SHA256_FILE="$OUTPUT_ROOT/input.sha256"
 # EXPECTED_PATH is left unset on purpose: the script derives it from PBS_O_WORKDIR.
 unset EXPECTED_PATH BSSW_WORKFLOW_ROOT BSSW_SCRATCH_ROOT
 export WORKER_COUNT=2 TASK_COUNT=4 READINESS_TIMEOUT=3 CLEANUP_TIMEOUT=1
+# leading-zero-value: a setting written with a leading zero, which bash arithmetic would read as octal.
+if [[ "$SCENARIO" == leading-zero-value ]]; then export READINESS_TIMEOUT=08; fi
 bash "$OUTPUT_ROOT/spool/job.SC"
 status=$?
 printf 'FIXTURE_RUNTIME=%s\n' "$BSSW_FAKE_RUNTIME_DIR"

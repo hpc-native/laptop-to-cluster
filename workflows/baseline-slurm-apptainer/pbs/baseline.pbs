@@ -36,9 +36,12 @@ IMAGE_SHA256_FILE=${IMAGE_SHA256_FILE:-${IMAGE_PATH:+${IMAGE_PATH}.sha256}}
 APPTAINER_CMD=${BSSW_APPTAINER_CMD:-apptainer}   # or a wrapper that loads your center's module
 # Also BSSW_SCRATCH_ROOT, the private folder for the run folder (Step 1 explains the fallback).
 
-# Set by the script.
-APP_ROOT=${BSSW_APP_ROOT:-/opt/bssw/bin}   # where the workflow's programs are inside the image
+# Advanced: where the workflow's programs are inside the image (BSSW_APP_ROOT).
+APP_ROOT=${BSSW_APP_ROOT:-/opt/bssw/bin}
+
+# Runtime state, set by the script as it runs.
 RUNTIME_DIR="" DIAGNOSTIC_LOG="" EVENT_LOG="" RESULT_PATH=""
+CONTAINER_CMD=()                           # the container command, once the run folder exists
 CHILDREN=()                                # the processes that cleanup must stop
 
 # === Helpers (no need to edit) ===
@@ -76,7 +79,8 @@ fail() {
   exit "$code"
 }
 
-is_uint_range() { [[ "$1" =~ ^[0-9]+$ ]] && (( 10#$1 >= $2 && 10#$1 <= $3 )); }
+# A whole number from $2 to $3, written without leading zeros (bash would read 08 as octal).
+is_uint_range() { [[ "$1" =~ ^[1-9][0-9]{0,3}$ ]] && (( $1 >= $2 && $1 <= $3 )); }
 
 # The SHA-256 recorded in a checksum file: its first field, as sha256sum writes it.
 recorded_sha256() {
@@ -91,12 +95,13 @@ file_sha256() { local line; line=$(sha256sum -- "$1" 2>/dev/null) || return 1; p
 
 # Run one command in the image, with the run folder mounted at /work.
 container_exec() {
-  "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" "$@" 3>&-
+  "${CONTAINER_CMD[@]}" "$@" 3>&-
 }
 
 # === Step 6 of 6, set up first and run last: clean up ===
-# When the job exits for any reason, ask every process it started to stop (SIGTERM), wait up
-# to CLEANUP_TIMEOUT seconds, then force any that are left (SIGKILL). On qdel or at the
+# On a normal exit or a handled signal (TERM, INT, HUP), ask each process this script started to
+# stop (SIGTERM), wait up to CLEANUP_TIMEOUT seconds, then force any that are left (SIGKILL). A
+# SIGKILL to the script itself cannot be caught; the scheduler then stops what is left. On qdel or at the
 # walltime limit, PBS sends SIGTERM itself and forces a stop once the queue's kill_delay
 # (10 seconds by default) has passed, which is why CLEANUP_TIMEOUT stays 5 seconds below it.
 cleanup() {
@@ -128,6 +133,9 @@ cleanup() {
   if (( cleanup_failed != 0 )); then
     emit_diagnostic "BSSW-CLEANUP-CHILD" "cleanup could not stop every process it started"
     emit_event "failure" "BSSW-CLEANUP-CHILD"
+  fi
+  if (( rc == 0 )) && [[ -s "$RESULT_PATH" ]]; then
+    printf 'Done: result.json is in the run folder %s.\n' "${RUNTIME_DIR##*/}"
   fi
   exit "$rc"
 }
@@ -179,6 +187,8 @@ mkdir -m 700 -- "$RUNTIME_DIR" 2>/dev/null && mkdir -m 700 -- "$RUNTIME_DIR/logs
 DIAGNOSTIC_LOG=$RUNTIME_DIR/logs/diagnostic.log
 EVENT_LOG=$RUNTIME_DIR/events.jsonl
 RESULT_PATH=$RUNTIME_DIR/result.json
+# Every service and check runs in the image, with the run folder mounted at /work.
+CONTAINER_CMD=("$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH")
 
 # The job works on its own copies; the input copy is the one checked against its checksum.
 install -m 600 -- "$INPUT_PATH" "$RUNTIME_DIR/input.json" 2>/dev/null &&
@@ -202,11 +212,9 @@ container_exec python3 "$APP_ROOT/validate_input.py" \
   fail "BSSW-PREQ-INPUT" 73 "the input file failed validation (see logs/input-validation.log)"
 
 # === Step 2 of 6: start the coordinator as a background process ===
-# Started directly, not through container_exec: a function started with & runs in a subshell,
-# and $! must be the apptainer process that cleanup stops. A change to the apptainer options
-# belongs here, in the worker launch and in container_exec.
-"$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
+# Started from the container command directly, not through container_exec: a function started
+# with & runs in a subshell, and $! must be the apptainer process that cleanup stops.
+"${CONTAINER_CMD[@]}" python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 3>&- &
 COORDINATOR_PID=$!
@@ -235,13 +243,14 @@ kill -0 "$COORDINATOR_PID" 2>/dev/null ||
 emit_event "coordinator-ready"
 
 # === Step 4 of 6: run the workers, as background processes that share the job's CPUs ===
-# --max-wait caps each worker's whole run (claim, work, submit); it reuses READINESS_TIMEOUT.
+# --max-wait is each worker's deadline for its whole run (claim, work, submit), checked between
+# requests; it reuses READINESS_TIMEOUT.
 WORKER_PIDS=()
-for ((index=1; index<=10#$WORKER_COUNT; index++)); do
+for ((index=1; index<=WORKER_COUNT; index++)); do
   printf -v worker_id 'worker-%02d' "$index"
-  "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-    python3 "$APP_ROOT/worker.py" --endpoint "$ENDPOINT" --worker-id "$worker_id" \
-    --max-wait "$READINESS_TIMEOUT" > "$RUNTIME_DIR/logs/${worker_id}.log" 2>&1 3>&- &
+  "${CONTAINER_CMD[@]}" python3 "$APP_ROOT/worker.py" --endpoint "$ENDPOINT" \
+    --worker-id "$worker_id" --max-wait "$READINESS_TIMEOUT" \
+    > "$RUNTIME_DIR/logs/${worker_id}.log" 2>&1 3>&- &
   worker_pid=$!
   CHILDREN+=("$worker_pid")
   WORKER_PIDS+=("$worker_pid")
@@ -260,4 +269,4 @@ container_exec python3 "$APP_ROOT/verify.py" --input /work/input.json \
   fail "BSSW-VERIFY-RESULT" 77 "the results did not pass verification (see logs/verification.log)"
 [[ -s "$RESULT_PATH" ]] || fail "BSSW-VERIFY-RESULT" 77 "verify.py finished without writing result.json"
 emit_event "verification-success"
-printf 'Done: result.json is in the run folder bssw-%s.\n' "$JOB_TAG"
+printf 'Results verified.\n'
