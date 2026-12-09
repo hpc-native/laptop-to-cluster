@@ -30,7 +30,7 @@ All three are published.
 
 | Deliverable | Status | Public URL |
 |---|---|---|
-| Slurm template | Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-12/)); first tested in October 2026 ([earlier record](/applicability/m2-baseline-anvil-2026-10/)) | [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch) |
+| Slurm template | Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-12/)); an earlier revision ran there in July 2026 ([record](/applicability/m1-baseline-anvil/)) and October 2026 ([record](/applicability/m2-baseline-anvil-2026-10/)) | [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch) |
 | PBS template | Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12b/)); earlier revisions ran on ALCF Polaris ([record](/applicability/m2-baseline-polaris-2026-12/)) and NCAR Derecho ([record](/applicability/m2-baseline-derecho-2026-12/)) | [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) |
 | What varies by center | Published | [Module 4: what varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) |
 
@@ -87,6 +87,30 @@ What each release changed, newest first.
 
 <details class="release-history">
 <summary>Show the notes for every release</summary>
+
+<section class="release-notes" id="release-v0-5-1" aria-labelledby="release-v0-5-1-heading">
+
+### Release v0.5.1: included changes {#release-v0-5-1-heading}
+
+A documentation release. The templates, the image and the test records are the same as in v0.5.0, so the two December 2026 test records still apply.
+
+<h4 id="release-v0-5-1-changed">Changed</h4>
+
+- Module 4 says in plainer words that the cleanup's wait counts whole seconds, so its forced stop can come up to a second early.
+- The workflow README links both current test records, Slurm and PBS, and one sentence in its PBS section now names the template it means.
+
+<h4 id="release-v0-5-1-corrected">Corrected</h4>
+
+- Milestone 2 said the Slurm template was first tested in October 2026. An earlier revision ran on Purdue Anvil in July 2026, for Milestone 1; the row now links the July and October records.
+- Module 3's Step 4 said the job's output reports that the workflow completed. Since v0.5.0 its last line is `Done: result.json is in the run folder l2c-<job ID>.`, which the step now quotes.
+- Module 2's list of what the workflow source holds names `pbs/baseline.pbs` beside `slurm/baseline.sbatch`.
+- The five-minute tour's What you need asks for a private folder that outlives the job, as the required `L2C_SCRATCH_ROOT` does since v0.5.0.
+
+<h4 id="release-v0-5-1-immutable-citation">Immutable citation</h4>
+
+Cite [repository release v0.5.1](https://github.com/hpc-native/laptop-to-cluster/releases/tag/v0.5.1).
+
+</section>
 
 <section class="release-notes" id="release-v0-5-0" aria-labelledby="release-v0-5-0-heading">
 
