@@ -1,0 +1,89 @@
+id: m2-baseline-derecho-2026-12b
+workflow_id: module-2-baseline
+status: validated
+environment:
+  public_name: NCAR Derecho
+  fallback: false
+  operator: center
+  notes: The PBS template on four cores of one shared node in the develop queue, with the image tested on Purdue Anvil.
+scheduler:
+  kind: pbs
+  family: PBS Professional
+  version: pbs professional 2024.1.6.20260805092812
+runtime:
+  name: Apptainer
+  version: apptainer 1.4.1
+container_digest: sha256:e871d1e08d712ed708b88a3ecd5d0f5f137ba31b41a5d8fd83d8e44710b7cd33
+workflow_revision: aaa2aad382b30b52ebedd9cfd7e961282fb62556
+validation_date: "2026-12-09"
+execution_date: "2026-12-08"
+submission_id: "8455023"
+result:
+  terminal_state: F
+  exit_code: 0
+  checks:
+    - "scheduler completion: F exit 0"
+    - "success marker: artifacts/result.json exists and is schema-checked"
+    - "event ordering: coordinator readiness precedes worker start and verification"
+assumptions:
+  - Four cores on one shared node in the Derecho develop queue
+  - Loopback communication is permitted
+  - The image is the one tested on Purdue Anvil (the same SHA-256), copied to Derecho; NCAR's container guide builds images on Casper
+limitations:
+  - This run does not validate multi-node execution
+  - "CPU only: the job requested no GPUs (ngpus=0) and ran in the cpudev queue"
+  - One shared develop-queue node; production jobs in the main queue are charged for whole 128-core nodes
+  - With READINESS_TIMEOUT=1, the first try, the recorded readiness-timeout run, hit the limit and exited 75
+  - Submitted with the one-line qsub from the workflow folder, so the script found its files through PBS_O_WORKDIR, with CLEANUP_TIMEOUT at its default of 5 seconds
+portability_boundaries:
+  - Queue, project, storage, network, and runtime-module policy
+  - The Apptainer module is specific to Derecho, and Derecho login nodes may not run resource-heavy work, so the image was built elsewhere
+  - "The release's container/acquire.sh builds the image unprivileged on a Derecho compute node: a separate job on December 8, 2026 finished with exit 0 under Apptainer 1.4.1 (not setuid, no subuid mapping, no fakeroot command); the recorded runs used the Anvil-tested image"
+evidence:
+  id: derecho-baseline-20261209-success
+  path: evidence/derecho-baseline-20261209-success/manifest.json
+  integrity: sha256:6e64078dd8087938e0a18412863e887947030511efa10ef25db0f4024a7298f6
+related_evidence:
+  - id: derecho-baseline-20261209-readiness-timeout
+    path: evidence/derecho-baseline-20261209-readiness-timeout/manifest.json
+    integrity: sha256:c1b5c710711425fb9ee62a92a367ce8d7dbe4ef8be1084d65978d352308f8003
+    role: negative-test
+provenance:
+  - label: PBS template (source)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: aaa2aad382b30b52ebedd9cfd7e961282fb62556
+      path: workflows/baseline-slurm-apptainer/pbs/baseline.pbs
+      integrity: sha256:d0d1764d0006e954e7218bfa87ca1687a7b06c58ce2a16a941b438fbd667540c
+  - label: Released workflow package (source)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: aaa2aad382b30b52ebedd9cfd7e961282fb62556
+      path: workflows/baseline-slurm-apptainer/README.md
+      integrity: sha256:eb9c0ea96d10b13dbb23e7468792567adfc3f845b30b8d3865c29c1a0be8e9e4
+  - label: Recorded evidence bundle (success run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: c7764c3663b641962c8fbeea46b376df77aab66b
+      path: evidence/derecho-baseline-20261209-success/manifest.json
+      integrity: sha256:6e64078dd8087938e0a18412863e887947030511efa10ef25db0f4024a7298f6
+  - label: Recorded evidence bundle (readiness-timeout run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: c7764c3663b641962c8fbeea46b376df77aab66b
+      path: evidence/derecho-baseline-20261209-readiness-timeout/manifest.json
+      integrity: sha256:c1b5c710711425fb9ee62a92a367ce8d7dbe4ef8be1084d65978d352308f8003
+review_after: "2027-04-07"
+resource_acknowledgment: ncar-derecho
+plain_language:
+  tested:
+    text: "The example workflow ran start to finish under PBS on four cores of a shared Derecho node, and every result was correct. A second run was made to fail on purpose. It stopped at the check that the coordinator can serve (the readiness gate), before any worker started."
+    from: [result.checks, related_evidence.0]
+  you_need:
+    - { text: "Access to a few cores through PBS. The test used four cores on one shared node in Derecho's develop queue.", from: [assumptions.0] }
+    - { text: "A container image. The test used the image tested on Purdue Anvil; the release's script also builds it on a Derecho compute node, without special privileges.", from: [assumptions.2, portability_boundaries.2] }
+  depends_on_center:
+    - { text: "Your project, queue and storage. You supply the project and the queue when you submit the job.", from: [portability_boundaries.0] }
+    - { text: "How jobs are charged. Derecho charges jobs in its main queue for whole 128-core nodes; the test ran on one shared node in the develop queue.", from: [limitations.2] }
+    - { text: "The coordinator listens only on loopback (127.0.0.1) on the node; the test relied on that being allowed.", from: [assumptions.1] }
+    - { text: "Where you build the image. Derecho's login nodes may not run heavy work; NCAR's container guide builds images on its Casper cluster, and the example's image also builds in a job on a Derecho compute node.", from: [assumptions.2, portability_boundaries.1, portability_boundaries.2] }

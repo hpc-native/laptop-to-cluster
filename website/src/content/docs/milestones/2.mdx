@@ -10,7 +10,7 @@ import TalkFact from '../../../components/TalkFact.astro';
 
 <p class="record-context"><strong>Status:</strong> In progress · <strong>Due:</strong> <time datetime="2026-12-15">December 15, 2026</time></p>
 
-<TestedBadgeGroup records={['m2-baseline-anvil-2026-10', 'm2-baseline-derecho-2026-12', 'm2-baseline-polaris-2026-12']} />
+<TestedBadgeGroup records={['m2-baseline-anvil-2026-12', 'm2-baseline-derecho-2026-12b']} />
 
 <article>
 
@@ -30,8 +30,8 @@ All three are published.
 
 | Deliverable | Status | Public URL |
 |---|---|---|
-| Slurm template | Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)) | [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch) |
-| PBS template | Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)) | [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) |
+| Slurm template | Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-12/)); first tested in October 2026 ([earlier record](/applicability/m2-baseline-anvil-2026-10/)) | [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch) |
+| PBS template | Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12b/)); earlier revisions ran on ALCF Polaris ([record](/applicability/m2-baseline-polaris-2026-12/)) and NCAR Derecho ([record](/applicability/m2-baseline-derecho-2026-12/)) | [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) |
 | What varies by center | Published | [Module 4: what varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) |
 
 ## Dissemination engagements {#dissemination}
@@ -87,6 +87,41 @@ What each release changed, newest first.
 
 <details class="release-history">
 <summary>Show the notes for every release</summary>
+
+<section class="release-notes" id="release-v0-5-0" aria-labelledby="release-v0-5-0-heading">
+
+### Release v0.5.0: included changes {#release-v0-5-0-heading}
+
+<h4 id="release-v0-5-0-added">Added</h4>
+
+- New test records of the launch templates in this release: the Slurm template on Purdue Anvil and the PBS template on NCAR Derecho, each with a run that finished and a run made to fail at the readiness gate. Both were submitted with the new one-line commands.
+- Module 2 shows the six steps as a dozen-line sketch (Designed, not run) before the full script.
+- A unit test keeps the parts the two templates share identical.
+
+<h4 id="release-v0-5-0-changed">Changed</h4>
+
+- The two launch templates read top to bottom: a short header with the submit command, a block of the settings you may change, helpers marked "no need to edit", and six "Step N of 6" banners that match Module 2's timeline. The PBS header no longer carries the stop sequence's details; the workflow README and Module 4 keep them.
+- Both templates find the workflow folder from where you submit (`SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR`, or `BSSW_WORKFLOW_ROOT`), so every submit command on the site is one line: the account, the partition or queue, and `BSSW_SCRATCH_ROOT`. `CLEANUP_TIMEOUT` defaults to 5 seconds in both, which keeps the cleanup inside PBS's default `kill_delay`.
+- A failure prints one plain line, `ERROR <ID>: <message>`, that names the file to read; the JSON line goes to `logs/diagnostic.log` in the run folder. IDs and exit codes are unchanged, except that a missing image checksum file now reports `BSSW-PREQ-IMAGE` (68).
+- Symbolic links to the image, the input files or the scratch folder are accepted; the checksums still pin the content. The input is checked once, as the job's own copy.
+- Both templates build the container command once, as `CONTAINER_CMD`, so the image and its options are set in one place.
+- The override variables that only the tests used (`BSSW_KILL_CMD`, `BSSW_SHA256_CMD` and the two version commands) are gone; the fixtures replace `kill` through `BASH_ENV`, since it is a bash builtin.
+- Module 2's excerpts and line table come from tag v0.5.0, and Modules 3 and 4, Run the example, the cheat sheet, Troubleshooting and the workflow README follow the new templates. The current test records are the new Anvil and Derecho ones; the October 2026 Anvil record, the December 3 Polaris record and the December 8 Derecho record ran earlier revisions and are marked superseded.
+
+<h4 id="release-v0-5-0-corrected">Corrected</h4>
+
+- The Slurm template's cleanup stops the job steps themselves: each step starts through `exec`, so the cleanup's signal reaches `srun` instead of the shell that started it.
+- The two readiness waits print different messages, a failing `apptainer --version` or input copy prints an ID instead of none, and a stop signal is recorded in `events.jsonl` and always reaches the job output.
+- A setting written with a leading zero, such as `READINESS_TIMEOUT=08`, passed the check and then stopped the job with no ID, because bash reads `08` as octal. The templates now reject it with `BSSW-PREQ-VALUE` (67).
+- The success line, `Done: result.json is in the run folder …`, came before the cleanup, which can still fail and remove `result.json`. Step 5 now prints `Results verified.`, and `Done` comes only after the cleanup has stopped every service.
+- Comments, the workflow README and Module 4 no longer claim more than the code does: the cleanup runs on a normal exit or a handled signal, `READINESS_TIMEOUT` is a deadline checked between requests, `events.jsonl` records the order of events, and the checksums show that files match their records, not who made them. Accepting a PBS run follows one rule.
+- Troubleshooting, Module 4 and the workflow README say that `READINESS_TIMEOUT` also caps each example worker's whole run, that the image's programs enforce the same bounds, and that a center's per-job `SLURM_TMPDIR` may be deleted at job end; Module 2's file table says only the launcher reads `endpoint.json`.
+
+<h4 id="release-v0-5-0-immutable-citation">Immutable citation</h4>
+
+Cite [repository release v0.5.0](https://github.com/hpc-native/laptop-to-cluster/releases/tag/v0.5.0).
+
+</section>
 
 <section class="release-notes" id="release-v0-4-2" aria-labelledby="release-v0-4-2-heading">
 

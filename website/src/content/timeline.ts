@@ -2,7 +2,7 @@
    workers run in step 4 only; the coordinator runs from step 2 through verify;
    job scratch spans the run; cleanup is the EXIT trap set at the start. Claims stay
    inside what the script does: the time limit is READINESS_TIMEOUT (default 30,
-   range 1..300, baseline.sbatch:28,157), and an untrappable SIGKILL, such as the
+   range 1..300, baseline.sbatch:28,165), and an untrappable SIGKILL, such as the
    scheduler's kill after its grace period, bypasses the trap (the KILL path is
    Designed, not run), so no caption says "however the job ends" or a fixed
    number of seconds. */

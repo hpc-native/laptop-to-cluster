@@ -1,5 +1,6 @@
 # The update feed (/feed.xml), newest first. An entry without a title takes the title of the page it links to;
 # an entry for a section of a page (a diagnostic, a release's notes) names its own.
+- { link: "/milestones/2/#release-v0-5-0", date: "2026-12-09", title: "Release v0.5.0: included changes" }
 - { link: "/milestones/2/#release-v0-4-2", date: "2026-12-08", title: "Release v0.4.2: included changes" }
 - { link: "/applicability/m2-baseline-derecho-2026-12/", date: "2026-12-08", title: "Test record: NCAR Derecho, Dec 2026" }
 - { link: "/milestones/2/#release-v0-4-1", date: "2026-12-06", title: "Release v0.4.1: included changes" }

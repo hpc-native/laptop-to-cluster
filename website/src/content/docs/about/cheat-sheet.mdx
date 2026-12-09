@@ -62,7 +62,7 @@ sbatch --account=<account> --partition=<partition> \
   --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-On PBS (Tested on NCAR Derecho and ALCF Polaris), run the first two lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
+On PBS (Tested on NCAR Derecho), run the first two lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
 
 ```bash
 qsub -A <account> -q <queue> -v BSSW_SCRATCH_ROOT=<path> pbs/baseline.pbs

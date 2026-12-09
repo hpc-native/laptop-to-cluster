@@ -47,7 +47,7 @@ If your center runs Kubernetes, use it for services. These projects connect Comp
 
 ## Container runtimes you may meet {#runtimes}
 
-[Apptainer](https://apptainer.org/) and [Charliecloud](https://charliecloud.io/) run containers as an ordinary user. This guide's example uses Apptainer, which is Tested on Purdue Anvil, NCAR Derecho and ALCF Polaris; with Charliecloud the pattern is [Designed, not run](/about/glossary/#evidence-vocabulary). Apptainer can also run a container as a background service ([`apptainer instance start`](https://apptainer.org/docs/user/main/running_services.html)), but an instance keeps running on its own after the command that started it returns. This guide starts each service so that the job tracks it instead: under Slurm, with `apptainer exec` in its own job step; under PBS, as a background process of the job script. (Checked Dec 2026.)
+[Apptainer](https://apptainer.org/) and [Charliecloud](https://charliecloud.io/) run containers as an ordinary user. This guide's example uses Apptainer, which is Tested on Purdue Anvil and NCAR Derecho; with Charliecloud the pattern is [Designed, not run](/about/glossary/#evidence-vocabulary). Apptainer can also run a container as a background service ([`apptainer instance start`](https://apptainer.org/docs/user/main/running_services.html)), but an instance keeps running on its own after the command that started it returns. This guide starts each service so that the job tracks it instead: under Slurm, with `apptainer exec` in its own job step; under PBS, as a background process of the job script. (Checked Dec 2026.)
 
 ## Started is not ready {#started-is-not-ready}
 

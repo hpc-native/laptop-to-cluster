@@ -62,12 +62,12 @@ describe('troubleshooting entries', () => {
   });
 
   it('give each ID the exit status the Slurm and PBS scripts end with for it', () => {
-    /* fail "<ID>" <status> in either script, plus the two cleanup IDs, which print and then exit 78 or set rc=79. */
+    /* fail "<ID>" <status> in either script, plus the cleanup ID, which sets rc=79 and then prints. */
     const scripts = ['slurm/baseline.sbatch', 'pbs/baseline.pbs'].map((name) => readFileSync(new URL(`../../../workflows/baseline-slurm-apptainer/${name}`, import.meta.url), 'utf8')).join('\n');
     const statuses = new Map<string, Set<number>>();
     const add = (diagnostic: string, status: string) => statuses.set(diagnostic, (statuses.get(diagnostic) ?? new Set()).add(Number(status)));
     for (const [, diagnostic, status] of scripts.matchAll(/\bfail "(BSSW-[A-Z-]+)" (\d+)/g)) add(diagnostic, status);
-    for (const [, diagnostic, status] of scripts.matchAll(/emit_diagnostic "(BSSW-CLEANUP-[A-Z]+)" [^\n]*\n\s*(?:exit |rc=)(\d+)/g)) add(diagnostic, status);
+    for (const [, status, diagnostic] of scripts.matchAll(/then rc=(\d+); fi[\s\S]*?emit_diagnostic "(BSSW-CLEANUP-[A-Z]+)"/g)) add(diagnostic, status);
     const shown = Object.fromEntries([...entries].map(([id, block]) => [id.toUpperCase(), /<span class="diagnostic-exit">exit ([^<]+)<\/span>/.exec(block)![1]]));
     const expected = Object.fromEntries([...statuses].map(([diagnostic, codes]) => [diagnostic, [...codes].sort((a, b) => a - b).join(' or ')]));
     expect(Object.keys(expected).sort()).toEqual(ENTRIES.map((id) => id.toUpperCase()).sort());

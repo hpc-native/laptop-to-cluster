@@ -87,13 +87,11 @@ SRUN_CMD=\${BSSW_SRUN_CMD:-srun}`,
     id: 'sbatch-readiness-gate',
     title: 'Start the coordinator, then wait until it is ready',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 210, lineEnd: 240, language: 'bash',
-    annotation: 'The coordinator starts as its own job step, in the background. Nothing else starts until its endpoint file appears within the timeout and the readiness probe confirms it can actually serve, not just that the process exists. The script defines step_exec (run a command as a job step) and container_exec (run it in the container) earlier.',
+    lineStart: 220, lineEnd: 248, language: 'bash',
+    annotation: 'The coordinator starts as its own job step, in the background. Nothing else starts until its endpoint file appears within the timeout and the readiness probe confirms it can actually serve, not just that the process exists. The script defines step_exec (run a command as a job step) and CONTAINER_CMD (the container command, with the run folder at /work) earlier.',
     code: `# === Step 2 of 6: start the coordinator as a job step ===
-# srun runs programs, not shell functions, so each launch spells out the apptainer command.
-# A change to its options belongs here, in the worker launch and in container_exec.
-step_exec "$APPTAINER_CMD" exec --cleanenv --bind "\${RUNTIME_DIR}:/work" "$IMAGE_PATH" \\
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \\
+# srun runs programs, not shell functions, so the launch passes the container command itself.
+step_exec "\${CONTAINER_CMD[@]}" python3 "$APP_ROOT/coordinator.py" --input /work/input.json \\
   --results /work/results.json --endpoint-file /work/endpoint.json \\
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
 COORDINATOR_PID=$!
@@ -125,16 +123,17 @@ emit_event "coordinator-ready"`,
     id: 'sbatch-worker-verification',
     title: 'Run workers, then verify results before claiming success',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 242, lineEnd: 267, language: 'bash',
+    lineStart: 250, lineEnd: 276, language: 'bash',
     annotation: 'Each worker is its own job step, started in the background. The script waits for each worker, never for the coordinator, and stops with a named error if one fails. Only after every worker finishes does the verifier check the results: a completed process is not yet a successful result.',
     code: `# === Step 4 of 6: run the workers, one job step each ===
-# --max-wait caps each worker's whole run (claim, work, submit); it reuses READINESS_TIMEOUT.
+# --max-wait is each worker's deadline for its whole run (claim, work, submit), checked between
+# requests; it reuses READINESS_TIMEOUT.
 WORKER_PIDS=()
-for ((index=1; index<=10#$WORKER_COUNT; index++)); do
+for ((index=1; index<=WORKER_COUNT; index++)); do
   printf -v worker_id 'worker-%02d' "$index"
-  step_exec "$APPTAINER_CMD" exec --cleanenv --bind "\${RUNTIME_DIR}:/work" "$IMAGE_PATH" \\
-    python3 "$APP_ROOT/worker.py" --endpoint "$ENDPOINT" --worker-id "$worker_id" \\
-    --max-wait "$READINESS_TIMEOUT" > "$RUNTIME_DIR/logs/\${worker_id}.log" 2>&1 &
+  step_exec "\${CONTAINER_CMD[@]}" python3 "$APP_ROOT/worker.py" --endpoint "$ENDPOINT" \\
+    --worker-id "$worker_id" --max-wait "$READINESS_TIMEOUT" \\
+    > "$RUNTIME_DIR/logs/\${worker_id}.log" 2>&1 &
   worker_pid=$!
   CHILDREN+=("$worker_pid")
   WORKER_PIDS+=("$worker_pid")

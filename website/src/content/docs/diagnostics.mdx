@@ -172,7 +172,7 @@ The value passed through `--export`, or `qsub -v` under PBS, is not a whole numb
 2. Correct it in your `sbatch --export=...` list, or your `qsub -v` list.
 3. Submit again.
 
-`READINESS_TIMEOUT` also caps each example worker's whole run: the template passes it as `--max-wait`. The image's programs enforce the same upper bounds as the template (`TASK_COUNT` at most 256 in `bin/common.py`; `READINESS_TIMEOUT` at most 300 in `bin/readiness.py` and `bin/worker.py`), so raising a bound means editing those files and rebuilding the image.
+Write each number without a leading zero: `08` is rejected, because bash would read it as octal. `READINESS_TIMEOUT` is also each example worker's deadline for its whole run, checked between requests: the template passes it as `--max-wait`. The image's programs enforce the same upper bounds as the template (`TASK_COUNT` at most 256 in `bin/common.py`; `READINESS_TIMEOUT` at most 300 in `bin/readiness.py` and `bin/worker.py`), so raising a bound means editing those files and rebuilding the image.
 
 **Warning:** Do not edit the bounds in the script. They keep a run small enough for a shared node.
 

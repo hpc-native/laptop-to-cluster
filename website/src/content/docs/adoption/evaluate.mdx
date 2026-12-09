@@ -6,13 +6,13 @@ l2c:
   kindLine: "Adoption guide · about 5 min"
 ---
 import TestedBadge from '../../../components/TestedBadge.astro';
-import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID, SECONDARY_PBS_RECORD_PATH } from '../../current-record';
+import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
 <article>
 
 ## What it is
 
-A single-node, single-allocation pattern. One coordinator and one to sixteen worker steps run under Slurm with a rootless container runtime, behind a readiness gate that checks for an exact answer, followed by a result check that belongs to the application. When the allocation ends, everything stops. A PBS version of the job starts the services as background processes instead ([Module 4](/guide/slurm-and-pbs-templates/)); it is Tested on ALCF Polaris. It is a learning guide with a reference workflow, not a platform or a service, for research software engineers and center staff deciding whether it fits their cluster before anyone invests time in it.
+A single-node, single-allocation pattern. One coordinator and one to sixteen worker steps run under Slurm with a rootless container runtime, behind a readiness gate that checks for an exact answer, followed by a result check that belongs to the application. When the allocation ends, everything stops. A PBS version of the job starts the services as background processes instead ([Module 4](/guide/slurm-and-pbs-templates/)); it is Tested on NCAR Derecho. It is a learning guide with a reference workflow, not a platform or a service, for research software engineers and center staff deciding whether it fits their cluster before anyone invests time in it.
 
 ## When not to use this pattern {#when-not}
 
@@ -61,9 +61,7 @@ Three labels describe every claim on this site: **Tested**, **Shim-tested** and 
 
 <TestedBadge record={CURRENT_PBS_RECORD_ID} variant="summary" />
 
-<TestedBadge record={SECONDARY_PBS_RECORD_ID} variant="summary" />
-
-**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in eight scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step) and readiness timeout. The PBS template runs the same eight scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test records on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a> and <a href={SECONDARY_PBS_RECORD_PATH}>ALCF Polaris</a>.
+**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in eight scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step) and readiness timeout. The PBS template runs the same eight scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test record on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a>; an earlier revision also ran on ALCF Polaris.
 
 **Designed, not run.** None of the following has been run:
 

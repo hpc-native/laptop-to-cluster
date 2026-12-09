@@ -72,6 +72,7 @@ provenance:
       path: evidence/anvil-baseline-20261007-readiness-timeout/manifest.json
       integrity: sha256:8b61ac4d05c45d09743b7788ce1f94cadc80dd1883cc977c06f016a03d2e1b69
 review_after: "2027-01-07"
+superseded_by: m2-baseline-anvil-2026-12
 resource_acknowledgment: access-anvil
 plain_language:
   tested:

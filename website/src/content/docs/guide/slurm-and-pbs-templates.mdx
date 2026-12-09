@@ -39,14 +39,14 @@ The example job from [Module 2](/guide/baseline-single-node-pattern/) is a launc
 
 Two scripts keep that contract. `slurm/baseline.sbatch` is for Slurm. `pbs/baseline.pbs` is for PBS, a family of [batch schedulers](/about/glossary/#batch-scheduler) that includes PBS Professional (PBS Pro) and OpenPBS. Only the lines that talk to the scheduler differ.
 
-<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
+<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-12/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12b/)). An earlier revision of the PBS template also ran on ALCF Polaris. [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
 
 ## What stays the same
 
 Whichever scheduler runs the job, four parts of the pattern do not change.
 
 - **The allocation is the orchestrator.** One job asks for one node for a fixed time. Inside that allocation, one script starts the coordinator and the workers, orders them and stops them. Nothing else starts or restarts them.
-- **The readiness gate.** No worker starts until the coordinator passes two timed checks: its address file must appear within `READINESS_TIMEOUT` seconds, and then `/health` must give the exact expected answer within another `READINESS_TIMEOUT` seconds. Otherwise the job stops with [BSSW-READY-TIMEOUT](/diagnostics/#bssw-ready-timeout). The same `READINESS_TIMEOUT` also caps each example worker's whole run. See [readiness gate](/about/glossary/#readiness-gate).
+- **The readiness gate.** No worker starts until the coordinator passes two timed checks: its address file must appear within `READINESS_TIMEOUT` seconds, and then `/health` must give the exact expected answer within another `READINESS_TIMEOUT` seconds. Otherwise the job stops with [BSSW-READY-TIMEOUT](/diagnostics/#bssw-ready-timeout). The same `READINESS_TIMEOUT` is also each example worker's deadline for its whole run, checked between requests. See [readiness gate](/about/glossary/#readiness-gate).
 - **Job-scoped scratch.** Every run file goes into a new private folder, `bssw-<job id>`, under the scratch root. The script refuses to reuse a folder that already exists. See [job-scoped scratch](/about/glossary/#job-scoped-scratch).
 - **Bounded cleanup.** A cleanup step, registered at the start, stops every service when the script exits, whether it passed or failed. It asks first, and forces any service still running after `CLEANUP_TIMEOUT` seconds. The forced stop is Shim-tested; on a cluster it is Designed, not run.
 
@@ -118,22 +118,22 @@ A PBS job id is a number followed by the server name, such as `1234.server`, or 
 
 ```sh
 # slurm/baseline.sbatch
+CONTAINER_CMD=("$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH")
 step_exec() {
   exec "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@" 3>&-
 }
-step_exec "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
+step_exec "${CONTAINER_CMD[@]}" python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
 
 # pbs/baseline.pbs
-"$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
+CONTAINER_CMD=("$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH")
+"${CONTAINER_CMD[@]}" python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 3>&- &
 ```
 
-Under Slurm, `srun` starts each service as a job step with only the one CPU it asked for. The PBS template has no `srun` to call, so the coordinator and each worker start as ordinary background processes (the `&` at the end of the command), and they all share the job's CPUs. The workers start the same way. Ask for enough CPUs for the coordinator plus every worker: the header's four cover the default two workers, so raise `ncpus` when you raise `WORKER_COUNT`. PBS has its own tool for starting a task on each node of a job, `pbsdsh`, but this one-node template does not need it. In both templates, `$!` must be the process the cleanup stops: under Slurm, `exec` in `step_exec` makes it `srun`; under PBS, the command is started directly rather than through `container_exec`, because a shell function started with `&` runs in a subshell. The `3>&-` keeps the script's own copy of the job's error output, which it uses for failure messages, away from the services.
+Under Slurm, `srun` starts each service as a job step with only the one CPU it asked for. The PBS template has no `srun` to call, so the coordinator and each worker start as ordinary background processes (the `&` at the end of the command), and they all share the job's CPUs. The workers start the same way. Ask for enough CPUs for the coordinator plus every worker: the header's four cover the default two workers, so raise `ncpus` when you raise `WORKER_COUNT`. PBS has its own tool for starting a task on each node of a job, `pbsdsh`, but this one-node template does not need it. Both templates build the container command once, as `CONTAINER_CMD`, so the image and its options are set in one place. In both, `$!` must be the process the cleanup stops: under Slurm, `exec` in `step_exec` makes it `srun`; under PBS, the command is started directly rather than through `container_exec`, because a shell function started with `&` runs in a subshell. The `3>&-` keeps the script's own copy of the job's error output, which it uses for failure messages, away from the services.
 
 ### 5. The scratch fallback
 
@@ -207,10 +207,10 @@ qsub -A <account> -q <queue> -v BSSW_SCRATCH_ROOT=<path> pbs/baseline.pbs
 - When the job finishes, PBS copies `bssw-baseline.o<number>` into the folder you submitted from. `<number>` is the numeric part of the job id.
 - The run files are in `<path>/bssw-<job id>/`, under your scratch root. In the folder name, any character of the job id other than a letter, digit, dot, underscore or hyphen becomes `_`.
 
-Accept success only when all of these agree:
+Accept success only when every check below that applies agrees: all four if your center keeps job history, the last three if it does not.
 
 - The job finished with exit status 0. If your center keeps job history, `qstat -x -f <job id>` shows `job_state = F` and `Exit_status = 0`. If it keeps none, `qstat -x` shows nothing once the job has ended, and the other three checks decide success.
-- `bssw-baseline.o<number>` ends with `Done: result.json is in the run folder bssw-<job id>.` If your center adds a job summary to the end of the file, this is the last line the script printed.
+- `bssw-baseline.o<number>` ends with `Done: result.json is in the run folder bssw-<job id>.` The script prints it only after its cleanup has stopped every service. If your center adds a job summary to the end of the file, this is the last line the script printed.
 - `result.json` in the run folder says `"status": "success"`.
 - In `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 

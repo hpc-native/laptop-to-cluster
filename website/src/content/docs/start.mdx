@@ -10,7 +10,7 @@ import CommandLabel from '../../components/CommandLabel.astro';
 import RunStep from '../../components/RunStep.astro';
 import SchedulerComparison from '../../components/SchedulerComparison.astro';
 import { SCHEDULER_VALUES } from '../scheduler-comparisons';
-import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_PATH, SECONDARY_PBS_RECORD_PATH } from '../current-record';
+import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_PATH } from '../current-record';
 
 <article class="start-path" aria-label="Running the example, step by step">
 
@@ -425,7 +425,7 @@ Use [Troubleshooting](/diagnostics/) to match the ID or symptom you see. If no e
 
 ## How we know this works {#how-we-know-heading}
 
-The example workflow has three published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a>, <a href={CURRENT_PBS_RECORD_PATH}>PBS on NCAR Derecho</a> and <a href={SECONDARY_PBS_RECORD_PATH}>PBS on ALCF Polaris</a>.
+The templates in this release have two published test records, each saying what ran, where it ran, and what it checked: <a href={CURRENT_RECORD_PATH}>Slurm on Purdue Anvil</a> and <a href={CURRENT_PBS_RECORD_PATH}>PBS on NCAR Derecho</a>. Earlier revisions also ran on Purdue Anvil, NCAR Derecho and ALCF Polaris; those records are marked superseded.
 
 </section>
 
@@ -447,8 +447,8 @@ The example workflow has three published test records, each saying what ran, whe
 <summary>Review source roles and citations</summary>
 <ul>
 <li data-authority="project-decision"><strong>Project decision:</strong> Prerequisite and adaptation sequence for the single-node baseline. <cite>Milestone 1 bounded workflow</cite></li>
-<li data-authority="project-decision"><strong>Why the October 2026 test applies to this release:</strong> the Slurm job in this release is identical to the tested v0.1.0 revision: <code>slurm/baseline.sbatch</code> and the files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code> are unchanged, except one label in <code>container/image-lock.json</code>: it now gives the pinned digest’s platform as <code>linux/386</code>, where v0.1.0 said <code>linux/amd64</code>. No script reads that label, so the image builds as before. The PBS template <code>pbs/baseline.pbs</code> (Tested on ALCF Polaris), two PBS entries in <code>diagnostics.json</code> and an updated README came in v0.3.0; v0.3.1 changes no file in the workflow folder, v0.4.0 changes only wording in its README, v0.4.1 changes no file in it, and v0.4.2 changes wording in its README and that label. <cite>Release notes, v0.3.0, v0.3.1, v0.4.0, v0.4.1 and v0.4.2</cite></li>
-<li data-authority="project-decision"><strong>Why the October 2026 test used an earlier image build:</strong> on the Apptainer used for the <a href="/applicability/m2-baseline-anvil-2026-10/">October 2026 test</a>, <code>container/acquire.sh</code> could not build the image without extra privileges, and the test used the earlier build with the same digest. <cite>Test record, Purdue Anvil, October 2026</cite></li>
+<li data-authority="project-decision"><strong>Why the December 2026 tests apply to this release:</strong> the two test records ran revision <code>f51522a</code>, and this release has the same <code>slurm/baseline.sbatch</code>, <code>pbs/baseline.pbs</code> and files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code>; since that revision only the workflow README's lines about the test records have changed. <cite>Release notes, v0.5.0</cite></li>
+<li data-authority="project-decision"><strong>Why the test records use the July image build:</strong> on the Apptainer on Purdue Anvil, <code>container/acquire.sh</code> could not build the image without extra privileges, so the tests use the earlier build with the same digest, on Anvil and on NCAR Derecho. <cite>Test records, Purdue Anvil and NCAR Derecho, December 2026</cite></li>
 <li data-authority="official-docs"><strong>Slurm documentation:</strong> the job id <code>sbatch</code> prints, checking and cancelling jobs, the partition summary <code>sinfo -s</code> prints, and a shell in a job with <code>srun --pty</code>. <cite><a href="https://slurm.schedmd.com/sbatch.html">sbatch</a>, <a href="https://slurm.schedmd.com/squeue.html">squeue</a>, <a href="https://slurm.schedmd.com/sacct.html">sacct</a>, <a href="https://slurm.schedmd.com/scancel.html">scancel</a>, <a href="https://slurm.schedmd.com/sinfo.html">sinfo</a> and <a href="https://slurm.schedmd.com/srun.html">srun</a> manual pages</cite></li>
 </ul>
 <p>Documentation read on 2026-12-02 (sinfo and squeue on 2026-12-03). Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>

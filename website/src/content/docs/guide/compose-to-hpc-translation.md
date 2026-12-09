@@ -52,7 +52,7 @@ Then flag anything that has no direct cluster equivalent.
 
 For each construct in your Compose file, find its cluster form. The terms [job step](/about/glossary/#job-step), [readiness gate](/about/glossary/#readiness-gate), [job-scoped scratch](/about/glossary/#job-scoped-scratch) and [loopback](/about/glossary/#loopback) are defined in the glossary.
 
-Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-10/)).
+Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-12/)).
 
 | Compose construct | Cluster form | Status |
 |---|---|---|
@@ -136,8 +136,8 @@ The pattern is the same under any scheduler and any rootless container runtime. 
 
 | Combination | Label | What that means |
 |---|---|---|
-| Slurm with Apptainer | Tested | Run on Purdue Anvil only. The [dated test record](/applicability/m2-baseline-anvil-2026-10/) gives the system, versions and date. |
-| PBS-family scheduler with Apptainer | Tested on NCAR Derecho and ALCF Polaris | The PBS template ran on four cores of a shared Derecho node and on one Polaris node in December 2026; the test records ([Derecho](/applicability/m2-baseline-derecho-2026-12/), [Polaris](/applicability/m2-baseline-polaris-2026-12/)) say what ran and what it checked. |
+| Slurm with Apptainer | Tested | Run on Purdue Anvil only. The [dated test record](/applicability/m2-baseline-anvil-2026-12/) gives the system, versions and date. |
+| PBS-family scheduler with Apptainer | Tested on NCAR Derecho | The PBS template in this release ran on four cores of a shared Derecho node in December 2026; the [test record](/applicability/m2-baseline-derecho-2026-12b/) says what ran and what it checked. An earlier revision also ran on ALCF Polaris. |
 | Slurm or PBS with Charliecloud, using this workflow | Designed, not run | The pattern does not depend on Apptainer, but this workflow has not been run with Charliecloud. |
 
 What carries over: the readiness gate, job-scoped scratch, loopback, the verification check and the cleanup. What changes under PBS: a service becomes an ordinary background process instead of an `srun` job step, and the submit command, its resource lines, the job id form and how the container runtime reaches the job all differ.

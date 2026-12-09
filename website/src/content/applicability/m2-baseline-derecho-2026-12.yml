@@ -73,6 +73,7 @@ provenance:
       path: evidence/derecho-baseline-20261208-readiness-timeout/manifest.json
       integrity: sha256:fb10642ac59f39851f95899be4a2b3e6f73284b1ec14c3583247f69cad586267
 review_after: "2027-04-07"
+superseded_by: m2-baseline-derecho-2026-12b
 resource_acknowledgment: ncar-derecho
 plain_language:
   tested:

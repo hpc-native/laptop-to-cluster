@@ -9,9 +9,9 @@ import TestedBadgeGroup from '../../../components/TestedBadgeGroup.astro';
 import Timeline from '../../../components/Timeline.astro';
 import Diagrams from '../../../components/Diagrams.astro';
 import ImplementationReference from '../../../components/ImplementationReference.astro';
-import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID } from '../../current-record';
+import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
-<TestedBadgeGroup records={[CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID]} />
+<TestedBadgeGroup records={[CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID]} />
 
 <section class="module-overview" aria-labelledby="module-overview-heading">
 
@@ -64,12 +64,12 @@ The script moves through six steps. The timeline says what each step does, and t
 
 | Step | Lines |
 |---|---|
-| 1. Get an allocation | 2–7, 144–208 |
-| 2. Start coordinator | 210–219 |
-| 3. Readiness gate | 221–240 |
-| 4. Run workers | 242–257 |
-| 5. Verify results | 259–268 |
-| 6. Clean up | cleanup at 103–137, trap set at 141–142 |
+| 1. Get an allocation | 2–7, 152–218 |
+| 2. Start coordinator | 220–227 |
+| 3. Readiness gate | 229–248 |
+| 4. Run workers | 250–266 |
+| 5. Verify results | 268–277 |
+| 6. Clean up | cleanup at 107–145, trap set at 149–150 |
 
 Without its safety checks, the pattern fits in a dozen lines. This sketch is **Designed, not run**; `health_is_exact` stands for the readiness probe:
 
@@ -94,7 +94,7 @@ The full script adds what a shared cluster needs: it checks the image and the in
 
 A failed run leaves no success file. In step 6, the forced stop after the grace period is **Shim-tested**, and the time-limit path is **Designed, not run**.
 
-The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 259–268), not as a separate command afterward. A running process is not yet a successful result.
+The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 268–277), not as a separate command afterward. A running process is not yet a successful result.
 
 <Diagrams name="single-node-architecture" />
 
@@ -147,7 +147,7 @@ The `baseline.sbatch` excerpts below are lines from the script itself, in order;
 
 ## Safety and scope limitations
 
-The baseline covers one node, services that talk over loopback, inert inputs with fixed limits, and run files in [job-scoped scratch](/about/glossary/#job-scoped-scratch) that your center may clear. It does not show multi-node networking, long-running services, cross-center portability, performance scaling, or production support. GPUs and more than one node are **Designed, not run**. The PBS template is Tested on ALCF Polaris ([Module 4](/guide/slurm-and-pbs-templates/)). The full list is at [what hasn't been tested yet](/adoption/evaluate/#not-tested).
+The baseline covers one node, services that talk over loopback, inert inputs with fixed limits, and run files in [job-scoped scratch](/about/glossary/#job-scoped-scratch) that your center may clear. It does not show multi-node networking, long-running services, cross-center portability, performance scaling, or production support. GPUs and more than one node are **Designed, not run**. The PBS template is Tested on NCAR Derecho ([Module 4](/guide/slurm-and-pbs-templates/)). The full list is at [what hasn't been tested yet](/adoption/evaluate/#not-tested).
 
 <section class="key-points" aria-labelledby="key-points">
 
