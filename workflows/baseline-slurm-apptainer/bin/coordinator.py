@@ -8,7 +8,6 @@ import signal
 import threading
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 
 from common import atomic_json, load_tasks
@@ -115,11 +114,9 @@ state = State(tasks, args.results)
 server = CoordinatorServer(("127.0.0.1", 0), state)
 endpoint = f"http://127.0.0.1:{server.server_port}"
 atomic_json(args.endpoint_file, {"schemaVersion": 1, "endpoint": endpoint})
-stop = threading.Event()
 
 
 def request_stop(_signum: int, _frame: Any) -> None:
-    stop.set()
     threading.Thread(target=server.shutdown, daemon=True).start()
 
 

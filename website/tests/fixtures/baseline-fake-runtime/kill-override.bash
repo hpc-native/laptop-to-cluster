@@ -2,7 +2,7 @@
 # PATH cannot replace it; this function does, and fails only the cleanup's SIGTERM in the
 # cleanup-failure scenario.
 kill() {
-  if [[ ${BSSW_FIXTURE_SCENARIO:-} == cleanup-failure && ${1:-} == -TERM ]]; then
+  if [[ ${L2C_FIXTURE_SCENARIO:-} == cleanup-failure && ${1:-} == -TERM ]]; then
     return 1
   fi
   builtin kill "$@"

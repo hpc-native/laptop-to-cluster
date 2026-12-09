@@ -25,9 +25,7 @@ validation.
 ## Acquire the container
 
 The lock file records an immutable Python 3.12.10 slim-bookworm OCI manifest: the
-tag's 32-bit `linux/386` image. An x86-64 compute node runs it only if its kernel
-keeps 32-bit support, as on every system tested so far, and the build warns
-`Architecture 386 does not match build arch amd64`.
+tag's `linux/amd64` image, for x86-64 compute nodes.
 Review `container/image-lock.json`, then run:
 
 ```sh
@@ -35,76 +33,83 @@ workflows/baseline-slurm-apptainer/container/acquire.sh
 ```
 
 The command builds from the digest-pinned OCI base into a temporary file, records
-the resulting SIF SHA-256, and atomically installs `container/baseline.sif`. A SIF hash is intentionally not
+the resulting SIF SHA-256, and moves `container/baseline.sif` and then
+`baseline.sif.sha256` into place; running it again replaces both, in that order. It
+needs no extra privileges where Apptainer allows unprivileged builds (on NCAR Derecho
+compute nodes it does; on Purdue Anvil it does not). A SIF hash is intentionally not
 predeclared because local Apptainer conversion can vary; the generated sidecar is
 the immutable input to a submitted run. Alternatively build the checked-in
 `container/Apptainer.def`, then create `baseline.sif.sha256` with your SHA-256 tool.
-The pinned OCI record is documented at [Docker Hub](https://hub.docker.com/layers/library/python/3.12.10-slim-bookworm/images/sha256-90aa7f84f25a90382d75026a82010016d9ae811865bdda851ce48e5d14469b53).
+The pinned OCI record is documented at [Docker Hub](https://hub.docker.com/layers/library/python/3.12.10-slim-bookworm/images/sha256-97983fa8cc88343512862c62307159a82261c3528dc025f79e5a3f7af43e50b4).
 
 ## Validate and submit
 
 ```sh
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
-sbatch --account=<account> --partition=<partition> --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
+sbatch --account=<account> --partition=<partition> --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
 Run both from the workflow folder. The checksum sidecar names a bare `tasks.json`, so
 check it from the `inputs` directory. Slurm runs a spooled copy of the batch script, so
 the script finds the workflow folder from where you ran `sbatch` (`SLURM_SUBMIT_DIR`),
-or from `BSSW_WORKFLOW_ROOT` if you set it. Leave out `--account` and `--partition` if
+or from `L2C_WORKFLOW_ROOT` if you set it. Leave out `--account` and `--partition` if
 your center sets a default. Replace `<path>` with a private directory that your center
 names and that outlives the job.
 
 Defaults expect four tasks, two workers, a 30-second deadline for each readiness wait and
 for each example worker's whole run, and the acquired image beside its checksum. The
 launcher records Slurm, Apptainer, image, and input versions/digests in private job
-storage. Successful output is beneath `<path>/bssw-${SLURM_JOB_ID}`. If you leave
-`BSSW_SCRATCH_ROOT` out, the launcher falls back to `${SLURM_TMPDIR}/bssw-${SLURM_JOB_ID}`
-when your center sets `SLURM_TMPDIR`, otherwise to `${TMPDIR:-/tmp}/bssw-${SLURM_JOB_ID}`.
-Any of these may be shared with other jobs, and a center's per-job folder is often
-deleted when the job ends, together with `result.json`.
+storage. Successful output is beneath `<path>/l2c-${SLURM_JOB_ID}`. `L2C_SCRATCH_ROOT`
+is required: without it the job stops with `L2C-PREQ-STORAGE` (exit 72), because a
+scheduler's temporary folders may be shared with other jobs or deleted when the job ends,
+together with `result.json`.
+
+Every setting starts with `L2C_`. A setting under its name before v0.5.0 (`BSSW_...`) stops
+the job with `L2C-PREQ-VALUE` (exit 67); an old unprefixed name, such as
+`READINESS_TIMEOUT`, is ignored with a `WARNING` line. The job's first line names the
+settings in effect: `Job <id>: 2 workers, 4 tasks, readiness 30s, cleanup 5s, run folder
+l2c-<id>`.
 
 ## Run under PBS
 
 Status: **Tested on NCAR Derecho** (December 2026). `pbs/baseline.pbs` keeps
 the Slurm script's contract: the same variables and bounds, except that it has no
-`BSSW_SRUN_CMD`; the same integrity checks, runtime layout, events, readiness
+`L2C_SRUN_CMD`; the same integrity checks, runtime layout, events, readiness
 gate and cleanup; and the same diagnostics and exit codes, except that a missing or
-malformed job id prints `BSSW-PREQ-PBS` where the Slurm script prints
-`BSSW-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node in December 2026, with the image
-tested on Purdue Anvil (a separate job also built the image, unprivileged, on a Derecho
-compute node); an earlier revision also ran on one ALCF Polaris node, whose compute
+malformed job id prints `L2C-PREQ-PBS` where the Slurm script prints
+`L2C-PREQ-SLURM`. It ran on four cores of a shared NCAR Derecho node in December 2026, with the image that
+`container/acquire.sh` built, unprivileged, on a Derecho compute node; Purdue Anvil ran
+the same image file. An earlier revision also ran on one ALCF Polaris node, whose compute
 nodes refused `--fakeroot` image builds. Its
 other failure paths have been exercised only with the fake-runtime fixture described
 below. The test records are on the project site.
 
 ```sh
 cd workflows/baseline-slurm-apptainer
-qsub -A <account> -q <queue> -v BSSW_SCRATCH_ROOT=<path> pbs/baseline.pbs
+qsub -A <account> -q <queue> -v L2C_SCRATCH_ROOT=<path> pbs/baseline.pbs
 ```
 
 Run `qsub` from the workflow folder: PBS runs a spooled copy of the script, which finds
 the workflow folder from where you submitted (`PBS_O_WORKDIR`), or from
-`BSSW_WORKFLOW_ROOT` if you set it, and PBS copies the job's output file there. Pass
+`L2C_WORKFLOW_ROOT` if you set it, and PBS copies the job's output file there. Pass
 any path variable as an absolute path: PBS starts the job in your home folder, so a
 relative one resolves there. Account, queue and any center-specific resource lines go
-on the `qsub` command line, not in the file. The default `CLEANUP_TIMEOUT` of 5 seconds
+on the `qsub` command line, not in the file. The default `L2C_CLEANUP_TIMEOUT` of 5 seconds
 stays inside PBS's default `kill_delay` of 10 seconds.
 
-Set `BSSW_SCRATCH_ROOT` to a private directory that outlives the job. If you leave it
-out, the run folder goes into PBS's `TMPDIR`, which PBS deletes when the job ends,
-along with `result.json`.
+Set `L2C_SCRATCH_ROOT` to a private directory that outlives the job; the job stops
+without it. PBS's own `TMPDIR` is deleted when the job ends, along with anything in it.
 
 The header requests one chunk with four CPUs for ten minutes. There are no job steps
 under PBS, so the coordinator and workers share those CPUs: if you raise
-`WORKER_COUNT`, also pass `-l select=1:ncpus=<n>` with enough CPUs for the coordinator
+`L2C_WORKER_COUNT`, also pass `-l select=1:ncpus=<n>` with enough CPUs for the coordinator
 plus every worker.
 
 **Where output goes.** PBS writes the combined output and error stream to
-`bssw-baseline.o<number>` in the folder you submitted from (`<number>` is the numeric
+`l2c-baseline.o<number>` in the folder you submitted from (`<number>` is the numeric
 part of the job id; the header sets `-j oe`). The workflow's own files are beneath
-`<path>/bssw-<job id>`, where any character of the job id other than a letter, digit,
+`<path>/l2c-<job id>`, where any character of the job id other than a letter, digit,
 dot, underscore or hyphen becomes `_`.
 
 **How to check the result.** Accept a run only when every check below that applies agrees:
@@ -114,23 +119,23 @@ all four if your center keeps job history, the last three if it does not.
   `qstat -x -f <job id>` shows `job_state = F` and `Exit_status = 0`. If it keeps
   none, `qstat -x` shows nothing once the job has ended, and the other three checks
   decide success.
-- `bssw-baseline.o<number>` ends with
-  `Done: result.json is in the run folder bssw-<job id>.` The script prints it only after
+- `l2c-baseline.o<number>` ends with
+  `Done: result.json is in the run folder l2c-<job id>.` The script prints it only after
   its cleanup has stopped every service, just after `Results verified.` If your center
   adds a job summary to the end of the file, this is the last line the script printed.
 - `result.json` in the run folder says `"status": "success"`.
 - In `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 
-On failure the job prints one line, `ERROR BSSW-…: <what went wrong>`, and exits
+On failure the job prints one line, `ERROR L2C-…: <what went wrong>`, and exits
 nonzero; find the ID on the
 [Troubleshooting page](https://laptop-to-cluster.org/diagnostics/). A missing or
-malformed `PBS_JOBID` prints `BSSW-PREQ-PBS` and exits 64.
+malformed `PBS_JOBID` prints `L2C-PREQ-PBS` and exits 64.
 
 **After `qdel` or a walltime stop.** PBS asks every process in the job to stop
-(SIGTERM). The script prints `BSSW-CLEANUP-SIGNAL`, stops its services and removes
+(SIGTERM). The script prints `L2C-CLEANUP-SIGNAL`, stops its services and removes
 `result.json`. Once the queue's `kill_delay` has passed (10 seconds by default), PBS
 forces anything still running to stop (SIGKILL), so a slower cleanup is cut short.
-That is why `CLEANUP_TIMEOUT` defaults to 5 seconds.
+That is why `L2C_CLEANUP_TIMEOUT` defaults to 5 seconds.
 
 `qstat -x -f` shows the status of the bash shell PBS starts the job in (the header sets
 `-S /bin/bash`), not the script's 78: usually `Exit_status = 271` after `qdel` (256 plus
@@ -155,16 +160,16 @@ and [the walltime stop](https://github.com/openpbs/openpbs/blob/v23.06.06/src/re
   as a memory request or a request for the file systems the job uses. Pass them to
   `qsub` as well.
 - **How Apptainer is provided.** Under PBS, a module you load before `qsub` does not
-  reach the job unless you add `-V`. Set `BSSW_APPTAINER_CMD` to the absolute path of
+  reach the job unless you add `-V`. Set `L2C_APPTAINER_CMD` to the absolute path of
   `apptainer` on the compute nodes, or to a small wrapper that loads the module and
   then runs `apptainer`. Some centers also need proxy settings to pull images.
 - **`TMPDIR`.** PBS Professional sets `TMPDIR` to a job-specific directory and removes
   it when the job ends
   ([PBS Professional 2022.1 User's Guide](https://help.altair.com/2022.1.0/PBS%20Professional/PBSUserGuide2022.1.pdf)),
-  so set `BSSW_SCRATCH_ROOT` as above.
+  so set `L2C_SCRATCH_ROOT` as above.
 - **Stopping a job.** `kill_delay` is set per queue. Look for it in `qstat -Qf <queue>`,
   using the queue the job ran in (`queue` in `qstat -f <job id>`); if it is not listed,
-  the default of 10 seconds applies. Keep `CLEANUP_TIMEOUT` at least 5 seconds below it.
+  the default of 10 seconds applies. Keep `L2C_CLEANUP_TIMEOUT` at least 5 seconds below it.
   Stop a job with plain `qdel`: `qdel -W force` and `qsig -s TERM` do not give the
   script time to clean up. A center can also replace the whole stop sequence with its
   own termination script; ask what it does to a running job. By default there is no
@@ -187,26 +192,26 @@ wrapper; do not edit input JSON into shell syntax.
 
 | Variable | Default | Constraint / adaptation |
 |---|---|---|
-| `WORKER_COUNT` | `2` | integer 1–16; ensure allocated CPUs are sufficient |
-| `TASK_COUNT` | `4` | integer 1–256 and exactly equal to input task count |
-| `READINESS_TIMEOUT` | `30` | integer 1–300 seconds: a deadline for each readiness wait and for each example worker's whole run, checked between requests, so a request in flight can run a few seconds past it |
-| `CLEANUP_TIMEOUT` | `5` | integer 1–60 seconds; keep it below Slurm's `KillWait` (30 seconds by default) and at least 5 seconds below PBS's `kill_delay` (10 seconds by default) |
-| `IMAGE_PATH` | `container/baseline.sif` | immutable SIF file (a link to one is fine) |
-| `IMAGE_SHA256_FILE` | `${IMAGE_PATH}.sha256` | SHA-256 sidecar from acquisition |
-| `INPUT_PATH` | `inputs/tasks.json` | schema-version 1 inert JSON |
-| `INPUT_SHA256_FILE` | input sidecar | trusted SHA-256 record |
-| `EXPECTED_PATH` | `expected/results.json` | expected task outputs |
-| `BSSW_SCRATCH_ROOT` | scheduler temp root | center-approved private scratch |
-| `BSSW_APPTAINER_CMD` | `apptainer` | center module/wrapper command name |
-| `BSSW_SRUN_CMD` | `srun` | Slurm template only: center Slurm step command name |
-| `BSSW_WORKFLOW_ROOT` | `SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR` | the workflow folder, if you do not submit from it |
+| `L2C_WORKER_COUNT` | `2` | integer 1–16; ensure allocated CPUs are sufficient |
+| `L2C_TASK_COUNT` | `4` | integer 1–256 and exactly equal to input task count |
+| `L2C_READINESS_TIMEOUT` | `30` | integer 1–300 seconds: a deadline for each readiness wait and for each example worker's whole run, checked between requests, so a request in flight can run a few seconds past it |
+| `L2C_CLEANUP_TIMEOUT` | `5` | integer 1–60 seconds; keep it below Slurm's `KillWait` (30 seconds by default) and at least 5 seconds below PBS's `kill_delay` (10 seconds by default) |
+| `L2C_IMAGE_PATH` | `container/baseline.sif` | immutable SIF file (a link to one is fine) |
+| `L2C_IMAGE_SHA256_FILE` | `${L2C_IMAGE_PATH}.sha256` | SHA-256 sidecar from acquisition |
+| `L2C_INPUT_PATH` | `inputs/tasks.json` | schema-version 1 inert JSON |
+| `L2C_INPUT_SHA256_FILE` | input sidecar | trusted SHA-256 record |
+| `L2C_EXPECTED_PATH` | `expected/results.json` | expected task outputs |
+| `L2C_SCRATCH_ROOT` | none: required | a center-approved private folder that outlives the job |
+| `L2C_APPTAINER_CMD` | `apptainer` | center module/wrapper command name |
+| `L2C_SRUN_CMD` | `srun` | Slurm template only: center Slurm step command name |
+| `L2C_WORKFLOW_ROOT` | `SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR` | the workflow folder, if you do not submit from it |
 
 Write each number without a leading zero: the templates reject `08` rather than let bash
 read it as octal.
 
-`BSSW_APP_ROOT` is where the workflow's programs are inside the image; it normally stays
-`/opt/bssw/bin`. The image's programs check the same bounds for `TASK_COUNT` (at most
-256, `bin/common.py`) and `READINESS_TIMEOUT` (at most 300, `bin/readiness.py` and
+`L2C_APP_ROOT` is where the workflow's programs are inside the image; it normally stays
+`/opt/l2c/bin`. The image's programs check the same bounds for `L2C_TASK_COUNT` (at most
+256, `bin/common.py`) and `L2C_READINESS_TIMEOUT` (at most 300, `bin/readiness.py` and
 `bin/worker.py`), so raising a bound means editing those files and rebuilding the image.
 
 ## Output and diagnostics
@@ -222,10 +227,10 @@ On failure the job prints one line, `ERROR <ID>: <message>`, to its output, and
 `logs/diagnostic.log` in the run folder keeps the same ID as JSON. The Troubleshooting
 page lists every ID and exit code; `diagnostics.json` lists the ones the fixture tests
 check. Prerequisite failures use
-`BSSW-PREQ-*`; digest mismatches use `BSSW-INTEGRITY-*`; readiness timeout uses
-`BSSW-READY-TIMEOUT`; early coordinator and worker failures use
-`BSSW-COORDINATOR-EXIT` and `BSSW-WORKER-EXIT`; verification uses `BSSW-VERIFY-*`;
-and bounded cleanup uses `BSSW-CLEANUP-*`. Diagnostics contain no input payload,
+`L2C-PREQ-*`; digest mismatches use `L2C-INTEGRITY-*`; readiness timeout uses
+`L2C-READY-TIMEOUT`; early coordinator and worker failures use
+`L2C-COORDINATOR-EXIT` and `L2C-WORKER-EXIT`; verification uses `L2C-VERIFY-*`;
+and bounded cleanup uses `L2C-CLEANUP-*`. Diagnostics contain no input payload,
 account, host, token, or selected filesystem path.
 
 ## Local deterministic fixtures
@@ -257,20 +262,18 @@ builds or the job runs on a real cluster. The checks below are properties of
 the site rather than of this code, so confirm each one on any cluster before you
 trust a run there:
 
-- [ ] **Job-scoped scratch.** Confirm whether the allocation exports
-  `$SLURM_TMPDIR`. Anvil provides `$SCRATCH` but not `$SLURM_SCRATCH`; if
-  `$SLURM_TMPDIR` is also absent, set `BSSW_SCRATCH_ROOT` explicitly to a
-  private path that outlives the job. A silent fallback to `/tmp` on a shared
-  node must not be accepted.
+- [ ] **Job-scoped scratch.** Choose `L2C_SCRATCH_ROOT`: a private path that
+  your center names, that outlives the job and that compute nodes can write. Anvil
+  provides `$SCRATCH`; check your center's purge policy.
 - [ ] **Single-image build.** `container/acquire.sh` runs `apptainer build`
   from `Apptainer.def`. Confirm it builds unprivileged (no `--fakeroot` needed,
   since `%post` installs nothing) and that the resulting `baseline.sif` loads
-  and serves `/health` at `/opt/bssw/bin/coordinator.py`.
+  and serves `/health` at `/opt/l2c/bin/coordinator.py`.
 - [ ] **Loopback on shared partitions.** The coordinator binds `127.0.0.1` on
   an ephemeral port. Confirm compute-node loopback connections are permitted
   on the target partition (the SSH-tunnel access pattern the SOW describes).
 - [ ] **`sha256sum` availability.** Confirm `sha256sum` is on `PATH` on the compute
-  node; without it the job stops with `BSSW-PREQ-COMMAND`.
+  node; without it the job stops with `L2C-PREQ-COMMAND`.
 - [ ] **Exclusive step launch.** `srun --exclusive --ntasks=1` per step; confirm
   the center permits exclusive single-task steps within the allocation.
 

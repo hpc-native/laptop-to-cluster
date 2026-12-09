@@ -14,8 +14,9 @@ import {
   OPERATORS, SCHEDULER_KINDS, SYSTEM_NAMES, TERMINAL_STATE_HELP, isSuccessfulRun, systemRuleErrors,
 } from '../src/content/systems.js';
 
-/* The workflow prints a few diagnostic IDs under an older spelling than the one the evidence
-   records use; both name the same diagnostic. */
+/* Older bundles (before v0.5.0) carry BSSW- IDs, and a few of those under an older spelling than the one
+   their evidence records use; both name the same diagnostic. From v0.5.0 the workflow prints L2C- IDs,
+   which are kept as printed. */
 const CANONICAL_BY_PRINTED: Readonly<Record<string, string>> = {
   'BSSW-PREQ-SLURM': 'BSSW-PREREQ-SLURM',
   'BSSW-PREQ-APPTAINER': 'BSSW-PREREQ-APPTAINER',
@@ -26,8 +27,9 @@ export function canonicalDiagnosticId(identifier: string): string {
   const normalized = identifier.trim().toUpperCase();
   return CANONICAL_BY_PRINTED[normalized] ?? normalized;
 }
+const READINESS_TIMEOUT_IDS = new Set(['BSSW-READINESS-TIMEOUT', 'L2C-READY-TIMEOUT']);
 const isReadinessTimeoutDiagnostic = (identifier: string | undefined): boolean =>
-  identifier !== undefined && canonicalDiagnosticId(identifier) === 'BSSW-READINESS-TIMEOUT';
+  identifier !== undefined && READINESS_TIMEOUT_IDS.has(canonicalDiagnosticId(identifier));
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const isoDateTime = z.string().datetime({ offset: true });
@@ -144,7 +146,7 @@ const evidenceEventSchema = z.object({
     'coordinator-started', 'ready', 'workers-started', 'verified', 'failed',
     'provider-built', 'specialized-built', 'composed', 'gpu-verified', 'runtime-replicated',
   ]),
-  code: z.string().regex(/^BSSW-[A-Z0-9-]+$/).transform(canonicalDiagnosticId).optional(),
+  code: z.string().regex(/^(?:BSSW|L2C)-[A-Z0-9-]+$/).transform(canonicalDiagnosticId).optional(),
   detail: z.string().min(1).optional(),
 }).strict();
 
@@ -557,7 +559,7 @@ function semanticErrors(manifest: EvidenceManifest, bundleDirectory: string): st
     if (worker >= 0) errors.push('readiness-timeout evidence must not contain a worker-start event');
     if (verified >= 0 || existsSync(resultPath)) errors.push('readiness-timeout evidence must not contain a success marker');
     if (coordinator < 0 || !failed || !isReadinessTimeoutDiagnostic(failed.code) || failed.sequence <= coordinator) {
-      errors.push('readiness-timeout evidence requires coordinator-started followed by failed BSSW-READINESS-TIMEOUT');
+      errors.push('readiness-timeout evidence requires coordinator-started followed by a failed readiness timeout (L2C-READY-TIMEOUT, or BSSW-READINESS-TIMEOUT before v0.5.0)');
     }
   }
   return errors;
@@ -608,7 +610,7 @@ export function recordRun(options: {
       { name: 'event ordering', passed: true, detail: 'coordinator readiness precedes worker start and verification' },
     ] : [
       { name: 'bounded failure', passed: metadata.exitCode !== 0, detail: `${metadata.terminalState} exit ${metadata.exitCode}` },
-      { name: 'timeout diagnostic', passed: true, detail: 'BSSW-READINESS-TIMEOUT recorded after coordinator start' },
+      { name: 'timeout diagnostic', passed: true, detail: 'L2C-READY-TIMEOUT recorded after coordinator start' },
       { name: 'workers not started', passed: true, detail: 'no workers-started event is present' },
     ];
     const artifacts = copied.map(({ target }) => ({ path: target, sha256: sha256File(join(temporary, target)), mediaType: mediaType(target) }));

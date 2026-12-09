@@ -24,7 +24,7 @@ if not 0 < args.timeout <= 300 or not 0 < args.interval <= 5:
 deadline = time.monotonic() + args.timeout
 while time.monotonic() < deadline:
     try:
-        with urllib.request.urlopen(f"{args.endpoint}/health", timeout=min(1.0, args.timeout)) as response:
+        with urllib.request.urlopen(f"{args.endpoint}/health", timeout=max(0.1, min(1.0, deadline - time.monotonic()))) as response:
             health = json.load(response)
         if response.status == 200 and health == {
             "status": "ready", "schemaVersion": 1, "taskCount": args.task_count

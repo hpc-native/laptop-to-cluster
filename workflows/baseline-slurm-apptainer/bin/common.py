@@ -14,6 +14,7 @@ TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_TASKS = 256
 MAX_MESSAGE = 256
 MAX_REPEAT = 100
+MAX_OUTPUT_JSON_BYTES = 49152
 
 
 def canonical(value: Any) -> bytes:
@@ -54,6 +55,8 @@ def load_tasks(path: str | Path) -> list[dict[str, Any]]:
             raise ValueError(f"message length must be 1..{MAX_MESSAGE}")
         if isinstance(repeat, bool) or not isinstance(repeat, int) or not 1 <= repeat <= MAX_REPEAT:
             raise ValueError(f"repeat must be an integer in 1..{MAX_REPEAT}")
+        if len(json.dumps(message * repeat, ensure_ascii=False).encode("utf-8")) > MAX_OUTPUT_JSON_BYTES:
+            raise ValueError(f"expanded output must be at most {MAX_OUTPUT_JSON_BYTES} bytes as JSON")
         seen.add(task_id)
     return tasks
 

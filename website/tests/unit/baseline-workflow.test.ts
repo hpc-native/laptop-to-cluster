@@ -7,13 +7,13 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '../..');
 const runner = join(root, 'tests/fixtures/baseline-fake-runtime/run-scenario.sh');
 const mappings: Record<string, string> = {
-  'invalid-input': 'BSSW-PREQ-INPUT',
-  'early-coordinator-exit': 'BSSW-COORDINATOR-EXIT',
-  'worker-failure': 'BSSW-WORKER-EXIT',
-  'checksum-mismatch': 'BSSW-INTEGRITY-INPUT',
-  'verification-failure': 'BSSW-VERIFY-RESULT',
-  'cleanup-failure': 'BSSW-CLEANUP-CHILD',
-  'readiness-timeout': 'BSSW-READY-TIMEOUT',
+  'invalid-input': 'L2C-PREQ-INPUT',
+  'early-coordinator-exit': 'L2C-COORDINATOR-EXIT',
+  'worker-failure': 'L2C-WORKER-EXIT',
+  'checksum-mismatch': 'L2C-INTEGRITY-INPUT',
+  'verification-failure': 'L2C-VERIFY-RESULT',
+  'cleanup-failure': 'L2C-CLEANUP-CHILD',
+  'readiness-timeout': 'L2C-READY-TIMEOUT',
 };
 
 function run(scenario: string) {
@@ -22,7 +22,7 @@ function run(scenario: string) {
   return {
     ...process,
     combined: `${process.stdout}${process.stderr}`,
-    runtime: join(output, 'scratch/bssw-4242'),
+    runtime: join(output, 'scratch/l2c-4242'),
     outputDir: output,
   };
 }
@@ -37,10 +37,28 @@ function expectDiagnostic(execution: { combined: string; runtime: string }, id: 
 }
 
 describe('single-node baseline deterministic fixtures', () => {
+  it('stops on a setting under its old BSSW_ name, naming the new prefix', () => {
+    const execution = run('old-name');
+    expect(execution.status).toBe(67);
+    expect(execution.combined).toContain('ERROR L2C-PREQ-VALUE: BSSW_SCRATCH_ROOT is no longer read: settings now start with L2C_');
+  });
+
+  it('warns about an old unprefixed setting and runs with the L2C_ value', () => {
+    const execution = run('unprefixed-name');
+    expect(execution.status, execution.combined).toBe(0);
+    expect(execution.combined).toContain('WARNING: READINESS_TIMEOUT is set but not read; this template reads L2C_READINESS_TIMEOUT');
+  });
+
+  it('stops when the required scratch root is not set', () => {
+    const execution = run('no-scratch-root');
+    expect(execution.status).toBe(72);
+    expect(execution.combined).toContain('ERROR L2C-PREQ-STORAGE: set L2C_SCRATCH_ROOT to a private folder that outlives the job');
+  });
+
   it('rejects a setting written with a leading zero instead of crashing on it', () => {
     const execution = run('leading-zero-value');
     expect(execution.status).toBe(67);
-    expect(execution.combined).toContain('ERROR BSSW-PREQ-VALUE: READINESS_TIMEOUT must be a whole number from 1 to 300');
+    expect(execution.combined).toContain('ERROR L2C-PREQ-VALUE: L2C_READINESS_TIMEOUT must be a whole number from 1 to 300');
   });
 
   it('produces one verified unique result per task after readiness', () => {
@@ -49,7 +67,7 @@ describe('single-node baseline deterministic fixtures', () => {
     const result = JSON.parse(readFileSync(join(execution.runtime, 'result.json'), 'utf8'));
     expect(result).toMatchObject({ schemaVersion: 1, status: 'success', taskCount: 4 });
     /* Success is announced only after cleanup has stopped every service. */
-    expect(execution.stdout).toMatch(/Results verified\.\n[\s\S]*Done: result\.json is in the run folder bssw-[^\n]*\.\n(FIXTURE_RUNTIME=[^\n]*\n)?$/);
+    expect(execution.stdout).toMatch(/Results verified\.\n[\s\S]*Done: result\.json is in the run folder l2c-[^\n]*\.\n(FIXTURE_RUNTIME=[^\n]*\n)?$/);
     expect(new Set(result.results.map((item: { taskId: string }) => item.taskId)).size).toBe(4);
     const events = readFileSync(join(execution.runtime, 'events.jsonl'), 'utf8');
     expect(events.indexOf('coordinator-ready')).toBeLessThan(events.indexOf('worker-start'));

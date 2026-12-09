@@ -5,18 +5,17 @@ import hashlib
 import json
 import re
 import time
-import urllib.error
 import urllib.request
 
 WORKER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
-def request(endpoint: str, path: str, body: dict) -> dict:
-    data = json.dumps(body, sort_keys=True).encode()
+def request(endpoint: str, path: str, body: dict, timeout: float) -> dict:
+    data = json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8")
     call = urllib.request.Request(
         f"{endpoint}{path}", data=data, headers={"Content-Type": "application/json"}, method="POST"
     )
-    with urllib.request.urlopen(call, timeout=5) as response:
+    with urllib.request.urlopen(call, timeout=timeout) as response:
         return json.load(response)
 
 
@@ -29,7 +28,7 @@ if not WORKER_ID.fullmatch(args.worker_id) or not 1 <= args.max_wait <= 300:
     raise SystemExit("invalid worker id or max-wait")
 deadline = time.monotonic() + args.max_wait
 while time.monotonic() < deadline:
-    claim = request(args.endpoint, "/claim", {"workerId": args.worker_id})
+    claim = request(args.endpoint, "/claim", {"workerId": args.worker_id}, max(0.1, min(5.0, deadline - time.monotonic())))
     if claim.get("status") == "done":
         print(json.dumps({"status": "complete", "workerId": args.worker_id}, sort_keys=True))
         raise SystemExit(0)
@@ -47,7 +46,7 @@ while time.monotonic() < deadline:
         "output": output,
         "sha256": hashlib.sha256(output.encode()).hexdigest(),
     }
-    accepted = request(args.endpoint, "/result", result)
+    accepted = request(args.endpoint, "/result", result, max(0.1, min(5.0, deadline - time.monotonic())))
     if accepted.get("status") != "accepted":
         raise SystemExit("coordinator rejected result")
 raise SystemExit("worker exceeded bounded wait")

@@ -28,7 +28,7 @@ function run(scenario: string) {
   return {
     ...process,
     combined: `${process.stdout}${process.stderr}`,
-    runtime: join(output, 'scratch/bssw-4242.fakeserver'),
+    runtime: join(output, 'scratch/l2c-4242.fakeserver'),
   };
 }
 
@@ -49,10 +49,28 @@ function expectDiagnostic(execution: { combined: string; runtime: string }, id: 
 }
 
 describe('single-node PBS baseline deterministic fixtures', () => {
+  it('stops on a setting under its old BSSW_ name, naming the new prefix', () => {
+    const execution = run('old-name');
+    expect(execution.status).toBe(67);
+    expect(execution.combined).toContain('ERROR L2C-PREQ-VALUE: BSSW_SCRATCH_ROOT is no longer read: settings now start with L2C_');
+  });
+
+  it('warns about an old unprefixed setting and runs with the L2C_ value', () => {
+    const execution = run('unprefixed-name');
+    expect(execution.status, execution.combined).toBe(0);
+    expect(execution.combined).toContain('WARNING: READINESS_TIMEOUT is set but not read; this template reads L2C_READINESS_TIMEOUT');
+  });
+
+  it('stops when the required scratch root is not set', () => {
+    const execution = run('no-scratch-root');
+    expect(execution.status).toBe(72);
+    expect(execution.combined).toContain('ERROR L2C-PREQ-STORAGE: set L2C_SCRATCH_ROOT to a private folder that outlives the job');
+  });
+
   it('rejects a setting written with a leading zero instead of crashing on it', () => {
     const execution = run('leading-zero-value');
     expect(execution.status).toBe(67);
-    expect(execution.combined).toContain('ERROR BSSW-PREQ-VALUE: READINESS_TIMEOUT must be a whole number from 1 to 300');
+    expect(execution.combined).toContain('ERROR L2C-PREQ-VALUE: L2C_READINESS_TIMEOUT must be a whole number from 1 to 300');
   });
 
   it('covers every scenario of the package diagnostics list', () => {
@@ -65,7 +83,7 @@ describe('single-node PBS baseline deterministic fixtures', () => {
     const result = JSON.parse(readFileSync(join(execution.runtime, 'result.json'), 'utf8'));
     expect(result).toMatchObject({ schemaVersion: 1, status: 'success', taskCount: 4 });
     /* Success is announced only after cleanup has stopped every service. */
-    expect(execution.stdout).toMatch(/Results verified\.\n[\s\S]*Done: result\.json is in the run folder bssw-[^\n]*\.\n(FIXTURE_RUNTIME=[^\n]*\n)?$/);
+    expect(execution.stdout).toMatch(/Results verified\.\n[\s\S]*Done: result\.json is in the run folder l2c-[^\n]*\.\n(FIXTURE_RUNTIME=[^\n]*\n)?$/);
     expect(new Set(result.results.map((item: { taskId: string }) => item.taskId)).size).toBe(4);
     const versions = readFileSync(join(execution.runtime, 'versions.txt'), 'utf8');
     expect(versions).toContain('job_id=4242.fakeserver');
@@ -95,7 +113,7 @@ describe('single-node PBS baseline deterministic fixtures', () => {
   it('stops with a named error, not a guessed path, when the workflow folder is unknown', () => {
     const execution = run('unknown-workflow-folder');
     expect(execution.status).toBe(69);
-    expect(execution.combined).toContain('ERROR BSSW-PREQ-INPUT: the workflow folder is unknown: run qsub from it or set BSSW_WORKFLOW_ROOT');
+    expect(execution.combined).toContain('ERROR L2C-PREQ-INPUT: the workflow folder is unknown: run qsub from it or set L2C_WORKFLOW_ROOT');
     expect(existsSync(execution.runtime)).toBe(false);
   });
 });
