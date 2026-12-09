@@ -1,0 +1,16 @@
+{"event": "coordinator-listening", "endpoint": "http://127.0.0.1:46627"}
+coordinator: "GET /health HTTP/1.1" 200 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+coordinator: "POST /result HTTP/1.1" 201 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+coordinator: "POST /result HTTP/1.1" 201 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+coordinator: "POST /result HTTP/1.1" 201 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+coordinator: "POST /result HTTP/1.1" 201 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+coordinator: "POST /claim HTTP/1.1" 200 -
+srun: forcing job termination
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
+[2026-12-09T02:09:44.450] error: *** STEP 22620836.0 ON [REDACTED-VALUE] CANCELLED AT 2026-12-09T02:09:44 DUE to SIGNAL Killed ***
+srun: error: [REDACTED-VALUE]: task 0: Killed

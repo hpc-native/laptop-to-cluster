@@ -30,7 +30,7 @@ export const accessibilityPages: readonly AccessibilityPageFixture[] = [
   { path: '/guide/compose-to-hpc-translation/', distRoute: 'guide/compose-to-hpc-translation', kind: 'conceptual module' },
   { path: '/adoption/evaluate/', distRoute: 'adoption/evaluate', kind: 'adoption', criticalOutsideDisclosure: ['Test record'] },
   { path: '/adoption/related-tools/', distRoute: 'adoption/related-tools', kind: 'adoption', criticalOutsideDisclosure: ['has not run any of these tools'] },
-  { path: '/diagnostics/', distRoute: 'diagnostics', kind: 'diagnostics index', criticalOutsideDisclosure: ['report a missing diagnostic', 'No BSSW ID?'] },
+  { path: '/diagnostics/', distRoute: 'diagnostics', kind: 'diagnostics index', criticalOutsideDisclosure: ['report a missing diagnostic', 'No L2C ID?'] },
   ...recordPages,
   { path: '/milestones/1/', distRoute: 'milestones/1', kind: 'milestone' },
   { path: '/milestones/2/', distRoute: 'milestones/2', kind: 'milestone' },

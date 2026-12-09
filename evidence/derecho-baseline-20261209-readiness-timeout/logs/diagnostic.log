@@ -1,0 +1,1 @@
+{"diagnosticId":"L2C-READY-TIMEOUT","message":"the coordinator did not publish its address within L2C_READINESS_TIMEOUT","status":"failure"}

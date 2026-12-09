@@ -1,5 +1,5 @@
 /* Inline code never breaks at a hyphen, so a flag such as --cpus-per-task or an ID such as
-   BSSW-PREQ-SLURM stays whole. A code of up to MAX characters that holds a hyphen does not wrap at
+   L2C-PREQ-SLURM stays whole. A code of up to MAX characters that holds a hyphen does not wrap at
    all (class code-nobr). A longer one may wrap only after a space, "/", "=" or ",", never inside a
    placeholder such as <job id>: each of its parts that holds a hyphen or a spaced placeholder is kept
    whole, and a <wbr> marks the break after "/", "=" or ",". The text is unchanged, entity for entity.

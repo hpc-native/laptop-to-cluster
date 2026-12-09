@@ -1,0 +1,30 @@
+{
+  "scheduler": "pbs",
+  "pbs_version": "2024.1.6.20260805092812",
+  "Job_Id": "8455289",
+  "job_state": "F",
+  "substate": 92,
+  "Exit_status": 0,
+  "queue": "cpudev",
+  "ctime": "Tue Dec  8 22:52:47 2026",
+  "qtime": "Tue Dec  8 22:52:47 2026",
+  "etime": "Tue Dec  8 22:52:47 2026",
+  "stime": "Tue Dec  8 22:52:53 2026",
+  "mtime": "Tue Dec  8 22:53:04 2026",
+  "obittime": "Tue Dec  8 22:53:04 2026",
+  "resources_used": {
+    "walltime": "00:00:05",
+    "ncpus": 4,
+    "mem": "169072kb",
+    "cput": "00:00:03"
+  },
+  "Resource_List": {
+    "walltime": "00:10:00",
+    "ncpus": 4,
+    "ngpus": 0,
+    "mem": "8gb",
+    "nodect": 1,
+    "select": "1:ncpus=4:mem=8GB:ompthreads=1",
+    "place": "scatter:shared"
+  }
+}

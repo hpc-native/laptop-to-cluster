@@ -1,7 +1,7 @@
 ---
 title: "Baseline pattern: single-node service + workers"
 description: "How the smallest service-and-workers pattern runs inside one allocation, with readiness before workers and verification before success, and what you change to run your own service."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Module 2 · Reading · about 15 min"
 ---
@@ -9,9 +9,9 @@ import TestedBadgeGroup from '../../../components/TestedBadgeGroup.astro';
 import Timeline from '../../../components/Timeline.astro';
 import Diagrams from '../../../components/Diagrams.astro';
 import ImplementationReference from '../../../components/ImplementationReference.astro';
-import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID } from '../../current-record';
+import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
-<TestedBadgeGroup records={[CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID]} />
+<TestedBadgeGroup records={[CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID]} />
 
 <section class="module-overview" aria-labelledby="module-overview-heading">
 
@@ -19,14 +19,14 @@ import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID } fro
 
 <h3>Prerequisites</h3>
 
-- Run `command -v sbatch` and confirm you have an [account](/about/glossary/#account) to charge jobs to. If it fails, see [BSSW-PREQ-SLURM](/diagnostics/#bssw-preq-slurm).
-- Run `command -v apptainer` on a compute node and record `apptainer --version`. If it fails, see [BSSW-PREQ-APPTAINER](/diagnostics/#bssw-preq-apptainer).
+- Run `command -v sbatch` and confirm you have an [account](/about/glossary/#account) to charge jobs to. If it fails, see [L2C-PREQ-SLURM](/diagnostics/#l2c-preq-slurm).
+- Run `command -v apptainer` on a compute node and record `apptainer --version`. If it fails, see [L2C-PREQ-APPTAINER](/diagnostics/#l2c-preq-apptainer).
 
 <h3>Required resources</h3>
 
 - One Slurm compute node
 - Apptainer available on compute nodes
-- A center-approved, private, writable directory that outlives the job, set as `BSSW_SCRATCH_ROOT`
+- A center-approved, private, writable directory that outlives the job, set as `L2C_SCRATCH_ROOT`
 - The workflow folder from the release you cloned: see [Get the code](/start/#get-the-code) on Run the example
 
 </section>
@@ -47,7 +47,7 @@ The baseline is a three-part Compose stack, sketched in [Scheduler as orchestrat
 
 One batch script asks the scheduler for one node. Inside that [allocation](/about/glossary/#allocation) it does what Compose did on your laptop: it makes a private [job-scoped scratch](/about/glossary/#job-scoped-scratch) folder, starts the coordinator, waits at the readiness gate, runs the workers, verifies the results, and cleans up.
 
-The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.1.0`:
+The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.5.0`:
 
 - `slurm/baseline.sbatch`, the launch script;
 - `bin/`, the small Python programs the script starts: the coordinator, the worker, the readiness probe, the input validator, and the verifier;
@@ -58,22 +58,43 @@ It serves two purposes. It is a [demonstrator](/about/glossary/#demonstrator-vs-
 
 ## How the baseline works
 
-The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.1.0`).
+The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.5.0`).
 
 <Timeline highlight={3} />
 
 | Step | Lines |
 |---|---|
-| 1. Get an allocation | 2–7, 123–198 |
-| 2. Start coordinator | 200–206 |
-| 3. Readiness gate | 208–225 |
-| 4. Run workers | 227–242 |
-| 5. Verify results | 243–251 |
-| 6. Clean up | trap set at 120, cleanup at 82–114 |
+| 1. Get an allocation | 2–7, 152–222 |
+| 2. Start coordinator | 224–231 |
+| 3. Readiness gate | 233–252 |
+| 4. Run workers | 254–270 |
+| 5. Verify results | 272–281 |
+| 6. Clean up | cleanup at 107–145, trap set at 149–150 |
+
+Without its safety checks, the pattern fits in a dozen lines. This sketch is **Designed, not run**; `health_is_exact` stands for the readiness probe:
+
+```bash
+# The six steps in brief: a sketch, not the tested script
+trap 'kill $COORD $WORKERS 2>/dev/null' EXIT            # 6. clean up: set first, runs last
+RUN=$L2C_SCRATCH_ROOT/l2c-$SLURM_JOB_ID
+mkdir -m 700 "$RUN"                                     # 1. a private run folder
+srun --ntasks=1 apptainer exec --bind "$RUN:/work" app.sif coordinator &   # 2. start the coordinator
+COORD=$!
+until health_is_exact; do                               # 3. started is not ready:
+  kill -0 $COORD || exit 74; sleep 1                    #    wait for the exact answer
+done
+for i in 1 2; do                                        # 4. one job step per worker
+  srun --ntasks=1 apptainer exec --bind "$RUN:/work" app.sif worker & WORKERS="$WORKERS $!"
+done
+wait $WORKERS
+apptainer exec --bind "$RUN:/work" app.sif verify      # 5. check the results
+```
+
+The full script adds what a shared cluster needs: it checks the image and the input against their recorded SHA-256, gives up after `L2C_READINESS_TIMEOUT`, names every failure with an ID and an exit code, records each step in `events.jsonl`, and stops every step it started within `L2C_CLEANUP_TIMEOUT`.
 
 A failed run leaves no success file. In step 6, the forced stop after the grace period is **Shim-tested**, and the time-limit path is **Designed, not run**.
 
-The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 243–251), not as a separate command afterward. A running process is not yet a successful result.
+The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 272–281), not as a separate command afterward. A running process is not yet a successful result.
 
 <Diagrams name="single-node-architecture" />
 
@@ -87,25 +108,25 @@ Every JSON file here is machine-parsed: it is written for programs to read. Peop
 | `expected/results.json` | you | the launcher and the verifier | The answers the demonstration verifier compares against. Replace it with yours; before you delete it, see [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template). |
 | `container/image-lock.json` | the package | `container/acquire.sh` | Pins the base image. |
 | `diagnostics.json` | the package | tests and tooling | Lists the failure IDs the package's tests check, a subset of the IDs in [Troubleshooting](/diagnostics/). |
-| `endpoint.json` | the coordinator | the launcher, the readiness probe, the workers | Where the coordinator is listening. |
+| `endpoint.json` | the coordinator | the launcher, which passes the address to the readiness probe and the workers | Where the coordinator is listening. |
 | `results.json` | the coordinator | the verifier | Intermediate worker results. Not a success claim. |
 | `result.json` | the verifier | you and CI | The only success marker: `"status": "success"`. |
-| `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; proves readiness came before every worker start. |
+| `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; records that readiness came before every worker start. |
 
 > **Warning:** `results.json` and `result.json` differ by one letter and mean different things. The first is intermediate worker output. The second is the success marker.
 
-The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `results.json`, `result.json`, `events.jsonl`, `versions.txt`, and a `logs/` folder) into a private `bssw-<job id>` folder under the scratch root you choose.
+The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `results.json`, `result.json`, `events.jsonl`, `versions.txt`, and a `logs/` folder) into a private `l2c-<job id>` folder under the scratch root you choose.
 
 ## Run it {#procedure}
 
 <span id="expected-result"></span>
 [Run the example](/start/) walks through every step, from getting the code to the four checks in [Check that it worked](/start/#check-that-it-worked). A zero exit alone is not success: only verification writes `result.json`, and only when every task has exactly one result and every check passed. The test record linked from this page's evidence badge shows what a real run produced.
 
-<span id="what-varies-by-center"></span>Your account, partition, limits, how Apptainer is provided and where scratch lives differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each value in Slurm and PBS syntax, how to find yours, and what the test records found on Purdue Anvil (Slurm) and ALCF Polaris (PBS).
+<span id="what-varies-by-center"></span>Your account, partition, limits, how Apptainer is provided and where scratch lives differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each value in Slurm and PBS syntax, how to find yours, and what the test records found on Purdue Anvil (Slurm) and NCAR Derecho (PBS).
 
 ## Failure modes
 
-Every failure prints a stable ID that begins `BSSW-` and exits nonzero. Match the ID in your job output to its entry in [Troubleshooting](/diagnostics/). A readiness timeout stops the job at the gate: no worker starts and no `result.json` is written. That is the gate doing its job.
+Every failure prints a stable ID that begins `L2C-` and exits nonzero. Match the ID in your job output to its entry in [Troubleshooting](/diagnostics/). A readiness timeout stops the job at the gate: no worker starts and no `result.json` is written. That is the gate doing its job.
 
 ## Adapt it
 
@@ -114,19 +135,19 @@ Two checks guard a run, and they adapt differently:
 - **The readiness gate is part of the pattern.** It replaces Compose `depends_on`: workers must not start until the service can really serve. Keep the gate and change only what "ready" means for your service.
 - **Result verification is part of your application.** For your own application, expect to keep a verification step but not this one: replace `bin/verify.py` with your own definition of correct. Remove it only if a zero exit truly means success for you, which is rarely true. A process can exit cleanly after producing wrong, partial, or stale output, and nothing else in the pattern checks that.
 
-[Module 3, Step 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) lists every file you keep or replace and the 14 adapter variables you can set.
+[Module 3, Step 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) lists every file you keep or replace and the adapter variables you can set: 13 for the Slurm template, 12 for the PBS one.
 
 <ImplementationReference>
 
 ## Implementation reference {#implementation-reference-heading}
 
-The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.1.0` source on GitHub: tag `v0.1.0` is the revision the test record ran, so the line numbers match it, while the package buttons open the current release. Use the complete package when adapting and submitting the workflow.
+The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.5.0` source on GitHub: the script in tag `v0.5.0` is the one the current test records ran, so the line numbers match it, while the package buttons open the current release. Use the complete package when adapting and submitting the workflow.
 
 </ImplementationReference>
 
 ## Safety and scope limitations
 
-The baseline covers one node, services that talk over loopback, inert inputs with fixed limits, and run files in [job-scoped scratch](/about/glossary/#job-scoped-scratch) that your center may clear. It does not show multi-node networking, long-running services, cross-center portability, performance scaling, or production support. GPUs and more than one node are **Designed, not run**. The PBS template is Tested on ALCF Polaris ([Module 4](/guide/slurm-and-pbs-templates/)). The full list is at [what hasn't been tested yet](/adoption/evaluate/#not-tested).
+The baseline covers one node, services that talk over loopback, inert inputs with fixed limits, and run files in [job-scoped scratch](/about/glossary/#job-scoped-scratch) that your center may clear. It does not show multi-node networking, long-running services, cross-center portability, performance scaling, or production support. GPUs and more than one node are **Designed, not run**. The PBS template is Tested on NCAR Derecho ([Module 4](/guide/slurm-and-pbs-templates/)). The full list is at [what hasn't been tested yet](/adoption/evaluate/#not-tested).
 
 <section class="key-points" aria-labelledby="key-points">
 

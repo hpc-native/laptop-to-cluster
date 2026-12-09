@@ -70,6 +70,7 @@ provenance:
       path: evidence/polaris-baseline-20261203-readiness-timeout/manifest.json
       integrity: sha256:c5475586aff8687175cae7296be1a85a4714b6a4e6447b5de06fd0ef1f04671a
 review_after: "2027-04-02"
+superseded_by: m2-baseline-derecho-2026-12b
 resource_acknowledgment: alcf
 plain_language:
   tested:

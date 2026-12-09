@@ -48,13 +48,15 @@ describe('resource acknowledgments in the built site', () => {
     expect(count(record, ALCF_ACKNOWLEDGMENT)).toBe(1);
   });
 
-  it('the NCAR acknowledgment appears only where it is required: the Derecho test record and the attribution list, with its citation linked to doi.org', () => {
+  it('the NCAR acknowledgment appears only where it is required: the Derecho test records and the attribution list, with its citation linked to doi.org', () => {
     const where = pages.filter(({ html }) => text(main(html)).includes(NCAR_DERECHO_ACKNOWLEDGMENT)).map(({ path }) => path).sort();
-    expect(where).toEqual(['/about/attribution/', '/applicability/m2-baseline-derecho-2026-12/']);
-    const record = main(page('/applicability/m2-baseline-derecho-2026-12/'));
-    expect(count(text(record), NCAR_DERECHO_ACKNOWLEDGMENT)).toBe(1);
-    expect(prose(record)).toContain(NCAR_DERECHO_CITATION);
-    expect(record).toContain('<a href="https://doi.org/10.5065/qx9a-pg09">doi:10.5065/qx9a-pg09</a>');
+    expect(where).toEqual(['/about/attribution/', '/applicability/m2-baseline-derecho-2026-12/', '/applicability/m2-baseline-derecho-2026-12b/']);
+    for (const path of ['/applicability/m2-baseline-derecho-2026-12/', '/applicability/m2-baseline-derecho-2026-12b/']) {
+      const record = main(page(path));
+      expect(count(text(record), NCAR_DERECHO_ACKNOWLEDGMENT), path).toBe(1);
+      expect(prose(record), path).toContain(NCAR_DERECHO_CITATION);
+      expect(record, path).toContain('<a href="https://doi.org/10.5065/qx9a-pg09">doi:10.5065/qx9a-pg09</a>');
+    }
   });
 
   it('the attribution page gives the ACCESS acknowledgment for Purdue Anvil once, with its note, citations and sources', () => {
@@ -64,7 +66,7 @@ describe('resource acknowledgments in the built site', () => {
     expectAnvilBlock(html, 'Purdue Anvil: ');
   });
 
-  for (const id of ['m1-baseline-anvil', 'm2-baseline-anvil-2026-10']) {
+  for (const id of ['m1-baseline-anvil', 'm2-baseline-anvil-2026-10', 'm2-baseline-anvil-2026-12']) {
     it(`the ${id} record page prints the same block under Resource acknowledgment`, () => {
       const html = page(`/applicability/${id}/`);
       const heading = html.indexOf('<h2 id="resource-acknowledgment">Resource acknowledgment</h2>');

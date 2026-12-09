@@ -1,8 +1,8 @@
-/* The six steps of one allocation, with one caption each, matching slurm/baseline.sbatch at v0.1.0:
+/* The six steps of one allocation, with one caption each, matching slurm/baseline.sbatch at v0.5.0:
    workers run in step 4 only; the coordinator runs from step 2 through verify;
    job scratch spans the run; cleanup is the EXIT trap set at the start. Claims stay
    inside what the script does: the time limit is READINESS_TIMEOUT (default 30,
-   range 1..300, baseline.sbatch:22,135), and an untrappable SIGKILL, such as the
+   range 1..300, baseline.sbatch:29,174), and an untrappable SIGKILL, such as the
    scheduler's kill after its grace period, bypasses the trap (the KILL path is
    Designed, not run), so no caption says "however the job ends" or a fixed
    number of seconds. */

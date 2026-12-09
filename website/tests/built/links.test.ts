@@ -45,12 +45,12 @@ describe('Module 2 code excerpts', () => {
 describe('troubleshooting entries', () => {
   const html = pages.find(({ path }) => path === '/diagnostics/')!.html;
   /* In the order the job makes its checks (slurm/baseline.sbatch; PBS's context check sits beside Slurm's). */
-  const ENTRIES = ['bssw-preq-slurm', 'bssw-preq-pbs', 'bssw-preq-apptainer', 'bssw-preq-command', 'bssw-preq-value', 'bssw-preq-image',
-    'bssw-preq-input', 'bssw-integrity-input', 'bssw-integrity-image', 'bssw-preq-storage', 'bssw-coordinator-exit',
-    'bssw-ready-timeout', 'bssw-worker-exit', 'bssw-verify-result', 'bssw-cleanup-signal', 'bssw-cleanup-child'];
+  const ENTRIES = ['l2c-preq-slurm', 'l2c-preq-pbs', 'l2c-preq-apptainer', 'l2c-preq-command', 'l2c-preq-value', 'l2c-preq-image',
+    'l2c-preq-input', 'l2c-integrity-input', 'l2c-integrity-image', 'l2c-preq-storage', 'l2c-coordinator-exit',
+    'l2c-ready-timeout', 'l2c-worker-exit', 'l2c-verify-result', 'l2c-cleanup-signal', 'l2c-cleanup-child'];
   const SECTIONS = ['signal', 'likely-causes', 'recovery-steps', 'verify-the-recovery', 'escalate'];
   /* Earlier names that older links and job output still use. */
-  const ALIASES = { 'bssw-prereq-apptainer': 'bssw-preq-apptainer', 'bssw-readiness-timeout': 'bssw-ready-timeout', 'bssw-storage-unavailable': 'bssw-preq-storage', 'bssw-prereq-slurm': 'bssw-preq-slurm' };
+  const ALIASES: Record<string, string> = { ...Object.fromEntries(ENTRIES.map((id) => [id.replace(/^l2c-/, 'bssw-'), id])), 'bssw-prereq-apptainer': 'l2c-preq-apptainer', 'bssw-readiness-timeout': 'l2c-ready-timeout', 'bssw-storage-unavailable': 'l2c-preq-storage', 'bssw-prereq-slurm': 'l2c-preq-slurm' };
   const entries = new Map([...html.matchAll(/<details class="diagnostic-entry" id="([^"]+)"[^>]*>([\s\S]*?)<\/details>/g)].map((match) => [match[1], match[0]]));
 
   it('are closed disclosures, one per entry, each summary holding the entry heading: the ID as code, its exit status, then what you see', () => {
@@ -62,12 +62,12 @@ describe('troubleshooting entries', () => {
   });
 
   it('give each ID the exit status the Slurm and PBS scripts end with for it', () => {
-    /* fail "<ID>" <status> in either script, plus the two cleanup IDs, which print and then exit 78 or set rc=79. */
+    /* fail "<ID>" <status> in either script, plus the cleanup ID, which sets rc=79 and then prints. */
     const scripts = ['slurm/baseline.sbatch', 'pbs/baseline.pbs'].map((name) => readFileSync(new URL(`../../../workflows/baseline-slurm-apptainer/${name}`, import.meta.url), 'utf8')).join('\n');
     const statuses = new Map<string, Set<number>>();
     const add = (diagnostic: string, status: string) => statuses.set(diagnostic, (statuses.get(diagnostic) ?? new Set()).add(Number(status)));
-    for (const [, diagnostic, status] of scripts.matchAll(/\bfail "(BSSW-[A-Z-]+)" (\d+)/g)) add(diagnostic, status);
-    for (const [, diagnostic, status] of scripts.matchAll(/emit_diagnostic "(BSSW-CLEANUP-[A-Z]+)" [^\n]*\n\s*(?:exit |rc=)(\d+)/g)) add(diagnostic, status);
+    for (const [, diagnostic, status] of scripts.matchAll(/\bfail "(L2C-[A-Z-]+)" (\d+)/g)) add(diagnostic, status);
+    for (const [, status, diagnostic] of scripts.matchAll(/then rc=(\d+); fi[\s\S]*?emit_diagnostic "(L2C-CLEANUP-[A-Z]+)"/g)) add(diagnostic, status);
     const shown = Object.fromEntries([...entries].map(([id, block]) => [id.toUpperCase(), /<span class="diagnostic-exit">exit ([^<]+)<\/span>/.exec(block)![1]]));
     const expected = Object.fromEntries([...statuses].map(([diagnostic, codes]) => [diagnostic, [...codes].sort((a, b) => a - b).join(' or ')]));
     expect(Object.keys(expected).sort()).toEqual(ENTRIES.map((id) => id.toUpperCase()).sort());

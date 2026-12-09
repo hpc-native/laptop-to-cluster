@@ -1,18 +1,18 @@
 ---
 title: "Evaluate and adopt"
 description: "What the pattern assumes, where it was tested, and when a service your center already runs is the better choice."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Adoption guide · about 5 min"
 ---
 import TestedBadge from '../../../components/TestedBadge.astro';
-import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID, SECONDARY_PBS_RECORD_ID, SECONDARY_PBS_RECORD_PATH } from '../../current-record';
+import { CURRENT_PBS_RECORD_PATH, CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
 <article>
 
 ## What it is
 
-A single-node, single-allocation pattern. One coordinator and one to sixteen worker steps run under Slurm with a rootless container runtime, behind a readiness gate that checks for an exact answer, followed by a result check that belongs to the application. When the allocation ends, everything stops. A PBS version of the job starts the services as background processes instead ([Module 4](/guide/slurm-and-pbs-templates/)); it is Tested on ALCF Polaris. It is a learning guide with a reference workflow, not a platform or a service, for research software engineers and center staff deciding whether it fits their cluster before anyone invests time in it.
+A single-node, single-allocation pattern. One coordinator and one to sixteen worker steps run under Slurm with a rootless container runtime, behind a readiness gate that checks for an exact answer, followed by a result check that belongs to the application. When the allocation ends, everything stops. A PBS version of the job starts the services as background processes instead ([Module 4](/guide/slurm-and-pbs-templates/)); it is Tested on NCAR Derecho. It is a learning guide with a reference workflow, not a platform or a service, for research software engineers and center staff deciding whether it fits their cluster before anyone invests time in it.
 
 ## When not to use this pattern {#when-not}
 
@@ -21,7 +21,7 @@ Choose something else when any of this is true.
 - **You need an always-on or shared service**: a stable public endpoint, a service that must stay up longer than a wall-time limit, or a multi-tenant service with a shared entry point and per-tenant routing.
 - **You need operations**: monitoring, backups, high availability or rolling upgrades. If your center already offers a platform for this, such as a managed service, Kubernetes or an Open OnDemand app, use it.
 - **Live data must persist beyond the allocation, or single components must recover on their own.** Job-scoped scratch is unsuitable for durable results, and for multi-day pipelines a tool that restarts failed components on its own, such as a workflow engine, is a better fit.
-- **Your stack needs multi-node coupling, or <span id="limits"></span>your services need longer than the readiness limit.** The pattern covers one node. Each readiness wait, and each example worker's run, is capped by `READINESS_TIMEOUT`: 30 seconds by default, at most 300; a service that needs longer does not fit the example as written.
+- **Your stack needs multi-node coupling, or <span id="limits"></span>your services need longer than the readiness limit.** The pattern covers one node. Each readiness wait, and each example worker's run, is capped by `L2C_READINESS_TIMEOUT`: 30 seconds by default, at most 300; a service that needs longer does not fit the example as written.
 - **Anything sensitive must stay private on a shared node**, and you cannot request whole nodes or add authentication: the coordinator has none, and on a node shared with other jobs, loopback is not private. **Never put credentials in the inputs.**
 
 ## Decision grid: results or uptime
@@ -45,29 +45,27 @@ Rows marked Slurm only do not apply under PBS: the PBS template starts each serv
 | Exclusive single-task job steps are allowed (Slurm only) | Each service gets its own `srun --exclusive` step. | Ask your center, or submit a short two-step test job and read the scheduler's reply. |
 | Apptainer on the compute nodes | The services run in an Apptainer image. | In a short job on a compute node, run `apptainer --version`. [Run the example](/start/#check-the-prerequisites) shows an interactive job for this. |
 | Loopback connections work on a compute node | The coordinator listens on 127.0.0.1, and the workers connect to it there. | Ask your center whether compute-node loopback connections are permitted on your partition. |
-| A private, writable scratch path that outlives the job | The script keeps all job state in one owner-only folder inside it. | Ask your center which private path outlives the job, then set `BSSW_SCRATCH_ROOT` to it. |
+| A private, writable scratch path that outlives the job | The script keeps all job state in one owner-only folder inside it. | Ask your center which private path outlives the job, then set `L2C_SCRATCH_ROOT` to it. |
 | `sha256sum` on the compute nodes | The script checks the image and the input against recorded checksums. | Run `command -v sha256sum` in a job on a compute node. |
 | The image and input are regular files with recorded SHA-256 values | The script refuses to run when a checksum does not match. | Run `sha256sum -c` on the input's record, as [Run the example](/start/) shows. |
 
-The values you set differ from center to center. The [What varies by center table](/guide/slurm-and-pbs-templates/#what-varies-by-center) in Module 4 gives each one in Slurm and PBS syntax, how to find it, and what the test records say for Purdue Anvil and ALCF Polaris.
+The values you set differ from center to center. The [What varies by center table](/guide/slurm-and-pbs-templates/#what-varies-by-center) in Module 4 gives each one in Slurm and PBS syntax, how to find it, and what the test records say for Purdue Anvil and NCAR Derecho.
 
 ## What was tested where {#not-tested}
 
 Three labels describe every claim on this site: **Tested**, **Shim-tested** and **Designed, not run**. The [glossary](/about/glossary/#evidence-vocabulary) defines them.
 
-**Tested.** The three summaries below are generated from the test records, so they always name the cluster, versions and date of each current record: the Slurm template on Purdue Anvil, then the PBS template on NCAR Derecho and on ALCF Polaris, both running the image tested on Purdue Anvil.
+**Tested.** The two summaries below are generated from the test records, so they always name the cluster, versions and date of each current record: the Slurm template on Purdue Anvil, then the PBS template on NCAR Derecho, both running the same image.
 
 <TestedBadge record={CURRENT_RECORD_ID} variant="summary" />
 
 <TestedBadge record={CURRENT_PBS_RECORD_ID} variant="summary" />
 
-<TestedBadge record={SECONDARY_PBS_RECORD_ID} variant="summary" />
-
-**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in eight scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step) and readiness timeout. The PBS template runs the same eight scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test records on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a> and <a href={SECONDARY_PBS_RECORD_PATH}>ALCF Polaris</a>.
+**Shim-tested (off-cluster only).** The workflow's logic runs against fake scheduler, runtime, clock and file-system boundaries, in twelve scenarios: success, invalid input, early coordinator exit, worker failure, checksum mismatch, verification failure, cleanup failure (the command for the polite stop fails, and the forced stop ends the step), readiness timeout, and four setting checks: a setting under its old `BSSW_` name, an old unprefixed name, a number with a leading zero and a missing scratch root. The PBS template runs the same twelve scenarios against a fake PBS job environment, plus a missing and a malformed `PBS_JOBID` and an unknown workflow folder. These runs never start a container, so they are not cluster evidence. The PBS template's cluster evidence is its test record on <a href={CURRENT_PBS_RECORD_PATH}>NCAR Derecho</a>; an earlier revision also ran on ALCF Polaris.
 
 **Designed, not run.** None of the following has been run:
 
-- Centers other than Purdue Anvil, NCAR Derecho and ALCF Polaris.
+- Centers other than Purdue Anvil and NCAR Derecho. An earlier revision of the PBS template also ran on ALCF Polaris.
 - Charliecloud for this workflow.
 - GPUs.
 - More than one node.

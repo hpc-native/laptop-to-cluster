@@ -1,7 +1,7 @@
 ---
 title: "One-page cheat sheet"
 description: "A printable reference for one cluster run: the six steps, how Compose ideas map to the cluster, what to set before you submit, and what the error IDs mean."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 import { CURRENT_RECORD_PATH } from '../../current-record';
 import Acknowledgment from '../../../components/Acknowledgment.astro';
@@ -22,11 +22,11 @@ Each idea keeps its shape, so the sheet still works in black and white: <span cl
 |---|---|
 | 1 Get an allocation | Asks for one node and a time limit, checks its inputs and makes a private job folder <span class="concept-mark" data-concept="scratch" aria-hidden="true">▲</span> |
 | 2 Start coordinator | Starts the coordinator as a job step <span class="concept-mark" data-concept="step" aria-hidden="true">■</span>. It listens only on `127.0.0.1` <span class="concept-mark" data-concept="net" aria-hidden="true">●</span> and writes its address to `endpoint.json` |
-| 3 Readiness gate <span class="concept-mark" data-concept="gate" aria-hidden="true">◆</span> | Waits for the coordinator's address, then for an exact `/health` answer, each within the timeout; otherwise stops with `BSSW-READY-TIMEOUT` (at the `/health` wait: **Shim-tested**) |
+| 3 Readiness gate <span class="concept-mark" data-concept="gate" aria-hidden="true">◆</span> | Waits for the coordinator's address, then for an exact `/health` answer, each within the timeout; otherwise stops with `L2C-READY-TIMEOUT` (at the `/health` wait: **Shim-tested**) |
 | 4 Run workers | Starts the workers as job steps <span class="concept-mark" data-concept="step" aria-hidden="true">■</span> and waits for the workers, never for the coordinator |
 | 5 Verify results | With the coordinator still up, checks the results. Only a full pass writes `result.json` |
 | 6a Clean up | An exit trap asks every child process to stop, and the job folder is kept |
-| 6b Forced stop | A child still running after `CLEANUP_TIMEOUT` seconds is forced to stop (**Shim-tested**) |
+| 6b Forced stop | A child still running after `L2C_CLEANUP_TIMEOUT` seconds is forced to stop (**Shim-tested**) |
 
 </div>
 
@@ -38,7 +38,7 @@ Each idea keeps its shape, so the sheet still works in black and white: <span cl
 | `deploy.replicas: N` | a loop of N job steps, each waited on |
 | `healthcheck` with `service_healthy` <span class="concept-mark" data-concept="gate" aria-hidden="true">◆</span> | a two-stage gate: the endpoint file appears, then `/health` answers |
 | `service_completed_successfully` | plain sequential steps in the script |
-| a named volume <span class="concept-mark" data-concept="scratch" aria-hidden="true">▲</span> | job-scoped scratch at `$SCRATCH_ROOT/bssw-$SLURM_JOB_ID`, mode 700 |
+| a named volume <span class="concept-mark" data-concept="scratch" aria-hidden="true">▲</span> | job-scoped scratch at `$L2C_SCRATCH_ROOT/l2c-$SLURM_JOB_ID`, mode 700 |
 | `ports: "8080:8080"` <span class="concept-mark" data-concept="net" aria-hidden="true">●</span> | `127.0.0.1` and a port chosen at start, published in `endpoint.json` |
 | reaching a service from your laptop | an SSH tunnel by a route your center approves (**Designed, not run**) |
 | `build:` | a prebuilt `.sif` image whose checksum is checked at start |
@@ -49,44 +49,32 @@ Each idea keeps its shape, so the sheet still works in black and white: <span cl
 
 ## Before you submit
 
-Set or confirm: account, partition, wall time, CPUs (at least `WORKER_COUNT` + 1: one for the coordinator and one per worker; on PBS, the same in `ncpus`), the Apptainer module, the image path with its `.sha256` file, `BSSW_SCRATCH_ROOT` (set it), `WORKER_COUNT` 1–16, `TASK_COUNT` (the tasks in your input), `READINESS_TIMEOUT` 1–300.
+Set or confirm: account, partition, wall time, CPUs (at least `L2C_WORKER_COUNT` + 1: one for the coordinator and one per worker; on PBS, the same in `ncpus`), the Apptainer module, the image path with its `.sha256` file, `L2C_SCRATCH_ROOT` (required), `L2C_WORKER_COUNT` 1–16, `L2C_TASK_COUNT` (the tasks in your input), `L2C_READINESS_TIMEOUT` 1–300.
 
 <div class="submit-pair">
 
-Start from the repository root. Slurm runs a copy of the script from its own spool folder, so pass the file locations as absolute paths.
+Start from the repository root. Slurm runs a copy of the script from its own spool folder; the script finds the workflow folder from where you submit, so submit from it.
 
 ```bash
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
-WF=$PWD
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path>,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  slurm/baseline.sbatch
+  --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-On PBS (Tested on NCAR Derecho and ALCF Polaris), run the first three lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
+On PBS (Tested on NCAR Derecho), run the first two lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `L2C_SCRATCH_ROOT` at storage that outlives the job.
 
 ```bash
-qsub -A <account> -q <queue> \
-  -v BSSW_SCRATCH_ROOT=<path>,CLEANUP_TIMEOUT=5,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  pbs/baseline.pbs
+qsub -A <account> -q <queue> -v L2C_SCRATCH_ROOT=<path> pbs/baseline.pbs
 ```
 
 </div>
 
-Done means the last log line the script printed begins `BSSW workflow completed`, `result.json` holds `"status": "success"`, `events.jsonl` shows `coordinator-ready` before every `worker-start`, and the scheduler reports exit 0 (under PBS, `Exit_status = 0` if your center keeps job history).
+Done means the last log line the script printed begins `Done: result.json is in the run folder`, `result.json` holds `"status": "success"`, `events.jsonl` shows `coordinator-ready` before every `worker-start`, and the scheduler reports exit 0 (under PBS, `Exit_status = 0` if your center keeps job history).
 
 ## If it fails
 
-Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: <span class="cs-group">`BSSW-PREQ-SLURM` (64), `BSSW-PREQ-PBS` (64, **Shim-tested**), `BSSW-PREQ-APPTAINER` (65), `BSSW-PREQ-COMMAND` (66), `BSSW-PREQ-VALUE` (67), `BSSW-PREQ-IMAGE` (68), `BSSW-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `BSSW-INTEGRITY-INPUT` (70, **Shim-tested**), `BSSW-INTEGRITY-IMAGE` (71), `BSSW-PREQ-STORAGE` (72),</span> <span class="cs-group">`BSSW-COORDINATOR-EXIT` (74, **Shim-tested**), `BSSW-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait),</span> <span class="cs-group">`BSSW-WORKER-EXIT` (76, **Shim-tested**), `BSSW-VERIFY-RESULT` (77, **Shim-tested**), `BSSW-CLEANUP-SIGNAL` (78), `BSSW-CLEANUP-CHILD` (79, **Shim-tested**).</span>
+Find your ID on [Troubleshooting](/diagnostics/). In exit-code order, each **Designed, not run** unless marked: <span class="cs-group">`L2C-PREQ-SLURM` (64), `L2C-PREQ-PBS` (64, **Shim-tested**), `L2C-PREQ-APPTAINER` (65), `L2C-PREQ-COMMAND` (66), `L2C-PREQ-VALUE` (67, **Shim-tested**), `L2C-PREQ-IMAGE` (68), `L2C-PREQ-INPUT` (69, **Shim-tested** only for an unknown PBS workflow folder; 73, **Shim-tested**), `L2C-INTEGRITY-INPUT` (70, **Shim-tested**), `L2C-INTEGRITY-IMAGE` (71), `L2C-PREQ-STORAGE` (72, **Shim-tested**),</span> <span class="cs-group">`L2C-COORDINATOR-EXIT` (74, **Shim-tested**), `L2C-READY-TIMEOUT` (75, **Tested** at the address wait, **Shim-tested** at the `/health` wait),</span> <span class="cs-group">`L2C-WORKER-EXIT` (76, **Shim-tested**), `L2C-VERIFY-RESULT` (77, **Shim-tested**), `L2C-CLEANUP-SIGNAL` (78), `L2C-CLEANUP-CHILD` (79, **Shim-tested**).</span>
 
 ## Do not
 

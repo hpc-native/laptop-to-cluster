@@ -1,7 +1,7 @@
 ---
 title: "Slurm and PBS launch templates"
 description: "One example job, two schedulers: what stays the same between the Slurm and PBS versions, what changes and why, and how to submit the PBS one."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Module 4 · Hands-on · about 25 min"
 ---
@@ -27,7 +27,7 @@ Only using Slurm? Read What stays the same, the Slurm-to-PBS crosswalk and What 
 
 - One compute node with four CPUs, through a PBS scheduler (PBS Professional or OpenPBS)
 - Apptainer on the compute nodes
-- A private folder for the run that you can still read after the job ends, set as `BSSW_SCRATCH_ROOT`
+- A private folder for the run that you can still read after the job ends, set as `L2C_SCRATCH_ROOT`
 
 </section>
 
@@ -39,25 +39,18 @@ The example job from [Module 2](/guide/baseline-single-node-pattern/) is a launc
 
 Two scripts keep that contract. `slurm/baseline.sbatch` is for Slurm. `pbs/baseline.pbs` is for PBS, a family of [batch schedulers](/about/glossary/#batch-scheduler) that includes PBS Professional (PBS Pro) and OpenPBS. Only the lines that talk to the scheduler differ.
 
-<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-10/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12/)) and ALCF Polaris ([test record](/applicability/m2-baseline-polaris-2026-12/)). [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
+<span id="what-was-tested"></span>**Status.** The Slurm template is Tested on Purdue Anvil ([test record](/applicability/m2-baseline-anvil-2026-12/)), and the PBS template is Tested on NCAR Derecho ([test record](/applicability/m2-baseline-derecho-2026-12b/)). An earlier revision of the PBS template also ran on ALCF Polaris. [What was tested where](/adoption/evaluate/#not-tested) covers the rest, and the [glossary](/about/glossary/#evidence-vocabulary) defines the labels.
 
 ## What stays the same
 
 Whichever scheduler runs the job, four parts of the pattern do not change.
 
 - **The allocation is the orchestrator.** One job asks for one node for a fixed time. Inside that allocation, one script starts the coordinator and the workers, orders them and stops them. Nothing else starts or restarts them.
-- **The readiness gate.** No worker starts until the coordinator passes two timed checks: its address file must appear within `READINESS_TIMEOUT` seconds, and then `/health` must give the exact expected answer within another `READINESS_TIMEOUT` seconds. Otherwise the job stops with [BSSW-READY-TIMEOUT](/diagnostics/#bssw-ready-timeout). See [readiness gate](/about/glossary/#readiness-gate).
-- **Job-scoped scratch.** Every run file goes into a new private folder, `bssw-<job id>`, under the scratch root. The script refuses to reuse a folder that already exists. See [job-scoped scratch](/about/glossary/#job-scoped-scratch).
-- **Bounded cleanup.** A cleanup step, registered at the start, stops every service when the script exits, whether it passed or failed. It asks first, and forces any service still running after `CLEANUP_TIMEOUT` seconds. The forced stop is Shim-tested; on a cluster it is Designed, not run.
+- **The readiness gate.** No worker starts until the coordinator passes two timed checks: its address file must appear within `L2C_READINESS_TIMEOUT` seconds, and then `/health` must give the exact expected answer within another `L2C_READINESS_TIMEOUT` seconds. Otherwise the job stops with [L2C-READY-TIMEOUT](/diagnostics/#l2c-ready-timeout). The same `L2C_READINESS_TIMEOUT` is also each example worker's deadline for its whole run, checked between requests. See [readiness gate](/about/glossary/#readiness-gate).
+- **Job-scoped scratch.** Every run file goes into a new private folder, `l2c-<job id>`, under the scratch root. The script refuses to reuse a folder that already exists. See [job-scoped scratch](/about/glossary/#job-scoped-scratch).
+- **Bounded cleanup.** A cleanup step, registered at the start, stops every service when the script exits, whether it passed or failed. It asks first, and forces any service still running after `L2C_CLEANUP_TIMEOUT` seconds, counted in whole seconds, so up to a second sooner. The forced stop is Shim-tested; on a cluster it is Designed, not run.
 
-The rest is the same as well: the checksum checks, the input check, the event record in `events.jsonl`, `result.json` as the only success marker, and the `BSSW-` error IDs and exit codes, except that a bad job id prints `BSSW-PREQ-PBS` instead of `BSSW-PREQ-SLURM` (exit 64 in both). Each template takes 14 [adapter variables](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template): twelve are the same in both, with the same meaning and limits, and each has two of its own:
-
-| Variable | Slurm template | PBS template |
-|---|---|---|
-| `BSSW_SRUN_CMD` | The command that starts each job step, `srun` by default | Not used |
-| `BSSW_SLURM_VERSION_CMD` | Records the Slurm version, `scontrol` by default | Not used |
-| `BSSW_WORKFLOW_ROOT` | Not used | The workflow folder, if you do not submit from it |
-| `BSSW_PBS_VERSION_CMD` | Not used | Records the PBS version, `qstat` by default |
+The rest is the same as well: the checksum checks, the input check, the event record in `events.jsonl`, `result.json` as the only success marker, and the `L2C-` error IDs and exit codes, except that a bad job id prints `L2C-PREQ-PBS` instead of `L2C-PREQ-SLURM` (exit 64 in both). The PBS template takes 12 [adapter variables](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template), and the Slurm template the same 12, with the same meaning and limits, plus `L2C_SRUN_CMD`, the command that starts each job step (`srun` by default). Each template lists them in its settings block. Every setting starts with `L2C_`; [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template) says what happens to an old name.
 
 ## Slurm-to-PBS crosswalk
 
@@ -67,13 +60,13 @@ Each row shows how the example job does one thing under each scheduler. A direct
 
 ## Walk through the PBS template
 
-Open [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) beside [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch). The comment block at the top of the PBS file lists its differences. Each change below shows the Slurm lines first, then the PBS lines that replace them, then why the change was needed.
+Open [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/pbs/baseline.pbs) beside [`slurm/baseline.sbatch`](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch). Each change below shows the Slurm lines first, then the PBS lines that replace them, then why the change was needed.
 
 ### 1. The directives
 
 ```sh
 # slurm/baseline.sbatch
-#SBATCH --job-name=bssw-baseline
+#SBATCH --job-name=l2c-baseline
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
@@ -81,7 +74,7 @@ Open [`pbs/baseline.pbs`](https://github.com/hpc-native/laptop-to-cluster/blob/@
 #SBATCH --output=slurm-%j.out
 
 # pbs/baseline.pbs
-#PBS -N bssw-baseline
+#PBS -N l2c-baseline
 #PBS -S /bin/bash
 #PBS -l select=1:ncpus=4
 #PBS -l walltime=00:10:00
@@ -94,96 +87,91 @@ PBS reads only `#PBS` lines. A chunk is always taken from a single host, so one 
 
 ```sh
 # slurm/baseline.sbatch
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-WORKFLOW_ROOT=$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)
-INPUT_PATH=${INPUT_PATH:-${WORKFLOW_ROOT}/inputs/tasks.json}
+L2C_WORKFLOW_ROOT=${L2C_WORKFLOW_ROOT:-${SLURM_SUBMIT_DIR:-}}   # default: the folder you ran sbatch in
+L2C_INPUT_PATH=${L2C_INPUT_PATH:-${L2C_WORKFLOW_ROOT:+${L2C_WORKFLOW_ROOT%/}/inputs/tasks.json}}
 
 # pbs/baseline.pbs
-WORKFLOW_ROOT=${BSSW_WORKFLOW_ROOT:-${PBS_O_WORKDIR:-}}
-INPUT_PATH=${INPUT_PATH:-${WORKFLOW_ROOT:+${WORKFLOW_ROOT%/}/inputs/tasks.json}}
-[[ -n "$INPUT_PATH" && -n "$EXPECTED_PATH" && -n "$IMAGE_PATH" && -n "$INPUT_SHA256_FILE" ]] || \
-  fail "BSSW-PREQ-INPUT" 69 "the workflow folder is unknown: set BSSW_WORKFLOW_ROOT or run qsub from it"
+L2C_WORKFLOW_ROOT=${L2C_WORKFLOW_ROOT:-${PBS_O_WORKDIR:-}}   # default: the folder you ran qsub in
+L2C_INPUT_PATH=${L2C_INPUT_PATH:-${L2C_WORKFLOW_ROOT:+${L2C_WORKFLOW_ROOT%/}/inputs/tasks.json}}
+[[ -n "$L2C_INPUT_PATH" && -n "$L2C_EXPECTED_PATH" && -n "$L2C_IMAGE_PATH" && -n "$L2C_INPUT_SHA256_FILE" ]] ||
+  fail "L2C-PREQ-INPUT" 69 "the workflow folder is unknown: run qsub from it or set L2C_WORKFLOW_ROOT"
 ```
 
-Both schedulers keep their own copy of the script and run that copy, so the script's location says nothing about the workflow folder. That is why the Slurm submit command passes absolute paths. PBS also starts the script in your home folder. `PBS_O_WORKDIR` is the folder where you ran `qsub`, so you submit from the workflow folder, or set `BSSW_WORKFLOW_ROOT`. The `${WORKFLOW_ROOT:+...}` form gives a default path only when the folder is known, and the other default paths are written the same way. If the folder is still unknown, the default paths stay empty and the job stops with a named error, instead of looking for `/inputs/tasks.json`.
+Both schedulers keep their own copy of the script and run that copy, so the script's location says nothing about the workflow folder. Each scheduler does record where you submitted: Slurm in `SLURM_SUBMIT_DIR`, PBS in `PBS_O_WORKDIR`. So you submit from the workflow folder, or set `L2C_WORKFLOW_ROOT`. The `${L2C_WORKFLOW_ROOT:+...}` form gives a default path only when the folder is known, and the other default paths are written the same way. If the folder is still unknown, the default paths stay empty and the job stops with a named error, [L2C-PREQ-INPUT](/diagnostics/#l2c-preq-input); the Slurm template makes the same check. PBS also starts the script in your home folder, so pass any path variable as an absolute path.
 
 ### 3. The job id
 
 ```sh
 # slurm/baseline.sbatch
-[[ -n "${SLURM_JOB_ID:-}" && "$SLURM_JOB_ID" =~ ^[0-9]+([_.][0-9]+)?$ ]] || \
-  fail "BSSW-PREQ-SLURM" 64 "a valid Slurm job context is required"
+[[ -n "${SLURM_JOB_ID:-}" && "$SLURM_JOB_ID" =~ ^[0-9]+([_.][0-9]+)?$ ]] ||
+  fail "L2C-PREQ-SLURM" 64 "no Slurm job ID was found: submit this file with sbatch"
 
 # pbs/baseline.pbs
-[[ -n "${PBS_JOBID:-}" && "$PBS_JOBID" =~ ^[0-9]+(\[[0-9]*\])?(\.[A-Za-z0-9][A-Za-z0-9._-]*)?$ ]] || \
-  fail "BSSW-PREQ-PBS" 64 "a valid PBS job context is required"
-JOB_TAG=${PBS_JOBID//[^A-Za-z0-9._-]/_}
+[[ -n "${PBS_JOBID:-}" && "$PBS_JOBID" =~ ^[0-9]+(\[[0-9]*\])?(\.[A-Za-z0-9][A-Za-z0-9._-]*)?$ ]] ||
+  fail "L2C-PREQ-PBS" 64 "no PBS job ID was found: submit this file with qsub"
+JOB_TAG=${PBS_JOBID//[^A-Za-z0-9._-]/_}   # the job ID, safe to use in a folder name
 ```
 
-A PBS job id is a number followed by the server name, such as `1234.server`, or `1234[5].server` for one subjob of a job array. The Slurm check would reject it. The exit code stays 64, with a PBS-specific error ID, [BSSW-PREQ-PBS](/diagnostics/#bssw-preq-pbs). `JOB_TAG` replaces characters such as `[` and `]` with `_`, so the id can name the run folder.
+A PBS job id is a number followed by the server name, such as `1234.server`, or `1234[5].server` for one subjob of a job array. The Slurm check would reject it. The exit code stays 64, with a PBS-specific error ID, [L2C-PREQ-PBS](/diagnostics/#l2c-preq-pbs). `JOB_TAG` replaces characters such as `[` and `]` with `_`, so the id can name the run folder.
 
 ### 4. Starting the services
 
 ```sh
 # slurm/baseline.sbatch
+CONTAINER_CMD=("$L2C_APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$L2C_IMAGE_PATH")
 step_exec() {
-  "$SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@"
+  exec "$L2C_SRUN_CMD" --exclusive --nodes=1 --ntasks=1 --cpus-per-task=1 "$@" 3>&-
 }
-step_exec "$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
+step_exec "${CONTAINER_CMD[@]}" python3 "$L2C_APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
 
 # pbs/baseline.pbs
-"$APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$IMAGE_PATH" \
-  python3 "$APP_ROOT/coordinator.py" --input /work/input.json \
+CONTAINER_CMD=("$L2C_APPTAINER_CMD" exec --cleanenv --bind "${RUNTIME_DIR}:/work" "$L2C_IMAGE_PATH")
+"${CONTAINER_CMD[@]}" python3 "$L2C_APP_ROOT/coordinator.py" --input /work/input.json \
   --results /work/results.json --endpoint-file /work/endpoint.json \
-  > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
+  > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 3>&- &
 ```
 
-Under Slurm, `srun` starts each service as a job step with only the one CPU it asked for. The PBS template has no `srun` to call, so the coordinator and each worker start as ordinary background processes (the `&` at the end of the command), and they all share the job's CPUs. The workers start the same way. Ask for enough CPUs for the coordinator plus every worker: the header's four cover the default two workers, so raise `ncpus` when you raise `WORKER_COUNT`. PBS has its own tool for starting a task on each node of a job, `pbsdsh`, but this one-node template does not need it.
+Under Slurm, `srun` starts each service as a job step with only the one CPU it asked for. The PBS template has no `srun` to call, so the coordinator and each worker start as ordinary background processes (the `&` at the end of the command), and they all share the job's CPUs. The workers start the same way. Ask for enough CPUs for the coordinator plus every worker: the header's four cover the default two workers, so raise `ncpus` when you raise `L2C_WORKER_COUNT`. PBS has its own tool for starting a task on each node of a job, `pbsdsh`, but this one-node template does not need it. Both templates build the container command once, as `CONTAINER_CMD`, so the image and its options are set in one place. In both, `$!` must be the process the cleanup stops: under Slurm, `exec` in `step_exec` makes it `srun`; under PBS, the command is started directly rather than through `container_exec`, because a shell function started with `&` runs in a subshell. The `3>&-` keeps the script's own copy of the job's error output, which it uses for failure messages, away from the services.
 
-### 5. The scratch fallback
+### 5. The run folder {#5-the-run-folder}
+
+<span id="5-the-scratch-fallback"></span>
 
 ```sh
 # slurm/baseline.sbatch
-if [[ -n "${BSSW_SCRATCH_ROOT:-}" ]]; then
-  SCRATCH_ROOT=$BSSW_SCRATCH_ROOT
-elif [[ -n "${SLURM_TMPDIR:-}" ]]; then
-  SCRATCH_ROOT=$SLURM_TMPDIR
-else
-  SCRATCH_ROOT=${TMPDIR:-/tmp}
-fi
-RUNTIME_DIR=${SCRATCH_ROOT%/}/bssw-${SLURM_JOB_ID}
+[[ -n "$L2C_SCRATCH_ROOT" ]] ||
+  fail "L2C-PREQ-STORAGE" 72 "set L2C_SCRATCH_ROOT to a private folder that outlives the job"
+RUNTIME_DIR=${L2C_SCRATCH_ROOT%/}/l2c-${SLURM_JOB_ID}
 
 # pbs/baseline.pbs
-if [[ -n "${BSSW_SCRATCH_ROOT:-}" ]]; then
-  SCRATCH_ROOT=$BSSW_SCRATCH_ROOT
-else
-  SCRATCH_ROOT=${TMPDIR:-/tmp}
-fi
-RUNTIME_DIR=${SCRATCH_ROOT%/}/bssw-${JOB_TAG}
+[[ -n "$L2C_SCRATCH_ROOT" ]] ||
+  fail "L2C-PREQ-STORAGE" 72 "set L2C_SCRATCH_ROOT to a private folder that outlives the job"
+RUNTIME_DIR=${L2C_SCRATCH_ROOT%/}/l2c-${JOB_TAG}
 ```
 
-`SLURM_TMPDIR` is a variable some Slurm centers set; PBS has no such variable. PBS Professional instead makes a temporary folder for each job, sets `TMPDIR` to it, and deletes it when the job finishes. That deletion matters. If you leave `BSSW_SCRATCH_ROOT` unset, the run folder lives inside that `TMPDIR`, and `result.json` is gone by the time you look for it. [Submit under PBS](#submit-under-pbs) says what to set instead.
+Both templates make the run folder inside `L2C_SCRATCH_ROOT`, and both require it. Without it the job stops with [L2C-PREQ-STORAGE](/diagnostics/#l2c-preq-storage) (exit 72). There is no fallback to `SLURM_TMPDIR`, `TMPDIR` or `/tmp`. A scheduler's temporary folders may be shared with other jobs, or deleted when the job ends, together with `result.json`. PBS Professional makes a temporary folder for each job, sets `TMPDIR` to it and deletes it when the job finishes. A center's per-job `SLURM_TMPDIR` may be deleted too.
+
+The folder's name differs only in the job id. Slurm uses `l2c-${SLURM_JOB_ID}`. PBS uses `l2c-${JOB_TAG}`, the job id from step 3 with unsafe characters replaced. [Submit under PBS](#submit-under-pbs) says what to set.
 
 ### 6. The version record
 
 ```sh
 # slurm/baseline.sbatch
   printf 'job_id=%s\n' "$SLURM_JOB_ID"
-  printf 'slurm='; "$SLURM_VERSION_CMD" --version 2>&1 || printf 'unavailable\n'
+  printf 'slurm=%s\n' "$(scontrol --version 2>/dev/null || printf 'unavailable')"
 
 # pbs/baseline.pbs
   printf 'job_id=%s\n' "$PBS_JOBID"
-  printf 'pbs='; "$PBS_VERSION_CMD" --version 2>&1 || printf 'unavailable\n'
+  printf 'pbs=%s\n' "$(qstat --version 2>/dev/null || printf 'unavailable')"
 ```
 
-The run folder's `versions.txt` names the scheduler that ran the job. Under PBS, `qstat --version` prints the PBS version, so `BSSW_PBS_VERSION_CMD` defaults to `qstat`.
+The run folder's `versions.txt` names the scheduler that ran the job: `scontrol --version` prints the Slurm version and `qstat --version` the PBS version.
 
 ### Everything else
 
-The rest of the two files is the same code, apart from the wording of the worker error message. One thing differs around the cleanup step without any change to its code: the time it has before the scheduler forces the job to stop. Slurm waits `KillWait` after SIGTERM, and PBS waits at least `kill_delay`; [Submit under PBS](#cleanup-timeout) says how to set `CLEANUP_TIMEOUT` for it. The wall-time stop is Designed, not run on a cluster.
+The rest of the two files is the same code, apart from the comments, the Slurm template's check that `srun` exists ([L2C-PREQ-SLURM](/diagnostics/#l2c-preq-slurm), exit 64), and the wording of the messages that name job steps or processes. One thing differs around the cleanup step without any change to its code: the time it has before the scheduler forces the job to stop. Slurm waits `KillWait` after SIGTERM, and PBS waits at least `kill_delay`; [Submit under PBS](#cleanup-timeout) says how to set `L2C_CLEANUP_TIMEOUT` for it. The wall-time stop is Designed, not run on a cluster.
 
 ## Submit under PBS {#submit-under-pbs}
 
@@ -192,42 +180,33 @@ The rest of the two files is the same code, apart from the wording of the worker
 <Fragment slot="before">
 
 - [Get the code](/start/#get-the-code), [get the container image](/start/#get-the-container-image) and [check the input](/start/#check-the-input), as for Slurm. The image and the input are the same files.
-- Choose a private scratch root that you can still read after the job ends. PBS deletes its own `TMPDIR` folder when the job finishes, so set `BSSW_SCRATCH_ROOT` if you want to check the result.
+- Set `L2C_SCRATCH_ROOT` to a private folder that you can still read after the job ends. The job stops without it. PBS deletes its own `TMPDIR` folder when the job finishes.
 - Replace `<path>` with your scratch root, and `<account>` and `<queue>` with your center's values. Leave out `-A` or `-q` if your center does not use them. Add any resource lines your center requires.
-- <span id="cleanup-timeout"></span>The default `CLEANUP_TIMEOUT` of 10 seconds equals PBS's default `kill_delay`, so `CLEANUP_TIMEOUT=5` keeps the cleanup inside it. If your queue's `kill_delay` is longer, you may raise `CLEANUP_TIMEOUT`, but keep it at least 5 seconds below that value. Look for `kill_delay` in `qstat -Qf <queue>`, using the queue the job runs in; if it is not listed, the default applies. Under Slurm the same rule applies to `KillWait`, 30 seconds by default.
-- If you raise `WORKER_COUNT`, also add `-l select=1:ncpus=<n>` with enough CPUs for the coordinator plus every worker.
+- <span id="cleanup-timeout"></span>The default `L2C_CLEANUP_TIMEOUT` of 5 seconds keeps the cleanup inside PBS's default `kill_delay` of 10 seconds. If your queue's `kill_delay` is longer, you may raise `L2C_CLEANUP_TIMEOUT`, but keep it at least 5 seconds below that value. Look for `kill_delay` in `qstat -Qf <queue>`, using the queue the job runs in; if it is not listed, the default applies. Under Slurm the same rule applies to `KillWait`, 30 seconds by default.
+- If you raise `L2C_WORKER_COUNT`, also add `-l select=1:ncpus=<n>` with enough CPUs for the coordinator plus every worker.
 
 </Fragment>
 
-Submit from the workflow folder, so that `pbs/baseline.pbs` is found and PBS copies the job's output file there. The `-v` list passes absolute paths, as for Slurm; if you leave them out, the script looks in the folder you submitted from (`PBS_O_WORKDIR`).
+Submit from the workflow folder: the script finds its files from there (`PBS_O_WORKDIR`), and PBS copies the job's output file there.
 
 <CommandLabel>From the repository root</CommandLabel>
 
 ```sh
 cd workflows/baseline-slurm-apptainer
-W="$PWD"
-qsub -A <account> -q <queue> \
-  -v BSSW_SCRATCH_ROOT=<path>,CLEANUP_TIMEOUT=5,\
-IMAGE_PATH="$W/container/baseline.sif",\
-INPUT_PATH="$W/inputs/tasks.json",\
-INPUT_SHA256_FILE="$W/inputs/tasks.json.sha256",\
-EXPECTED_PATH="$W/expected/results.json" \
-  pbs/baseline.pbs
+qsub -A <account> -q <queue> -v L2C_SCRATCH_ROOT=<path> pbs/baseline.pbs
 ```
-
-A line that ends in `,\` continues the `-v` list, so the next line starts with no spaces.
 
 <Fragment slot="success">
 
 `qsub` prints the job id. Two places then hold the output:
 
-- When the job finishes, PBS copies `bssw-baseline.o<number>` into the folder you submitted from. `<number>` is the numeric part of the job id.
-- The run files are in `<path>/bssw-<job id>/`, under your scratch root. In the folder name, any character of the job id other than a letter, digit, dot, underscore or hyphen becomes `_`.
+- When the job finishes, PBS copies `l2c-baseline.o<number>` into the folder you submitted from. `<number>` is the numeric part of the job id.
+- The run files are in `<path>/l2c-<job id>/`, under your scratch root. In the folder name, any character of the job id other than a letter, digit, dot, underscore or hyphen becomes `_`.
 
-Accept success only when all of these agree:
+Accept success only when every check below that applies agrees: all four if your center keeps job history, the last three if it does not.
 
 - The job finished with exit status 0. If your center keeps job history, `qstat -x -f <job id>` shows `job_state = F` and `Exit_status = 0`. If it keeps none, `qstat -x` shows nothing once the job has ended, and the other three checks decide success.
-- `bssw-baseline.o<number>` ends with `BSSW workflow completed: result is in the job-scoped runtime directory.` If your center adds a job summary to the end of the file, this is the last line the script printed.
+- `l2c-baseline.o<number>` ends with `Done: result.json is in the run folder l2c-<job id>.` The script prints it only after its cleanup has stopped every service. If your center adds a job summary to the end of the file, this is the last line the script printed.
 - `result.json` in the run folder says `"status": "success"`.
 - In `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 
@@ -237,9 +216,9 @@ A zero exit alone is not success.
 
 <Fragment slot="fails">
 
-If the job prints a `BSSW-` ID, look it up in [Troubleshooting](/diagnostics/). A missing or malformed `PBS_JOBID`, for example when the script runs outside `qsub`, prints [BSSW-PREQ-PBS](/diagnostics/#bssw-preq-pbs).
+If the job prints a `L2C-` ID, look it up in [Troubleshooting](/diagnostics/). A missing or malformed `PBS_JOBID`, for example when the script runs outside `qsub`, prints [L2C-PREQ-PBS](/diagnostics/#l2c-preq-pbs).
 
-If `qdel` or the wall-time limit stops the job, the script prints [BSSW-CLEANUP-SIGNAL](/diagnostics/#bssw-cleanup-signal), stops its services and removes `result.json`. It has until the queue's `kill_delay` has passed, which is why the command above [sets `CLEANUP_TIMEOUT=5`](#cleanup-timeout); then PBS forces anything still running to stop. Stop a job with plain `qdel`: `qdel -W force` and `qsig -s TERM` do not give the script time to clean up.
+If `qdel` or the wall-time limit stops the job, the script prints [L2C-CLEANUP-SIGNAL](/diagnostics/#l2c-cleanup-signal), stops its services and removes `result.json`. It has until the queue's `kill_delay` has passed, which is why [`L2C_CLEANUP_TIMEOUT` defaults to 5 seconds](#cleanup-timeout); then PBS forces anything still running to stop. Stop a job with plain `qdel`: `qdel -W force` and `qsig -s TERM` do not give the script time to clean up.
 
 </Fragment>
 
@@ -255,11 +234,11 @@ Check these with your center as well:
 
 - **Extra resource lines.** Some centers require lines the template does not have, such as a memory request or a request for the file systems the job uses. Pass them to `sbatch` or `qsub` as well.
 - **Resource syntax.** The template uses the PBS Professional `select` form. Other members of the PBS family may write resource requests differently; your center's job-script guide shows its form.
-- **CPU and memory limits.** The job needs one CPU for the coordinator and one for each worker, so ask for at least `WORKER_COUNT` + 1: `--cpus-per-task` under Slurm, `ncpus` under PBS. A center can set PBS to end a job whose processes use more CPUs or memory than it asked for.
+- **CPU and memory limits.** The job needs one CPU for the coordinator and one for each worker, so ask for at least `L2C_WORKER_COUNT` + 1: `--cpus-per-task` under Slurm, `ncpus` under PBS. A center can set PBS to end a job whose processes use more CPUs or memory than it asked for.
 - **Exclusive single-task job steps (Slurm).** Some centers restrict them. A rejected `srun` step is the symptom.
-- **`sha256sum`.** It must be on the compute node's path, or you set `BSSW_SHA256_CMD`.
-- **A wrapper for Apptainer.** If the compute nodes provide Apptainer only through a module, set `BSSW_APPTAINER_CMD` to a small wrapper that loads the module and then runs `apptainer`.
-- **Stopping a job.** Each PBS queue sets its own `kill_delay` ([Submit under PBS](#cleanup-timeout) says how to find it and what it means for `CLEANUP_TIMEOUT`). A center can also replace the whole stop sequence with its own termination script; ask what it does to a running job. By default there is no warning signal before the wall time ends.
+- **`sha256sum`.** It must be on the compute node's path; without it the job stops with [L2C-PREQ-COMMAND](/diagnostics/#l2c-preq-command).
+- **A wrapper for Apptainer.** If the compute nodes provide Apptainer only through a module, set `L2C_APPTAINER_CMD` to a small wrapper that loads the module and then runs `apptainer`.
+- **Stopping a job.** Each PBS queue sets its own `kill_delay` ([Submit under PBS](#cleanup-timeout) says how to find it and what it means for `L2C_CLEANUP_TIMEOUT`). A center can also replace the whole stop sequence with its own termination script; ask what it does to a running job. By default there is no warning signal before the wall time ends.
 - **Job history.** Whether `qstat -x` still shows a finished job, and for how long, is a center setting. It is off by default.
 - **Epilogue output.** Some centers add a job summary to the end of the output file. Then the completion line is the last line the script printed, not the last line of the file.
 
@@ -274,11 +253,11 @@ The test records say this about the same values, in their own words, for Purdue 
 ## Key points
 
 - The launch contract is the same under both schedulers: the allocation as orchestrator, the readiness gate, job-scoped scratch, bounded cleanup, and `result.json` as the only success marker.
-- Only scheduler-facing lines change: the directives, the job id, how the script finds its folder, the scratch fallback, how services start and the version record.
+- Only scheduler-facing lines change: the directives, the job id, how the script finds its folder, the run folder's name, how services start and the version record.
 - Under PBS the services are background processes that share the job's CPUs. Ask for enough CPUs for the coordinator plus every worker.
-- PBS deletes its own `TMPDIR` when the job finishes, so set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
-- Keep `CLEANUP_TIMEOUT` at least 5 seconds below the queue's `kill_delay`: pass `CLEANUP_TIMEOUT=5` when the default of 10 seconds applies.
-- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho and ALCF Polaris.
+- `L2C_SCRATCH_ROOT` is required under both schedulers. PBS deletes its own `TMPDIR` when the job finishes, so point it at storage that outlives the job.
+- Keep `L2C_CLEANUP_TIMEOUT` at least 5 seconds below the queue's `kill_delay`; its default of 5 seconds fits PBS's default of 10.
+- The Slurm template is Tested on Purdue Anvil, and the PBS template on NCAR Derecho. An earlier revision of the PBS template also ran on ALCF Polaris.
 
 </section>
 

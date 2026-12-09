@@ -180,7 +180,7 @@ const whyHref = z.enum([
 const schedulerForm = z.object({
   /** The form as a reader writes it: a directive, a submit flag or an environment variable. Absent when there is nothing to write. */
   form: nonEmpty.optional(),
-  /** The flag or variable name alone, for the builder (for example --account, walltime, BSSW_SCRATCH_ROOT). */
+  /** The flag or variable name alone, for the builder (for example --account, walltime, L2C_SCRATCH_ROOT). */
   flag: nonEmpty.optional(),
   /** The command that finds the value; absent when only the center can say. */
   discover: nonEmpty.optional(),

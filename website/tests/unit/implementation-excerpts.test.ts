@@ -30,7 +30,7 @@ describe('implementation reference carries code excerpts only', () => {
     const release = currentReleaseVersion();
     expect(IMPLEMENTATION_REFERENCE.packageUrl).toContain(`/tree/${release}/workflows/baseline-slurm-apptainer`);
     expect(IMPLEMENTATION_REFERENCE.readmeUrl).toContain(`/blob/${release}/workflows/baseline-slurm-apptainer/README.md`);
-    expect(IMPLEMENTATION_REFERENCE.primarySourceUrl).toContain('/blob/v0.1.0/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch');
+    expect(IMPLEMENTATION_REFERENCE.primarySourceUrl).toContain('/blob/v0.5.0/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch');
   });
 
   it('shows the baseline.sbatch excerpts as the script’s own lines, in the working tree and at the tag', () => {
@@ -45,12 +45,12 @@ describe('implementation reference carries code excerpts only', () => {
   it('keeps the endpoint wait bounded and waits on worker process ids, never a bare wait', () => {
     const gate = sbatchExcerpts.find(({ id }) => id === 'sbatch-readiness-gate')!.code;
     const workers = sbatchExcerpts.find(({ id }) => id === 'sbatch-worker-verification')!.code;
-    expect(gate).toContain('ENDPOINT_DEADLINE=$((SECONDS + READINESS_TIMEOUT))');
-    expect(gate).toContain('BSSW-COORDINATOR-EXIT');
-    expect(gate).toContain('BSSW-READY-TIMEOUT');
+    expect(gate).toContain('ENDPOINT_DEADLINE=$((SECONDS + L2C_READINESS_TIMEOUT))');
+    expect(gate).toContain('L2C-COORDINATOR-EXIT');
+    expect(gate).toContain('L2C-READY-TIMEOUT');
     expect(workers).toContain('wait "$worker_pid"');
     expect(workers).not.toMatch(/^wait\s*$/m);
-    expect(workers).toContain('result is in the job-scoped runtime directory.');
+    expect(workers).toContain('emit_event "verification-success"');
   });
 
   it('rejects an excerpt line that is missing, reordered or edited', () => {

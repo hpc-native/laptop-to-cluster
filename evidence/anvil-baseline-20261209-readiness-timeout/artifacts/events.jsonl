@@ -1,0 +1,3 @@
+{"event":"job-start","at":"2026-12-09T07:09:35Z"}
+{"event":"coordinator-start","at":"2026-12-09T07:09:35Z"}
+{"event":"failure","at":"2026-12-09T07:09:36Z","diagnosticId":"L2C-READY-TIMEOUT"}

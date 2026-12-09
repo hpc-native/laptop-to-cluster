@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "diagnostics": {
-    "invalid-input": "BSSW-PREQ-INPUT",
-    "early-coordinator-exit": "BSSW-COORDINATOR-EXIT",
-    "worker-failure": "BSSW-WORKER-EXIT",
-    "checksum-mismatch": "BSSW-INTEGRITY-INPUT",
-    "verification-failure": "BSSW-VERIFY-RESULT",
-    "cleanup-failure": "BSSW-CLEANUP-CHILD",
-    "readiness-timeout": "BSSW-READY-TIMEOUT",
-    "missing-pbs-jobid": "BSSW-PREQ-PBS",
-    "invalid-pbs-jobid": "BSSW-PREQ-PBS"
+    "invalid-input": "L2C-PREQ-INPUT",
+    "early-coordinator-exit": "L2C-COORDINATOR-EXIT",
+    "worker-failure": "L2C-WORKER-EXIT",
+    "checksum-mismatch": "L2C-INTEGRITY-INPUT",
+    "verification-failure": "L2C-VERIFY-RESULT",
+    "cleanup-failure": "L2C-CLEANUP-CHILD",
+    "readiness-timeout": "L2C-READY-TIMEOUT",
+    "missing-pbs-jobid": "L2C-PREQ-PBS",
+    "invalid-pbs-jobid": "L2C-PREQ-PBS"
   }
 }

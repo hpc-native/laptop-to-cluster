@@ -1,18 +1,22 @@
 ---
 title: "Find a failure by the ID it prints"
-description: "Find a failed run by the BSSW- ID it prints, its exit status or what you see, and how to fix it."
+description: "Find a failed run by the L2C- ID it prints, its exit status or what you see, and how to fix it."
 editUrl: false
 tableOfContents: false
 prev: { link: '/adoption/related-tools/', label: 'Related tools' }
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Troubleshooting"
-  lede: "When a run fails, the job’s output names an ID that starts with BSSW-. Find that ID or the job’s exit status below, or start from the symptom you see."
+  lede: "When a run fails, the job’s output names an ID that starts with L2C-. Find that ID or the job’s exit status below, or start from the symptom you see."
 ---
 
-Have an ID? [Go to the list of IDs](#id-list). Each entry also shows the exit status the script ends with, and the entries are in the order the job makes its checks, from the scheduler check to cleanup. Printing the page opens every entry.
+Have an ID? [Go to the list of IDs](#id-list). Each entry also shows the exit status the script ends with, and the entries are in exit-status order, from 64 to 79. Printing the page opens every entry.
 
-## No BSSW ID? {#no-bssw-id}
+A failed job prints one plain line to its output: `ERROR <ID>: <message>`, for example `ERROR L2C-READY-TIMEOUT: the coordinator did not publish its address within L2C_READINESS_TIMEOUT`. The same failure is also written as a JSON line to `logs/diagnostic.log` in the run folder, once the run folder exists.
+
+## No L2C ID? {#no-l2c-id}
+
+<span id="no-bssw-id"></span>
 
 Some problems leave no ID, or you may not have found it yet. Start from what you see:
 
@@ -22,490 +26,521 @@ Some problems leave no ID, or you may not have found it yet. Start from what you
 | Building or pulling the image fails with an Apptainer error | See [Get the container image](/start/#get-the-container-image). |
 | `sbatch` or `qsub` prints an error and no job id | The scheduler refused the job. Its message says why, for example a wrong account, partition or queue. Check them in [Record your local values](/start/#record-your-local-values). |
 | The job waits: `squeue -u $USER` shows `PD`, or `qstat <job id>` shows `Q` | It is waiting for a node, which can take minutes or hours. See [Wait for the job](/start/#wait-for-the-job). |
-| The job ended and you cannot find an ID | Search the job’s output file for `BSSW-`: `slurm-<job id>.out`, or `bssw-baseline.o<number>` under PBS, in the folder you submitted from. If it is not there, look in `<scratch root>/bssw-<job id>/logs/diagnostic.log`. |
-| `sacct` shows `TIMEOUT` or `CANCELLED` | See [`BSSW-CLEANUP-SIGNAL`](#bssw-cleanup-signal). |
-| PBS reports an `Exit_status` of 256 or more, or `-29` | See [`BSSW-CLEANUP-SIGNAL`](#bssw-cleanup-signal). |
-| After the job ends, the run folder has `results.json` but no `result.json` | The run failed: `result.json` is its only success marker. The ID in the job’s output says why, for example [`BSSW-VERIFY-RESULT`](#bssw-verify-result) or [`BSSW-CLEANUP-CHILD`](#bssw-cleanup-child). |
+| The job ended and you cannot find an ID | Search the job’s output file for `ERROR L2C-`: `slurm-<job id>.out`, or `l2c-baseline.o<number>` under PBS, in the folder you submitted from. If it is not there, look in `<scratch root>/l2c-<job id>/logs/diagnostic.log`, which holds the failure as a JSON line. |
+| `sacct` shows `TIMEOUT` or `CANCELLED` | See [`L2C-CLEANUP-SIGNAL`](#l2c-cleanup-signal). |
+| PBS reports an `Exit_status` of 256 or more, or `-29` | See [`L2C-CLEANUP-SIGNAL`](#l2c-cleanup-signal). |
+| After the job ends, the run folder has `results.json` but no `result.json` | The run failed: `result.json` is its only success marker. The ID in the job’s output says why, for example [`L2C-VERIFY-RESULT`](#l2c-verify-result) or [`L2C-CLEANUP-CHILD`](#l2c-cleanup-child). |
 
 <p id="id-list">Select an ID to see what it means, what usually causes it and how to fix it.</p>
 
-<details class="diagnostic-entry" id="bssw-preq-slurm">
+<details class="diagnostic-entry" id="l2c-preq-slurm">
 <summary>
 
-## `BSSW-PREQ-SLURM` <span class="diagnostic-exit">exit 64</span> Scheduler prerequisite is unavailable {#bssw-preq-slurm-heading}
+## `L2C-PREQ-SLURM` <span class="diagnostic-exit">exit 64</span> Scheduler prerequisite is unavailable {#l2c-preq-slurm-heading}
 
 </summary>
 
-<p class="diagnostic-earlier-name" id="bssw-prereq-slurm">Older versions of the workflow print <code>BSSW-PREREQ-SLURM</code> instead.</p>
-<p class="diagnostic-link"><a href="#bssw-preq-slurm">Link to BSSW-PREQ-SLURM</a></p>
+<span id="bssw-preq-slurm"></span><span id="bssw-preq-slurm-heading"></span><span id="bssw-preq-slurm--signal"></span><span id="bssw-preq-slurm--likely-causes"></span><span id="bssw-preq-slurm--recovery-steps"></span><span id="bssw-preq-slurm--verify-the-recovery"></span><span id="bssw-preq-slurm--escalate"></span>
+<p class="diagnostic-earlier-name" id="bssw-prereq-slurm">Older versions of the workflow print <code>BSSW-PREQ-SLURM</code> instead. Even older versions print <code>BSSW-PREREQ-SLURM</code>.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-slurm">Link to L2C-PREQ-SLURM</a></p>
 
-### Signal {#bssw-preq-slurm--signal}
-The script prints `BSSW-PREQ-SLURM` and exits with code 64. It checks that it runs inside a Slurm job, and that it can find `srun`, the command that starts each service as a job step. One of the two checks failed; the message says which.
+### Signal {#l2c-preq-slurm--signal}
+The script prints `L2C-PREQ-SLURM` and exits with code 64. It checks that it runs inside a Slurm job, and that it can find `srun`, the command that starts each service as a job step. One of the two checks failed; the message says which.
 
-### Likely causes {#bssw-preq-slurm--likely-causes}
-The script was run with `bash` instead of being submitted with `sbatch`, so it has no Slurm job id. Or, inside the job, `srun` is not on the `PATH`, or `BSSW_SRUN_CMD` names a command that is not there.
+### Likely causes {#l2c-preq-slurm--likely-causes}
+The script was run with `bash` instead of being submitted with `sbatch`, so it has no Slurm job id. Or, inside the job, `srun` is not on the `PATH`, or `L2C_SRUN_CMD` names a command that is not there.
 
-### Recovery steps {#bssw-preq-slurm--recovery-steps}
+### Recovery steps {#l2c-preq-slurm--recovery-steps}
 1. Submit the script with `sbatch`, as in [Submit the job](/start/#submit-the-job).
-2. If a submitted job prints this ID, start an interactive job as in [Check the prerequisites](/start/#check-the-prerequisites) and run `command -v srun` in it. If it prints a path, pass that path as `BSSW_SRUN_CMD` in your `--export` list. If it prints nothing, ask your center how jobs find the Slurm commands.
+2. If a submitted job prints this ID, start an interactive job as in [Check the prerequisites](/start/#check-the-prerequisites) and run `command -v srun` in it. If it prints a path, pass that path as `L2C_SRUN_CMD` in your `--export` list. If it prints nothing, ask your center how jobs find the Slurm commands.
 3. Checking before you submit? If `command -v sbatch` prints nothing on a login node, or you cannot find your account and partition, ask your center's support. Do not guess an account name.
 
 **Warning:** Do not set `SLURM_JOB_ID` by hand to get past this check.
 
-### Verify the recovery {#bssw-preq-slurm--verify-the-recovery}
-`sbatch` prints `Submitted batch job <job id>`, and the job's output no longer shows `BSSW-PREQ-SLURM`.
+### Verify the recovery {#l2c-preq-slurm--verify-the-recovery}
+`sbatch` prints `Submitted batch job <job id>`, and the job's output no longer shows `L2C-PREQ-SLURM`.
 
-### Escalate {#bssw-preq-slurm--escalate}
+### Escalate {#l2c-preq-slurm--escalate}
 If `srun` works in an interactive job but not in a batch job, ask your center's support why the two differ.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-pbs">
+<details class="diagnostic-entry" id="l2c-preq-pbs">
 <summary>
 
-## `BSSW-PREQ-PBS` <span class="diagnostic-exit">exit 64</span> PBS job context is unavailable {#bssw-preq-pbs-heading}
+## `L2C-PREQ-PBS` <span class="diagnostic-exit">exit 64</span> PBS job context is unavailable {#l2c-preq-pbs-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-preq-pbs">Link to BSSW-PREQ-PBS</a></p>
-### Signal {#bssw-preq-pbs--signal}
-The job prints `BSSW-PREQ-PBS` and exits with code 64.
+<span id="bssw-preq-pbs"></span><span id="bssw-preq-pbs-heading"></span><span id="bssw-preq-pbs--signal"></span><span id="bssw-preq-pbs--likely-causes"></span><span id="bssw-preq-pbs--recovery-steps"></span><span id="bssw-preq-pbs--verify-the-recovery"></span><span id="bssw-preq-pbs--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-PREQ-PBS</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-pbs">Link to L2C-PREQ-PBS</a></p>
+### Signal {#l2c-preq-pbs--signal}
+The job prints `L2C-PREQ-PBS` and exits with code 64.
 
 `PBS_JOBID` is missing or is not a PBS job id such as `1234.server` or `1234[5].server`, so the script cannot confirm that PBS (OpenPBS or PBS Professional) started it. This applies to the PBS template only. This failure path is Shim-tested.
 
-### Likely causes {#bssw-preq-pbs--likely-causes}
+### Likely causes {#l2c-preq-pbs--likely-causes}
 The script was run directly on a login node instead of through `qsub`, or the center's PBS variant uses a job id form the template does not accept.
 
-### Recovery steps {#bssw-preq-pbs--recovery-steps}
+### Recovery steps {#l2c-preq-pbs--recovery-steps}
 1. Submit the script with `qsub` rather than running it with `bash`.
 2. Start a short interactive job with `qsub -I` (add your account and queue), run `echo "$PBS_JOBID"`, and compare it with the forms above.
 3. Rerun the submission with the center's account and queue flags.
 
 **Warning:** Do not set `PBS_JOBID` by hand to get past this check.
 
-### Verify the recovery {#bssw-preq-pbs--verify-the-recovery}
-The job no longer prints `BSSW-PREQ-PBS`: it gets past the job-id check and creates its run folder, `bssw-<job id>`, under your scratch root. In the folder name, any character other than a letter, digit, dot, underscore or hyphen becomes `_`.
+### Verify the recovery {#l2c-preq-pbs--verify-the-recovery}
+The job no longer prints `L2C-PREQ-PBS`: it gets past the job-id check and creates its run folder, `l2c-<job id>`, under your scratch root. In the folder name, any character other than a letter, digit, dot, underscore or hyphen becomes `_`.
 
-### Escalate {#bssw-preq-pbs--escalate}
+### Escalate {#l2c-preq-pbs--escalate}
 If your center's job ids have another form, report it through [support](/about/support/) so the template can accept it.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-apptainer">
+<details class="diagnostic-entry" id="l2c-preq-apptainer">
 <summary>
 
-## `BSSW-PREQ-APPTAINER` <span class="diagnostic-exit">exit 65</span> Container runtime is unavailable {#bssw-preq-apptainer-heading}
+## `L2C-PREQ-APPTAINER` <span class="diagnostic-exit">exit 65</span> Container runtime is unavailable {#l2c-preq-apptainer-heading}
 
 </summary>
 
-<p class="diagnostic-earlier-name" id="bssw-prereq-apptainer">Older versions of the workflow print <code>BSSW-PREREQ-APPTAINER</code> instead.</p>
-<p class="diagnostic-link"><a href="#bssw-preq-apptainer">Link to BSSW-PREQ-APPTAINER</a></p>
+<span id="bssw-preq-apptainer"></span><span id="bssw-preq-apptainer-heading"></span><span id="bssw-preq-apptainer--signal"></span><span id="bssw-preq-apptainer--likely-causes"></span><span id="bssw-preq-apptainer--recovery-steps"></span><span id="bssw-preq-apptainer--verify-the-recovery"></span><span id="bssw-preq-apptainer--escalate"></span>
+<p class="diagnostic-earlier-name" id="bssw-prereq-apptainer">Older versions of the workflow print <code>BSSW-PREQ-APPTAINER</code> instead. Even older versions print <code>BSSW-PREREQ-APPTAINER</code>.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-apptainer">Link to L2C-PREQ-APPTAINER</a></p>
 
-### Signal {#bssw-preq-apptainer--signal}
-The job, or `container/acquire.sh`, prints `BSSW-PREQ-APPTAINER` and exits with code 65. It could not find `apptainer`, or the command you set in `BSSW_APPTAINER_CMD`, on the node where it ran.
+### Signal {#l2c-preq-apptainer--signal}
+The job, or `container/acquire.sh`, prints `L2C-PREQ-APPTAINER` and exits with code 65. It could not run `apptainer`, or the command you set in `L2C_APPTAINER_CMD`, on the node where it ran: the command was not found, or `apptainer --version` failed, for example in a wrapper whose module load fails.
 
-### Likely causes {#bssw-preq-apptainer--likely-causes}
+### Likely causes {#l2c-preq-apptainer--likely-causes}
 Apptainer comes from a module that was not loaded where the script ran, or the compute nodes provide different software from the login node. Under PBS, a module you load before `qsub` does not reach the job unless you add `-V`. Or your center provides another container runtime.
 
-### Recovery steps {#bssw-preq-apptainer--recovery-steps}
+### Recovery steps {#l2c-preq-apptainer--recovery-steps}
 1. Start an interactive job as in [Check the prerequisites](/start/#check-the-prerequisites) (under PBS, `qsub -I` with your account and queue). Load your center's Apptainer module if it has one, then run `command -v apptainer`. It prints the full path of `apptainer` on the compute node.
-2. In a new interactive job, without loading the module, run `<that path> --version`. If it works, pass the path as `BSSW_APPTAINER_CMD` in your `--export` list, or your `qsub -v` list. If it fails, set `BSSW_APPTAINER_CMD` to a small wrapper script that loads the module and then runs `apptainer`.
+2. In a new interactive job, without loading the module, run `<that path> --version`. If it works, pass the path as `L2C_APPTAINER_CMD` in your `--export` list, or your `qsub -v` list. If it fails, set `L2C_APPTAINER_CMD` to a small wrapper script that loads the module and then runs `apptainer`.
 3. For `acquire.sh`, load the module in the shell where you run it.
 
 **Warning:** Use the Apptainer your center provides. Do not install a container runtime that needs root access or a background service.
 
-### Verify the recovery {#bssw-preq-apptainer--verify-the-recovery}
-Inside a job, `command -v apptainer` and `apptainer --version` both work, and the next job no longer prints `BSSW-PREQ-APPTAINER`.
+### Verify the recovery {#l2c-preq-apptainer--verify-the-recovery}
+Inside a job, `command -v apptainer` and `apptainer --version` both work, and the next job no longer prints `L2C-PREQ-APPTAINER`.
 
-### Escalate {#bssw-preq-apptainer--escalate}
+### Escalate {#l2c-preq-apptainer--escalate}
 Ask your center's support how batch jobs should get Apptainer. If your center offers Charliecloud instead, [Module 5](/guide/apptainer-and-charliecloud/) shows the launch line; running this example with Charliecloud is Designed, not run.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-command">
+<details class="diagnostic-entry" id="l2c-preq-command">
 <summary>
 
-## `BSSW-PREQ-COMMAND` <span class="diagnostic-exit">exit 66</span> A required helper command is missing {#bssw-preq-command-heading}
+## `L2C-PREQ-COMMAND` <span class="diagnostic-exit">exit 66</span> A required helper command is missing {#l2c-preq-command-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-preq-command">Link to BSSW-PREQ-COMMAND</a></p>
-### Signal {#bssw-preq-command--signal}
-The job, or `container/acquire.sh`, prints `BSSW-PREQ-COMMAND` and exits with code 66. The SHA-256 command the workflow uses (`sha256sum` by default) is not available, or `python3` is missing when you run `acquire.sh`.
+<span id="bssw-preq-command"></span><span id="bssw-preq-command-heading"></span><span id="bssw-preq-command--signal"></span><span id="bssw-preq-command--likely-causes"></span><span id="bssw-preq-command--recovery-steps"></span><span id="bssw-preq-command--verify-the-recovery"></span><span id="bssw-preq-command--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-PREQ-COMMAND</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-command">Link to L2C-PREQ-COMMAND</a></p>
+### Signal {#l2c-preq-command--signal}
+The job, or `container/acquire.sh`, prints `L2C-PREQ-COMMAND` and exits with code 66. The job prints `sha256sum was not found on the compute node`. When you run `acquire.sh`, the ID can also mean that `python3` is missing.
 
-### Likely causes {#bssw-preq-command--likely-causes}
-The command is not on the compute node's path, or your center provides it under another name or module.
+### Likely causes {#l2c-preq-command--likely-causes}
+`sha256sum` is not on the compute node's path, or your center provides it in a module.
 
-### Recovery steps {#bssw-preq-command--recovery-steps}
+### Recovery steps {#l2c-preq-command--recovery-steps}
 1. Run `command -v sha256sum` inside a job on the compute node.
-2. If your center uses another command, set `BSSW_SHA256_CMD` to it. It must print the digest first, then the file name.
+2. If your center provides `sha256sum` in a module, load it in a way jobs get it, or ask your center's support.
 3. For `acquire.sh`, load a module that provides `python3`, then run it again.
 
 **Warning:** Do not skip the checksum steps to get past this error.
 
-### Verify the recovery {#bssw-preq-command--verify-the-recovery}
+### Verify the recovery {#l2c-preq-command--verify-the-recovery}
 The command is found inside a job, and the next submission passes the prerequisite checks.
 
-### Escalate {#bssw-preq-command--escalate}
+### Escalate {#l2c-preq-command--escalate}
 Ask center support which checksum tool is supported on compute nodes.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-value">
+<details class="diagnostic-entry" id="l2c-preq-value">
 <summary>
 
-## `BSSW-PREQ-VALUE` <span class="diagnostic-exit">exit 67</span> An adapter value is out of bounds {#bssw-preq-value-heading}
+## `L2C-PREQ-VALUE` <span class="diagnostic-exit">exit 67</span> An adapter value is out of bounds {#l2c-preq-value-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-preq-value">Link to BSSW-PREQ-VALUE</a></p>
-### Signal {#bssw-preq-value--signal}
-The job prints `BSSW-PREQ-VALUE` and exits with code 67. The message names the value: `WORKER_COUNT` must be a whole number from 1 to 16, `TASK_COUNT` from 1 to 256, `READINESS_TIMEOUT` from 1 to 300, and `CLEANUP_TIMEOUT` from 1 to 60.
+<span id="bssw-preq-value"></span><span id="bssw-preq-value-heading"></span><span id="bssw-preq-value--signal"></span><span id="bssw-preq-value--likely-causes"></span><span id="bssw-preq-value--recovery-steps"></span><span id="bssw-preq-value--verify-the-recovery"></span><span id="bssw-preq-value--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-PREQ-VALUE</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-value">Link to L2C-PREQ-VALUE</a></p>
+### Signal {#l2c-preq-value--signal}
+The job prints `L2C-PREQ-VALUE` and exits with code 67. The message names the value: `L2C_WORKER_COUNT` must be a whole number from 1 to 16, `L2C_TASK_COUNT` from 1 to 256, `L2C_READINESS_TIMEOUT` from 1 to 300, and `L2C_CLEANUP_TIMEOUT` from 1 to 60.
 
-### Likely causes {#bssw-preq-value--likely-causes}
-The value passed through `--export`, or `qsub -v` under PBS, is not a whole number, is empty, or is outside its range.
+### Likely causes {#l2c-preq-value--likely-causes}
+The value passed through `--export`, or `qsub -v` under PBS, is not a whole number, is empty, or is outside its range. Or a setting is still named `BSSW_...`: the job stops with this ID and the message says the name "is no longer read: settings now start with L2C_". An old unprefixed name, for example `READINESS_TIMEOUT`, does not stop the job: it is ignored, and the job prints a WARNING line. The check covers every variable in the job's environment whose name starts with `BSSW_`, even one set for another tool; unset it before you submit (in bash, `unset ${!BSSW_@}`).
 
-### Recovery steps {#bssw-preq-value--recovery-steps}
+### Recovery steps {#l2c-preq-value--recovery-steps}
 1. Read which value the message names.
 2. Correct it in your `sbatch --export=...` list, or your `qsub -v` list.
 3. Submit again.
 
+Write each number without a leading zero: `08` is rejected, because bash would read it as octal. `L2C_READINESS_TIMEOUT` is also each example worker's deadline for its whole run, checked between requests: the template passes it as `--max-wait`. The image's programs enforce the same upper bounds as the template (`L2C_TASK_COUNT` at most 256 in `bin/common.py`; `L2C_READINESS_TIMEOUT` at most 300 in `bin/readiness.py` and `bin/worker.py`), so raising a bound means editing those files and rebuilding the image.
+
 **Warning:** Do not edit the bounds in the script. They keep a run small enough for a shared node.
 
-### Verify the recovery {#bssw-preq-value--verify-the-recovery}
+### Verify the recovery {#l2c-preq-value--verify-the-recovery}
 The next submission gets past the prerequisite checks.
 
-### Escalate {#bssw-preq-value--escalate}
+### Escalate {#l2c-preq-value--escalate}
 If you need larger values, ask your center whether the node and partition allow them first.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-image">
+<details class="diagnostic-entry" id="l2c-preq-image">
 <summary>
 
-## `BSSW-PREQ-IMAGE` <span class="diagnostic-exit">exit 68</span> The container image is missing or unsafe {#bssw-preq-image-heading}
+## `L2C-PREQ-IMAGE` <span class="diagnostic-exit">exit 68</span> The container image is missing or unsafe {#l2c-preq-image-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-preq-image">Link to BSSW-PREQ-IMAGE</a></p>
-### Signal {#bssw-preq-image--signal}
-The job prints `BSSW-PREQ-IMAGE` and exits with code 68. The image file is missing, is not a regular file, or its checksum record is missing, unreadable, or invalid. `container/acquire.sh` prints the same ID when its acquisition metadata is invalid.
+<span id="bssw-preq-image"></span><span id="bssw-preq-image-heading"></span><span id="bssw-preq-image--signal"></span><span id="bssw-preq-image--likely-causes"></span><span id="bssw-preq-image--recovery-steps"></span><span id="bssw-preq-image--verify-the-recovery"></span><span id="bssw-preq-image--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-PREQ-IMAGE</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-image">Link to L2C-PREQ-IMAGE</a></p>
+### Signal {#l2c-preq-image--signal}
+The job prints `L2C-PREQ-IMAGE` and exits with code 68. The message says the image file was not found (`L2C_IMAGE_PATH`), or that the image checksum file is missing or is not a SHA-256 line (`L2C_IMAGE_SHA256_FILE`). `container/acquire.sh` prints the same ID when its acquisition metadata is invalid.
 
-### Likely causes {#bssw-preq-image--likely-causes}
-The image has not been built yet, `IMAGE_PATH` is a relative path that Slurm's copy of the script cannot resolve, the path is a symbolic link, or the `.sha256` file next to the image is absent. Under PBS, `qsub` ran outside the workflow folder, so the default image path points into the folder you submitted from, or a relative path was resolved from your home folder.
+### Likely causes {#l2c-preq-image--likely-causes}
+The image has not been built yet, or the `.sha256` file next to the image is absent. Under Slurm, `L2C_IMAGE_PATH` is a relative path, or you submitted from the wrong folder, so the path points to a place that does not exist. Under PBS, `qsub` ran outside the workflow folder, so the default image path points into the folder you submitted from, or a relative path was resolved from your home folder. A symbolic link to the image is accepted: the checksum pins the content.
 
-### Recovery steps {#bssw-preq-image--recovery-steps}
+### Recovery steps {#l2c-preq-image--recovery-steps}
 1. Run `workflows/baseline-slurm-apptainer/container/acquire.sh` where your center allows image builds.
-2. Pass `IMAGE_PATH` as an absolute path in `--export`. Under PBS, run `qsub` from `workflows/baseline-slurm-apptainer`, or pass the path with `qsub -v` as in [Submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs).
-3. Confirm the image is a regular file, not a link, and that `<image>.sha256` holds one 64-character digest.
+2. Submit from `workflows/baseline-slurm-apptainer` (with `sbatch` or `qsub`), so the job finds the image there, or pass `L2C_IMAGE_PATH` as an absolute path (`--export` or `qsub -v`).
+3. Confirm the image file exists and that `<image>.sha256` holds one 64-character digest.
 
-**Warning:** Do not point `IMAGE_PATH` at an image you did not build or obtain through your center.
+**Warning:** Do not point `L2C_IMAGE_PATH` at an image you did not build or obtain through your center.
 
-### Verify the recovery {#bssw-preq-image--verify-the-recovery}
+### Verify the recovery {#l2c-preq-image--verify-the-recovery}
 The next submission gets past the image checks and starts the coordinator.
 
-### Escalate {#bssw-preq-image--escalate}
+### Escalate {#l2c-preq-image--escalate}
 Ask center support whether image builds are allowed on login nodes or need a build node.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-input">
+<details class="diagnostic-entry" id="l2c-preq-input">
 <summary>
 
-## `BSSW-PREQ-INPUT` <span class="diagnostic-exit">exit 69 or 73</span> The input or expected results are unusable {#bssw-preq-input-heading}
+## `L2C-PREQ-INPUT` <span class="diagnostic-exit">exit 69 or 73</span> The input or expected results are unusable {#l2c-preq-input-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-preq-input">Link to BSSW-PREQ-INPUT</a></p>
-### Signal {#bssw-preq-input--signal}
-The job prints `BSSW-PREQ-INPUT` and exits with code 69 or 73. Code 69 means the input or expected-results file is missing or unsafe, or its checksum record is missing, unreadable, or invalid. Code 73 means the input check failed: the input did not pass the schema or bounds check, or the container that runs the check did not start.
+<span id="bssw-preq-input"></span><span id="bssw-preq-input-heading"></span><span id="bssw-preq-input--signal"></span><span id="bssw-preq-input--likely-causes"></span><span id="bssw-preq-input--recovery-steps"></span><span id="bssw-preq-input--verify-the-recovery"></span><span id="bssw-preq-input--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-PREQ-INPUT</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-input">Link to L2C-PREQ-INPUT</a></p>
+### Signal {#l2c-preq-input--signal}
+The job prints `L2C-PREQ-INPUT` and exits with code 69 or 73. Code 69 means the input or expected-results file was not found (`L2C_INPUT_PATH`, `L2C_EXPECTED_PATH`), the input checksum file is missing or is not a SHA-256 line (`L2C_INPUT_SHA256_FILE`), or the workflow folder is unknown. Code 73 means the input check failed: the input did not pass the schema or bounds check, or the container that runs the check did not start.
 
-### Likely causes {#bssw-preq-input--likely-causes}
-`INPUT_PATH`, `EXPECTED_PATH`, or `INPUT_SHA256_FILE` is a relative path that Slurm's copy of the script cannot resolve. Under PBS, `qsub` ran outside the workflow folder, so the default paths point into the folder you submitted from, or a relative path was resolved from your home folder. If the message says the workflow folder is unknown, the job had neither `PBS_O_WORKDIR` nor `BSSW_WORKFLOW_ROOT`; set `BSSW_WORKFLOW_ROOT` to the workflow folder. For code 73, `inputs/tasks.json` does not follow the task format, repeats a task id, or holds a different number of tasks than `TASK_COUNT`. The input check is also the job’s first container start, so code 73 can mean that Apptainer could not start the image or bind the run folder.
+### Likely causes {#l2c-preq-input--likely-causes}
+Both templates find the workflow folder from where you submitted (`SLURM_SUBMIT_DIR` under Slurm, `PBS_O_WORKDIR` under PBS) or from `L2C_WORKFLOW_ROOT`. If you submitted from another folder, the default paths point to the wrong place. Under Slurm, a relative `L2C_INPUT_PATH`, `L2C_EXPECTED_PATH` or `L2C_INPUT_SHA256_FILE` is read from that folder too; under PBS the job starts in your home folder, so a relative path resolves there. If the message says `the workflow folder is unknown: run sbatch from it or set L2C_WORKFLOW_ROOT` (`qsub` under PBS), the job had neither; set `L2C_WORKFLOW_ROOT` to the workflow folder. A symbolic link to an input file is accepted: the checksum pins the content. For code 73, `inputs/tasks.json` does not follow the task format, repeats a task id, or holds a different number of tasks than `L2C_TASK_COUNT`. The input check is also the job’s first container start, so code 73 can mean that Apptainer could not start the image or bind the run folder. Or the image was built by a release before v0.5.0: its programs are in `/opt/bssw/bin`, and `logs/input-validation.log` says it cannot open `/opt/l2c/bin/validate_input.py`.
 
-### Recovery steps {#bssw-preq-input--recovery-steps}
-1. Pass all three paths as absolute paths in `--export`, as shown in [Run the example](/start/#submit-the-job). Under PBS, run `qsub` from `workflows/baseline-slurm-apptainer`, or pass the paths with `qsub -v` as in [Submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs).
-2. For code 73, read `logs/input-validation.log` in the run folder. An Apptainer error there, rather than a message about the input, means the container did not start: check that `IMAGE_PATH` names the image you built in [Get the container image](/start/#get-the-container-image). Then, in an interactive job on a compute node, start the image the way the job does: `apptainer exec --cleanenv --bind <scratch root>:/work <image path> python3 -c 'print(1)'`. It prints `1` when the image starts and the bind works; otherwise its message names the problem.
+### Recovery steps {#l2c-preq-input--recovery-steps}
+1. Run `sbatch` (under PBS, `qsub`) from `workflows/baseline-slurm-apptainer`, or set `L2C_WORKFLOW_ROOT` to that folder, as shown in [Run the example](/start/#submit-the-job) and [Submit under PBS](/guide/slurm-and-pbs-templates/#submit-under-pbs). If you pass a path variable yourself, give an absolute path.
+2. For code 73, read `logs/input-validation.log` in the run folder. An Apptainer error there, rather than a message about the input, means the container did not start: check that `L2C_IMAGE_PATH` names the image you built in [Get the container image](/start/#get-the-container-image). Then, in an interactive job on a compute node, start the image the way the job does: `apptainer exec --cleanenv --bind <scratch root>:/work <image path> python3 -c 'print(1)'`. It prints `1` when the image starts and the bind works; otherwise its message names the problem. If the log says it cannot open `/opt/l2c/bin/validate_input.py`, the image predates v0.5.0: build it again with `container/acquire.sh`.
 3. Make sure the file has `schemaVersion` 1, a `tasks` list, and for each task an `id` and a `payload` holding only `message` and `repeat`, with unique ids.
-4. Set `TASK_COUNT` to the number of tasks in the file.
+4. Set `L2C_TASK_COUNT` to the number of tasks in the file. The log calls it `TASK_COUNT`.
 
 **Warning:** Treat input as data only. Never put shell syntax in it.
 
-### Verify the recovery {#bssw-preq-input--verify-the-recovery}
+### Verify the recovery {#l2c-preq-input--verify-the-recovery}
 The validation step passes and the coordinator starts.
 
-### Escalate {#bssw-preq-input--escalate}
+### Escalate {#l2c-preq-input--escalate}
 If the input is generated by another tool, report the failing sanitized `logs/input-validation.log` through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-integrity-input">
+<details class="diagnostic-entry" id="l2c-integrity-input">
 <summary>
 
-## `BSSW-INTEGRITY-INPUT` <span class="diagnostic-exit">exit 70</span> The input checksum does not match {#bssw-integrity-input-heading}
+## `L2C-INTEGRITY-INPUT` <span class="diagnostic-exit">exit 70</span> The input checksum does not match {#l2c-integrity-input-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-integrity-input">Link to BSSW-INTEGRITY-INPUT</a></p>
-### Signal {#bssw-integrity-input--signal}
-The job prints `BSSW-INTEGRITY-INPUT` and exits with code 70. The input's SHA-256 could not be calculated, does not match the recorded value, or the job's private copy of the input failed the same check.
+<span id="bssw-integrity-input"></span><span id="bssw-integrity-input-heading"></span><span id="bssw-integrity-input--signal"></span><span id="bssw-integrity-input--likely-causes"></span><span id="bssw-integrity-input--recovery-steps"></span><span id="bssw-integrity-input--verify-the-recovery"></span><span id="bssw-integrity-input--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-INTEGRITY-INPUT</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-integrity-input">Link to L2C-INTEGRITY-INPUT</a></p>
+### Signal {#l2c-integrity-input--signal}
+The job prints `L2C-INTEGRITY-INPUT` and exits with code 70. The SHA-256 of the job's own copy of the input could not be calculated, or does not match the value in `L2C_INPUT_SHA256_FILE`.
 
-### Likely causes {#bssw-integrity-input--likely-causes}
+### Likely causes {#l2c-integrity-input--likely-causes}
 The input file was edited without updating its checksum record, or it was changed or truncated in transit.
 
-### Recovery steps {#bssw-integrity-input--recovery-steps}
+### Recovery steps {#l2c-integrity-input--recovery-steps}
 1. From the workflow directory, run `(cd inputs && sha256sum -c tasks.json.sha256)`.
 2. If you edited the input on purpose, create a new checksum record with your SHA-256 tool and keep the `tasks.json` file name in it.
 3. If you did not edit it, restore the file from the release.
 
 **Warning:** Do not edit the checksum record just to make the check pass.
 
-### Verify the recovery {#bssw-integrity-input--verify-the-recovery}
+### Verify the recovery {#l2c-integrity-input--verify-the-recovery}
 `sha256sum -c` prints `tasks.json: OK`, and the next submission gets past the integrity checks.
 
-### Escalate {#bssw-integrity-input--escalate}
+### Escalate {#l2c-integrity-input--escalate}
 Report the problem through [support](/about/support/) if a restored file still fails.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-integrity-image">
+<details class="diagnostic-entry" id="l2c-integrity-image">
 <summary>
 
-## `BSSW-INTEGRITY-IMAGE` <span class="diagnostic-exit">exit 71</span> The image checksum does not match {#bssw-integrity-image-heading}
+## `L2C-INTEGRITY-IMAGE` <span class="diagnostic-exit">exit 71</span> The image checksum does not match {#l2c-integrity-image-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-integrity-image">Link to BSSW-INTEGRITY-IMAGE</a></p>
-### Signal {#bssw-integrity-image--signal}
-The job prints `BSSW-INTEGRITY-IMAGE` and exits with code 71. The image's SHA-256 could not be calculated or does not match the recorded value. `container/acquire.sh` prints the same ID if its definition and registry record are not tied to the same digest.
+<span id="bssw-integrity-image"></span><span id="bssw-integrity-image-heading"></span><span id="bssw-integrity-image--signal"></span><span id="bssw-integrity-image--likely-causes"></span><span id="bssw-integrity-image--recovery-steps"></span><span id="bssw-integrity-image--verify-the-recovery"></span><span id="bssw-integrity-image--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-INTEGRITY-IMAGE</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-integrity-image">Link to L2C-INTEGRITY-IMAGE</a></p>
+### Signal {#l2c-integrity-image--signal}
+The job prints `L2C-INTEGRITY-IMAGE` and exits with code 71. The image's SHA-256 could not be calculated or does not match the recorded value. `container/acquire.sh` prints the same ID if its definition and registry record are not tied to the same digest.
 
-### Likely causes {#bssw-integrity-image--likely-causes}
+### Likely causes {#l2c-integrity-image--likely-causes}
 The image was rebuilt or replaced after its checksum was recorded, or the file was damaged.
 
-### Recovery steps {#bssw-integrity-image--recovery-steps}
+### Recovery steps {#l2c-integrity-image--recovery-steps}
 1. Run `container/acquire.sh` again to build a fresh image and a fresh checksum record.
 2. If `acquire.sh` itself prints this ID, restore `container/Apptainer.def` and `container/image-lock.json` from the release.
 
 **Warning:** Do not edit the checksum record to match a different image.
 
-### Verify the recovery {#bssw-integrity-image--verify-the-recovery}
+### Verify the recovery {#l2c-integrity-image--verify-the-recovery}
 The next submission gets past the image checks.
 
-### Escalate {#bssw-integrity-image--escalate}
+### Escalate {#l2c-integrity-image--escalate}
 If a fresh build keeps failing, report the sanitized output through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-preq-storage">
+<details class="diagnostic-entry" id="l2c-preq-storage">
 <summary>
 
-## `BSSW-PREQ-STORAGE` <span class="diagnostic-exit">exit 72</span> Job-scoped storage check failed {#bssw-preq-storage-heading}
+## `L2C-PREQ-STORAGE` <span class="diagnostic-exit">exit 72</span> Job-scoped storage check failed {#l2c-preq-storage-heading}
 
 </summary>
 
-<p class="diagnostic-earlier-name" id="bssw-storage-unavailable">Older versions of the workflow print <code>BSSW-STORAGE-UNAVAILABLE</code> instead.</p>
-<p class="diagnostic-link"><a href="#bssw-preq-storage">Link to BSSW-PREQ-STORAGE</a></p>
+<span id="bssw-preq-storage"></span><span id="bssw-preq-storage-heading"></span><span id="bssw-preq-storage--signal"></span><span id="bssw-preq-storage--likely-causes"></span><span id="bssw-preq-storage--recovery-steps"></span><span id="bssw-preq-storage--verify-the-recovery"></span><span id="bssw-preq-storage--escalate"></span>
+<p class="diagnostic-earlier-name" id="bssw-storage-unavailable">Older versions of the workflow print <code>BSSW-PREQ-STORAGE</code> instead. Even older versions print <code>BSSW-STORAGE-UNAVAILABLE</code>.</p>
+<p class="diagnostic-link"><a href="#l2c-preq-storage">Link to L2C-PREQ-STORAGE</a></p>
 
-### Signal {#bssw-preq-storage--signal}
-The job prints `BSSW-PREQ-STORAGE` and exits with code 72. It could not make its private run folder, `bssw-<job id>`, under the scratch root: `BSSW_SCRATCH_ROOT`, or a temporary folder such as `TMPDIR` if you did not set it. The message says which check failed: the scratch root is not a writable folder or is a symbolic link, the run folder already exists, or a folder could not be created.
+### Signal {#l2c-preq-storage--signal}
+The job prints `L2C-PREQ-STORAGE` and exits with code 72. It could not make its private run folder, `l2c-<job id>`, under the scratch root, `L2C_SCRATCH_ROOT`, which the job requires. The message says which check failed: `L2C_SCRATCH_ROOT` is not set ("set L2C_SCRATCH_ROOT to a private folder that outlives the job"), the scratch folder does not exist or is not writable, the run folder `l2c-<job id>` could not be created (it may already exist), or the input files could not be copied into the run folder.
 
-### Likely causes {#bssw-preq-storage--likely-causes}
-`BSSW_SCRATCH_ROOT` names a folder that does not exist on the compute node, is a symbolic link, or is not writable by you. Or the file system is full, or you are over your quota. If the run folder already exists, an earlier run with the same job id left it, for example when the scheduler restarted the job.
+### Likely causes {#l2c-preq-storage--likely-causes}
+`L2C_SCRATCH_ROOT` is not set: the job has no fallback to `SLURM_TMPDIR`, `TMPDIR` or `/tmp`, because a scheduler's temporary folders may be shared with other jobs or deleted when the job ends. Or it names a folder that does not exist on the compute node or is not writable by you. A symbolic link to a folder is accepted. Or the file system is full, or you are over your quota, which can stop the input files from being copied. If the run folder already exists, an earlier run with the same job id left it, for example when the scheduler restarted the job.
 
-### Recovery steps {#bssw-preq-storage--recovery-steps}
+### Recovery steps {#l2c-preq-storage--recovery-steps}
 1. Read the message to see which check failed.
-2. Run the write test from [Check the prerequisites](/start/#check-the-prerequisites) on your scratch root, in an interactive job (under PBS, `qsub -I`) so that it runs on a compute node. Use the folder's real path, not a symbolic link: `readlink -f <path>` prints it.
-3. If a folder could not be created, check free space with `df -h <path>`, and your quota with your center's quota command.
-4. If the run folder already exists, copy out anything you need from it, then remove it or choose another scratch root.
+2. If `L2C_SCRATCH_ROOT` is not set, add it to your `--export` list, or your `qsub -v` list, with a private folder that outlives the job.
+3. Run the write test from [Check the prerequisites](/start/#check-the-prerequisites) on your scratch root, in an interactive job (under PBS, `qsub -I`) so that it runs on a compute node.
+4. If a folder could not be created or the input files could not be copied, check free space with `df -h <path>`, and your quota with your center's quota command.
+5. If the run folder already exists, copy out anything you need from it, then remove it or choose another scratch root.
 
 **Warning:** Do not use a folder that other users can write to as the scratch root.
 
-### Verify the recovery {#bssw-preq-storage--verify-the-recovery}
-The next job creates its run folder, `<scratch root>/bssw-<job id>/`, with a `logs/` folder inside.
+### Verify the recovery {#l2c-preq-storage--verify-the-recovery}
+The next job creates its run folder, `<scratch root>/l2c-<job id>/`, with a `logs/` folder inside.
 
-### Escalate {#bssw-preq-storage--escalate}
+### Escalate {#l2c-preq-storage--escalate}
 Ask your center's support which folder jobs should use for scratch.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-coordinator-exit">
+<details class="diagnostic-entry" id="l2c-coordinator-exit">
 <summary>
 
-## `BSSW-COORDINATOR-EXIT` <span class="diagnostic-exit">exit 74</span> The coordinator stopped early {#bssw-coordinator-exit-heading}
+## `L2C-COORDINATOR-EXIT` <span class="diagnostic-exit">exit 74</span> The coordinator stopped early {#l2c-coordinator-exit-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-coordinator-exit">Link to BSSW-COORDINATOR-EXIT</a></p>
-### Signal {#bssw-coordinator-exit--signal}
-The job prints `BSSW-COORDINATOR-EXIT` and exits with code 74. The coordinator exited before it published its address, published an invalid address, exited right after becoming ready, or exited before the results were checked.
+<span id="bssw-coordinator-exit"></span><span id="bssw-coordinator-exit-heading"></span><span id="bssw-coordinator-exit--signal"></span><span id="bssw-coordinator-exit--likely-causes"></span><span id="bssw-coordinator-exit--recovery-steps"></span><span id="bssw-coordinator-exit--verify-the-recovery"></span><span id="bssw-coordinator-exit--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-COORDINATOR-EXIT</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-coordinator-exit">Link to L2C-COORDINATOR-EXIT</a></p>
+### Signal {#l2c-coordinator-exit--signal}
+The job prints `L2C-COORDINATOR-EXIT` and exits with code 74. The coordinator exited before it published its address, published an invalid address, exited right after becoming ready, or exited before the results were checked.
 
-### Likely causes {#bssw-coordinator-exit--likely-causes}
+### Likely causes {#l2c-coordinator-exit--likely-causes}
 The image or input is wrong, the coordinator could not write its files in the run folder, or the job ran out of time or resources.
 
-### Recovery steps {#bssw-coordinator-exit--recovery-steps}
-1. Open `logs/coordinator.log` in the run folder (`<scratch root>/bssw-<job id>/logs/`).
+### Recovery steps {#l2c-coordinator-exit--recovery-steps}
+1. Open `logs/coordinator.log` in the run folder (`<scratch root>/l2c-<job id>/logs/`).
 2. Fix the cause the log shows: image, input, or a scratch path that is not writable.
 3. If the coordinator stopped mid-run, compare the job's elapsed time with its time limit.
 
 **Warning:** Do not restart only the workers. A run needs the whole sequence from the start.
 
-### Verify the recovery {#bssw-coordinator-exit--verify-the-recovery}
+### Verify the recovery {#l2c-coordinator-exit--verify-the-recovery}
 A new run passes the readiness gate and keeps the coordinator running until the results are checked.
 
-### Escalate {#bssw-coordinator-exit--escalate}
+### Escalate {#l2c-coordinator-exit--escalate}
 Report sanitized coordinator logs through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-ready-timeout">
+<details class="diagnostic-entry" id="l2c-ready-timeout">
 <summary>
 
-## `BSSW-READY-TIMEOUT` <span class="diagnostic-exit">exit 75</span> Coordinator did not become ready {#bssw-ready-timeout-heading}
+## `L2C-READY-TIMEOUT` <span class="diagnostic-exit">exit 75</span> Coordinator did not become ready {#l2c-ready-timeout-heading}
 
 </summary>
 
-<p class="diagnostic-earlier-name" id="bssw-readiness-timeout">Older versions of the workflow print <code>BSSW-READINESS-TIMEOUT</code> instead.</p>
-<p class="diagnostic-link"><a href="#bssw-ready-timeout">Link to BSSW-READY-TIMEOUT</a></p>
+<span id="bssw-ready-timeout"></span><span id="bssw-ready-timeout-heading"></span><span id="bssw-ready-timeout--signal"></span><span id="bssw-ready-timeout--likely-causes"></span><span id="bssw-ready-timeout--recovery-steps"></span><span id="bssw-ready-timeout--verify-the-recovery"></span><span id="bssw-ready-timeout--escalate"></span>
+<p class="diagnostic-earlier-name" id="bssw-readiness-timeout">Older versions of the workflow print <code>BSSW-READY-TIMEOUT</code> instead. Even older versions print <code>BSSW-READINESS-TIMEOUT</code>.</p>
+<p class="diagnostic-link"><a href="#l2c-ready-timeout">Link to L2C-READY-TIMEOUT</a></p>
 
-### Signal {#bssw-ready-timeout--signal}
-The job prints `BSSW-READY-TIMEOUT` and exits with code 75. The coordinator did not show that it was ready in time, so the job stopped it before any worker started.
+### Signal {#l2c-ready-timeout--signal}
+The job prints `L2C-READY-TIMEOUT` and exits with code 75. The coordinator did not show that it was ready in time, so the job stopped it before any worker started. The message says which wait ran out: `the coordinator did not publish its address within L2C_READINESS_TIMEOUT`, or `the coordinator did not give the expected /health answer within L2C_READINESS_TIMEOUT (see logs/readiness.log)`.
 
-The job waits up to `READINESS_TIMEOUT` seconds (30 by default) for the coordinator to write its address. Then it waits up to the same time again for the coordinator to answer a health check over [loopback](/about/glossary/#loopback): the answer must say `ready` and give the job's task count. If either wait runs out, the run stops here. Running out of the first wait is Tested on [Purdue Anvil](/applicability/m2-baseline-anvil-2026-10/), [NCAR Derecho](/applicability/m2-baseline-derecho-2026-12/) and [ALCF Polaris](/applicability/m2-baseline-polaris-2026-12/). Running out of the second wait is Shim-tested.
+The job waits up to `L2C_READINESS_TIMEOUT` seconds (30 by default) for the coordinator to write its address. Then it waits up to the same time again for the coordinator to answer a health check over [loopback](/about/glossary/#loopback): the answer must say `ready` and give the job's task count. If either wait runs out, the run stops here. Running out of the first wait is Tested on [Purdue Anvil](/applicability/m2-baseline-anvil-2026-12/) and [NCAR Derecho](/applicability/m2-baseline-derecho-2026-12b/). Running out of the second wait is Shim-tested.
 
-### Likely causes {#bssw-ready-timeout--likely-causes}
-`READINESS_TIMEOUT` is shorter than the time the coordinator needs to start on your node. Or the health check cannot reach the coordinator, because your center does not allow loopback connections on compute nodes. Or the coordinator started but is stuck and does not answer.
+### Likely causes {#l2c-ready-timeout--likely-causes}
+`L2C_READINESS_TIMEOUT` is shorter than the time the coordinator needs to start on your node. The wait for the address counts whole seconds, so it can end up to a second early. Or the health check cannot reach the coordinator, because your center does not allow loopback connections on compute nodes. Or the coordinator started but is stuck and does not answer.
 
-### Recovery steps {#bssw-ready-timeout--recovery-steps}
-1. Open the run folder's logs, in `<scratch root>/bssw-<job id>/logs/`.
-2. If there is no `readiness.log`, the coordinator did not write its address in time. Read `coordinator.log` and fix any error it shows. If it is empty, the coordinator had not finished starting: raise `READINESS_TIMEOUT` (1 to 300 seconds) in your `--export` list, or your `qsub -v` list, and submit again.
-3. If `readiness.log` says `coordinator semantic readiness timed out`, the coordinator wrote its address but did not answer the health check in time. Ask your center whether compute nodes allow loopback connections.
+### Recovery steps {#l2c-ready-timeout--recovery-steps}
+1. Open the run folder's logs, in `<scratch root>/l2c-<job id>/logs/`.
+2. If the message says the coordinator did not publish its address, it did not write its address in time. Read `coordinator.log` and fix any error it shows. If it is empty, the coordinator had not finished starting: raise `L2C_READINESS_TIMEOUT` (1 to 300 seconds) in your `--export` list, or your `qsub -v` list, and submit again.
+3. If the message mentions the `/health` answer, read `readiness.log`; it says `coordinator semantic readiness timed out`. The coordinator wrote its address but did not answer the health check in time. Ask your center whether compute nodes allow loopback connections.
 
 **Warning:** Do not replace the health check with a fixed wait, and do not remove its time limit.
 
-### Verify the recovery {#bssw-ready-timeout--verify-the-recovery}
+### Verify the recovery {#l2c-ready-timeout--verify-the-recovery}
 In the next run's `events.jsonl`, `coordinator-ready` comes before every `worker-start`.
 
-### Escalate {#bssw-ready-timeout--escalate}
+### Escalate {#l2c-ready-timeout--escalate}
 If your center allows loopback and the coordinator still never answers, report the sanitized `coordinator.log` and `readiness.log` through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-worker-exit">
+<details class="diagnostic-entry" id="l2c-worker-exit">
 <summary>
 
-## `BSSW-WORKER-EXIT` <span class="diagnostic-exit">exit 76</span> A worker step failed {#bssw-worker-exit-heading}
+## `L2C-WORKER-EXIT` <span class="diagnostic-exit">exit 76</span> A worker step failed {#l2c-worker-exit-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-worker-exit">Link to BSSW-WORKER-EXIT</a></p>
-### Signal {#bssw-worker-exit--signal}
-The job prints `BSSW-WORKER-EXIT` and exits with code 76. At least one worker ended with an error: a job step under Slurm, or a background process under PBS.
+<span id="bssw-worker-exit"></span><span id="bssw-worker-exit-heading"></span><span id="bssw-worker-exit--signal"></span><span id="bssw-worker-exit--likely-causes"></span><span id="bssw-worker-exit--recovery-steps"></span><span id="bssw-worker-exit--verify-the-recovery"></span><span id="bssw-worker-exit--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-WORKER-EXIT</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-worker-exit">Link to L2C-WORKER-EXIT</a></p>
+### Signal {#l2c-worker-exit--signal}
+The job prints `L2C-WORKER-EXIT` and exits with code 76. At least one worker ended with an error: a job step under Slurm, or a background process under PBS.
 
-### Likely causes {#bssw-worker-exit--likely-causes}
-The job does not have enough CPUs for the number of workers, your center restricts exclusive single-task job steps (Slurm), the worker could not reach the coordinator, or a worker ran longer than `READINESS_TIMEOUT`, which also limits each worker's run.
+### Likely causes {#l2c-worker-exit--likely-causes}
+The job does not have enough CPUs for the number of workers, your center restricts exclusive single-task job steps (Slurm), the worker could not reach the coordinator, or a worker ran longer than `L2C_READINESS_TIMEOUT`, which also limits each worker's run.
 
-### Recovery steps {#bssw-worker-exit--recovery-steps}
+### Recovery steps {#l2c-worker-exit--recovery-steps}
 1. Open the worker logs in the run folder's `logs/` directory. Each worker has its own log.
-2. The coordinator and each worker run as a step with one CPU of its own, so the job needs at least `WORKER_COUNT` + 1 CPUs. Make `--cpus-per-task` at least that, or lower the count. Under PBS the workers share the job's CPUs; make `ncpus` in `-l select` at least `WORKER_COUNT` + 1.
+2. The coordinator and each worker run as a step with one CPU of its own, so the job needs at least `L2C_WORKER_COUNT` + 1 CPUs. Make `--cpus-per-task` at least that, or lower the count. Under PBS the workers share the job's CPUs; make `ncpus` in `-l select` at least `L2C_WORKER_COUNT` + 1.
 3. If `srun` rejects the step (Slurm only), ask your center whether exclusive single-task steps are allowed.
-4. If a worker log ends with `worker exceeded bounded wait`, the workers did not finish within `READINESS_TIMEOUT`: raise it (1 to 300) in your `--export` list, or your `qsub -v` list, and submit again.
+4. If a worker log ends with `worker exceeded bounded wait`, the workers did not finish within `L2C_READINESS_TIMEOUT`: raise it (1 to 300) in your `--export` list, or your `qsub -v` list, and submit again.
 
 **Warning:** Do not remove the exclusive option from the step launcher to make it run.
 
-### Verify the recovery {#bssw-worker-exit--verify-the-recovery}
+### Verify the recovery {#l2c-worker-exit--verify-the-recovery}
 Every worker exits cleanly and the run reaches the verification step.
 
-### Escalate {#bssw-worker-exit--escalate}
+### Escalate {#l2c-worker-exit--escalate}
 Report sanitized worker logs and your center's step policy through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-verify-result">
+<details class="diagnostic-entry" id="l2c-verify-result">
 <summary>
 
-## `BSSW-VERIFY-RESULT` <span class="diagnostic-exit">exit 77</span> The results failed verification {#bssw-verify-result-heading}
+## `L2C-VERIFY-RESULT` <span class="diagnostic-exit">exit 77</span> The results failed verification {#l2c-verify-result-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-verify-result">Link to BSSW-VERIFY-RESULT</a></p>
-### Signal {#bssw-verify-result--signal}
-The job prints `BSSW-VERIFY-RESULT` and exits with code 77. The result schema, the count, the uniqueness, or the content did not pass verification, or the verifier did not create `result.json`. No success file is left behind.
+<span id="bssw-verify-result"></span><span id="bssw-verify-result-heading"></span><span id="bssw-verify-result--signal"></span><span id="bssw-verify-result--likely-causes"></span><span id="bssw-verify-result--recovery-steps"></span><span id="bssw-verify-result--verify-the-recovery"></span><span id="bssw-verify-result--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-VERIFY-RESULT</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-verify-result">Link to L2C-VERIFY-RESULT</a></p>
+### Signal {#l2c-verify-result--signal}
+The job prints `L2C-VERIFY-RESULT` and exits with code 77. The result schema, the count, the uniqueness, or the content did not pass verification, or the verifier did not create `result.json`. No success file is left behind.
 
-### Likely causes {#bssw-verify-result--likely-causes}
+### Likely causes {#l2c-verify-result--likely-causes}
 A worker produced a wrong or missing result, `expected/results.json` no longer matches your input or application, or the verifier is still the demonstration one after you changed the application.
 
-### Recovery steps {#bssw-verify-result--recovery-steps}
+### Recovery steps {#l2c-verify-result--recovery-steps}
 1. Read `logs/verification.log` in the run folder.
 2. Compare `results.json` with `expected.json` in the same folder.
 3. If you changed the application, replace `bin/verify.py` and `expected/results.json` with your own definition of correct.
 
 **Warning:** Do not create `result.json` by hand. It is the only success marker.
 
-### Verify the recovery {#bssw-verify-result--verify-the-recovery}
+### Verify the recovery {#l2c-verify-result--verify-the-recovery}
 A new run writes `result.json` with `"status": "success"`.
 
-### Escalate {#bssw-verify-result--escalate}
+### Escalate {#l2c-verify-result--escalate}
 Report the sanitized verification log through [support](/about/support/).
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-cleanup-signal">
+<details class="diagnostic-entry" id="l2c-cleanup-signal">
 <summary>
 
-## `BSSW-CLEANUP-SIGNAL` <span class="diagnostic-exit">exit 78</span> The job was stopped by a signal {#bssw-cleanup-signal-heading}
+## `L2C-CLEANUP-SIGNAL` <span class="diagnostic-exit">exit 78</span> The job was stopped by a signal {#l2c-cleanup-signal-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-cleanup-signal">Link to BSSW-CLEANUP-SIGNAL</a></p>
-### Signal {#bssw-cleanup-signal--signal}
-The job prints `BSSW-CLEANUP-SIGNAL` and exits with code 78. The job received a termination signal (terminate, interrupt or, under Slurm, hang-up) before it finished. No success file is left behind. If the stop came during the input check, the readiness probe or verification, the ID is written to that step’s log in the run folder’s `logs/` folder, not to the job output; `logs/diagnostic.log` records it in every case once the run folder exists.
+<span id="bssw-cleanup-signal"></span><span id="bssw-cleanup-signal-heading"></span><span id="bssw-cleanup-signal--signal"></span><span id="bssw-cleanup-signal--likely-causes"></span><span id="bssw-cleanup-signal--recovery-steps"></span><span id="bssw-cleanup-signal--verify-the-recovery"></span><span id="bssw-cleanup-signal--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-CLEANUP-SIGNAL</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-cleanup-signal">Link to L2C-CLEANUP-SIGNAL</a></p>
+### Signal {#l2c-cleanup-signal--signal}
+The job prints `L2C-CLEANUP-SIGNAL` and exits with code 78. The message is `the job was told to stop before it finished`. The job caught a terminate, interrupt or hang-up signal, under either scheduler, before it finished. No success file is left behind. The line always reaches the job output, even if the stop came during the input check, the readiness probe or verification, and the job records a failure event in `events.jsonl`.
 
-Under PBS, the scheduler does not report 78. Treat any PBS run whose `Exit_status` is not 0 as failed, whether or not this ID appears. In `qstat -x -f`, 256 or more means a signal ended the shell PBS started the job in (usually 271, after `qdel` or, on releases before OpenPBS 22.05, a wall-time stop), and a negative value, such as `-29` after a wall-time stop on OpenPBS 22.05 and later, means PBS itself ended the job or could not start it. The cleanup has until the queue’s `kill_delay` (10 seconds by default) before PBS forces anything still running to stop, which is why the PBS submit line passes `CLEANUP_TIMEOUT=5`; `qdel -W force` allows no cleanup at all.
+Under PBS, the scheduler does not report 78. Treat any PBS run whose `Exit_status` is not 0 as failed, whether or not this ID appears. In `qstat -x -f`, 256 or more means a signal ended the shell PBS started the job in (usually 271, after `qdel` or, on releases before OpenPBS 22.05, a wall-time stop), and a negative value, such as `-29` after a wall-time stop on OpenPBS 22.05 and later, means PBS itself ended the job or could not start it. The cleanup has until the queue’s `kill_delay` (10 seconds by default) before PBS forces anything still running to stop, which is why `L2C_CLEANUP_TIMEOUT` defaults to 5 seconds. Raise it only if Slurm’s `KillWait` or PBS’s `kill_delay` is longer, and keep it at least 5 seconds below `kill_delay`. `qdel -W force` allows no cleanup at all.
 
-### Likely causes {#bssw-cleanup-signal--likely-causes}
+### Likely causes {#l2c-cleanup-signal--likely-causes}
 Someone ran `scancel` (under PBS, `qdel`), or the job reached its wall-time limit. The wall-time signal path is **Designed, not run**.
 
-### Recovery steps {#bssw-cleanup-signal--recovery-steps}
+### Recovery steps {#l2c-cleanup-signal--recovery-steps}
 1. Run `sacct -j <job id> --format=JobID,State,Elapsed,Timelimit`.
 2. If the state is `TIMEOUT`, raise `#SBATCH --time` and submit again.
 3. If the state is `CANCELLED`, find out who cancelled it before you submit again.
-4. Under PBS, look for a line beginning `=>> PBS: job killed: walltime` in `bssw-baseline.o<number>`, or, if your center keeps job history, for `Exit_status = -29` in `qstat -x -f <job id>` (OpenPBS 22.05 and later; older releases show 271, the same as after `qdel`). If the job ran out of time, raise `-l walltime=` and submit again.
+4. Under PBS, look for a line beginning `=>> PBS: job killed: walltime` in `l2c-baseline.o<number>`, or, if your center keeps job history, for `Exit_status = -29` in `qstat -x -f <job id>` (OpenPBS 22.05 and later; older releases show 271, the same as after `qdel`). If the job ran out of time, raise `-l walltime=` and submit again.
 
 **Warning:** Do not count partial files in the run folder as results.
 
-### Verify the recovery {#bssw-cleanup-signal--verify-the-recovery}
+### Verify the recovery {#l2c-cleanup-signal--verify-the-recovery}
 A new run finishes before its time limit and writes `result.json`.
 
-### Escalate {#bssw-cleanup-signal--escalate}
+### Escalate {#l2c-cleanup-signal--escalate}
 If the scheduler ended the job without a request from you, ask center support for the reason.
 
 </details>
 
-<details class="diagnostic-entry" id="bssw-cleanup-child">
+<details class="diagnostic-entry" id="l2c-cleanup-child">
 <summary>
 
-## `BSSW-CLEANUP-CHILD` <span class="diagnostic-exit">exit 79</span> Cleanup could not send a stop signal {#bssw-cleanup-child-heading}
+## `L2C-CLEANUP-CHILD` <span class="diagnostic-exit">exit 79</span> Cleanup could not send a stop signal {#l2c-cleanup-child-heading}
 
 </summary>
 
-<p class="diagnostic-link"><a href="#bssw-cleanup-child">Link to BSSW-CLEANUP-CHILD</a></p>
-### Signal {#bssw-cleanup-child--signal}
-The job prints `BSSW-CLEANUP-CHILD` and exits with code 79. During cleanup, the command that stops a service failed for at least one service that was still running (a job step under Slurm, a background process under PBS), so the script cannot be sure every service stopped. It removes any success file. Exit 79 replaces the exit status the job would otherwise have ended with.
+<span id="bssw-cleanup-child"></span><span id="bssw-cleanup-child-heading"></span><span id="bssw-cleanup-child--signal"></span><span id="bssw-cleanup-child--likely-causes"></span><span id="bssw-cleanup-child--recovery-steps"></span><span id="bssw-cleanup-child--verify-the-recovery"></span><span id="bssw-cleanup-child--escalate"></span>
+<p class="diagnostic-earlier-name">Older versions of the workflow print <code>BSSW-CLEANUP-CHILD</code> instead.</p>
+<p class="diagnostic-link"><a href="#l2c-cleanup-child">Link to L2C-CLEANUP-CHILD</a></p>
+### Signal {#l2c-cleanup-child--signal}
+The job prints `L2C-CLEANUP-CHILD` and exits with code 79. The message is `cleanup could not stop every step it started` under Slurm, and `cleanup could not stop every process it started` under PBS. During cleanup, the command that stops a service failed for at least one service that was still running (a job step under Slurm, a background process under PBS), so the script cannot be sure every service stopped. It removes any success file. Exit 79 replaces the exit status the job would otherwise have ended with.
 
-### Likely causes {#bssw-cleanup-child--likely-causes}
-The `kill` command the script uses could not signal one of the services. If you set `BSSW_KILL_CMD`, the command it names failed. A service that only needs longer to stop does not cause this: the script forces it to stop after `CLEANUP_TIMEOUT` seconds and prints no ID for that. This ID’s own path, where the command for the polite stop fails and the forced stop then ends the step, is **Shim-tested**.
+### Likely causes {#l2c-cleanup-child--likely-causes}
+The `kill` command the script uses could not signal one of the services. A service that only needs longer to stop does not cause this: the script forces it to stop after `L2C_CLEANUP_TIMEOUT` seconds and prints no ID for that. This ID’s own path, where the command for the polite stop fails and the forced stop then ends the step, is **Shim-tested**.
 
-### Recovery steps {#bssw-cleanup-child--recovery-steps}
+### Recovery steps {#l2c-cleanup-child--recovery-steps}
 1. Check for leftover steps with `squeue -u $USER` and `sacct -j <job id>`, and cancel any that remain with `scancel <job id>`. Under PBS, `qstat -u $USER` shows whether the job is still listed, and `qdel <job id>` removes it.
-2. Look earlier in the job’s output for another `BSSW-` ID. If there is one, the run had already failed before cleanup: fix that first, using its entry.
-3. If you set `BSSW_KILL_CMD`, remove it so the script uses the system’s `kill`, and run the job again.
+2. Look earlier in the job’s output for another `L2C-` ID. If there is one, the run had already failed before cleanup: fix that first, using its entry.
+3. Run the job again.
 
 **Warning:** Do not treat a run that ended with this code as a success, even if `results.json` exists.
 
-### Verify the recovery {#bssw-cleanup-child--verify-the-recovery}
+### Verify the recovery {#l2c-cleanup-child--verify-the-recovery}
 A new run ends with exit code 0 and no leftover steps.
 
-### Escalate {#bssw-cleanup-child--escalate}
+### Escalate {#l2c-cleanup-child--escalate}
 Report the sanitized logs through [support](/about/support/).
 
 </details>

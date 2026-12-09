@@ -1,6 +1,6 @@
 # Laptop to Cluster
 
-A guide and runnable examples for moving a Docker Compose stack onto a Slurm cluster with Apptainer. The Slurm template was tested on Purdue Anvil, and the PBS template on NCAR Derecho and ALCF Polaris.
+A guide and runnable examples for moving a Docker Compose stack onto a Slurm cluster with Apptainer. The Slurm template was tested on Purdue Anvil, and the PBS template on NCAR Derecho; an earlier revision of the PBS template also ran on ALCF Polaris.
 
 ## What's here
 

@@ -1,7 +1,7 @@
 ---
 title: "Translate a Compose file"
 description: "See what each part of your Compose file becomes on a cluster, then edit the example job to run your own services."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 l2c:
   kindLine: "Module 3 · Reading · about 25 min"
 ---
@@ -43,7 +43,7 @@ Then flag anything that has no direct cluster equivalent.
 
 - **`restart:` policies.** Nothing restarts a service that dies. The allocation ends instead, so decide how a failure should show up.
 - **Service DNS names.** Services on one node reach each other on loopback (127.0.0.1), at a port the coordinator picks and writes to a file. A name like `db` becomes an address read from that file.
-- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes, or set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
+- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes: `L2C_SCRATCH_ROOT` outlives the job, but your center may still purge it.
 - **Root entrypoints.** Rootless runtimes cannot change file ownership, bind privileged ports or switch users. An image that assumes root needs a different entrypoint.
 - **Ports meant for other people.** Nothing outside the node reaches your services unless your center approves a path.
 - **GPUs.** A GPU is a scheduler request plus a runtime flag. The example job has no GPU step, so treat that part as Designed, not run.
@@ -52,7 +52,7 @@ Then flag anything that has no direct cluster equivalent.
 
 For each construct in your Compose file, find its cluster form. The terms [job step](/about/glossary/#job-step), [readiness gate](/about/glossary/#readiness-gate), [job-scoped scratch](/about/glossary/#job-scoped-scratch) and [loopback](/about/glossary/#loopback) are defined in the glossary.
 
-Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-10/)).
+Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-12/)).
 
 | Compose construct | Cluster form | Status |
 |---|---|---|
@@ -69,7 +69,7 @@ Where a row says Tested without naming a system, it ran on Purdue Anvil under Sl
 | stopping a stuck service by force | A short grace period, then a forced stop | Shim-tested; Designed, not run on a cluster |
 | the scheduler's time-limit signal | The script catches the signal and runs the same cleanup | Designed, not run |
 | a GPU device request | A scheduler GPU request plus the runtime's GPU flag | Designed, not run |
-| the same pattern on a PBS-family scheduler | `pbs/baseline.pbs`: each service is an ordinary background process inside the allocation, not a job step ([Module 4](/guide/slurm-and-pbs-templates/)) | Tested on ALCF Polaris |
+| the same pattern on a PBS-family scheduler | `pbs/baseline.pbs`: each service is an ordinary background process inside the allocation, not a job step ([Module 4](/guide/slurm-and-pbs-templates/)) | Tested on NCAR Derecho |
 | the same pattern with Charliecloud instead of Apptainer | A `ch-run` launch line ([Module 5](/guide/apptainer-and-charliecloud/)) | Designed, not run |
 
 The status column uses the site's three labels, which the [glossary](/about/glossary/#evidence-vocabulary) defines. [What was tested where](/adoption/evaluate/#not-tested) names the clusters and links the full test records.
@@ -88,8 +88,8 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 
 | File | What to do |
 |---|---|
-| `slurm/baseline.sbatch` | Set your account, partition, wall time and CPUs, and swap the coordinator and worker launch lines for your services. |
-| `bin/coordinator.py` | Replace with your coordinating service. The health answer it gives is at [lines 27–28](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/coordinator.py#L27-L28). |
+| `slurm/baseline.sbatch` | Adjust the wall time and CPUs, and swap the coordinator and worker launch lines for your services. The account and partition go on the submit line. |
+| `bin/coordinator.py` | Replace with your coordinating service. The health answer it gives is at [lines 26–27](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/coordinator.py#L26-L27). |
 | `bin/readiness.py` | Keep the script and its bounds, but change what "ready" means. The exact answer it waits for is at [lines 29–31](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/readiness.py#L29-L31) and must match what your service returns. |
 | `bin/worker.py` | Replace with your workers. |
 | `bin/common.py` | Edit it if your tasks differ. It checks the example's task format (an id and a payload with a message and a repeat count), so another shape is rejected as invalid input. |
@@ -99,30 +99,26 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 | `container/Apptainer.def` and `container/image-lock.json` | Replace with your image and its pinned base. |
 | `container/acquire.sh`, `diagnostics.json` and `README.md` | Leave unchanged. |
 
-**Settings.** The Slurm job takes 14 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template swaps two of them for its own ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `WORKER_COUNT`, `TASK_COUNT`, `READINESS_TIMEOUT`, `CLEANUP_TIMEOUT`, `IMAGE_PATH`, `IMAGE_SHA256_FILE`, `INPUT_PATH`, `INPUT_SHA256_FILE`, `EXPECTED_PATH`, `BSSW_SCRATCH_ROOT`, `BSSW_APPTAINER_CMD`, `BSSW_SRUN_CMD`, `BSSW_SLURM_VERSION_CMD` and `BSSW_SHA256_CMD`.
+**Settings.** The Slurm job takes 13 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template takes the same ones except `L2C_SRUN_CMD` ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `L2C_WORKER_COUNT`, `L2C_TASK_COUNT`, `L2C_READINESS_TIMEOUT`, `L2C_CLEANUP_TIMEOUT`, `L2C_IMAGE_PATH`, `L2C_IMAGE_SHA256_FILE`, `L2C_INPUT_PATH`, `L2C_INPUT_SHA256_FILE`, `L2C_EXPECTED_PATH`, `L2C_SCRATCH_ROOT`, `L2C_APPTAINER_CMD`, `L2C_WORKFLOW_ROOT` and `L2C_SRUN_CMD`.
 
-Set `BSSW_SCRATCH_ROOT` explicitly, to a private path your center names that outlives the job. Without it the script falls back to the scheduler's temporary directory and then to `/tmp`, and on a shared node that fallback is not private. Check that the allocation has at least `WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `WORKER_COUNT`.
+Every setting starts with `L2C_`. A setting still named `BSSW_...` stops the job with [L2C-PREQ-VALUE](/diagnostics/#l2c-preq-value) (exit 67). An old unprefixed name, for example `READINESS_TIMEOUT`, is ignored, and the job prints a WARNING line.
+
+Set `L2C_SCRATCH_ROOT` to a private path your center names that outlives the job. It is required: without it the job stops with [L2C-PREQ-STORAGE](/diagnostics/#l2c-preq-storage) (exit 72). A scheduler's temporary folders may be shared with other jobs, or deleted when the job ends, together with `result.json`. Check that the allocation has at least `L2C_WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `L2C_WORKER_COUNT`.
 
 <span id="what-varies-by-center"></span>Account, partition, limits and the other values a job needs differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each one, and [Record your local values](/start/#record-your-local-values) on Run the example says how to find yours.
 
 ## Step 4: Run it
 
-[Run the example](/start/) walks through [checking your center](/start/#check-the-prerequisites), [getting the image](/start/#get-the-container-image) and submitting the job. In short, check the input against its checksum record, then submit with absolute paths. Start from the root of the repository you cloned in [Get the code](/start/#get-the-code). Replace `<account>` and `<partition>` with your center's values, leaving out either if your center sets a default, and `<path>` with the private scratch path you chose in Step 3. A line that ends in `,\` continues the `--export` list, so the next line starts with no spaces.
+[Run the example](/start/) walks through [checking your center](/start/#check-the-prerequisites), [getting the image](/start/#get-the-container-image) and submitting the job. In short, check the input against its checksum record, then submit from the workflow folder. Start from the root of the repository you cloned in [Get the code](/start/#get-the-code). Replace `<account>` and `<partition>` with your center's values, leaving out either if your center sets a default, and `<path>` with the private scratch path you chose in Step 3.
 
 ```bash
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
-WF=$PWD
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path>,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  slurm/baseline.sbatch
+  --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/bssw-<job ID>`, under the scratch root you set.
+When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/l2c-<job ID>`, under the scratch root you set.
 
 ## Step 5: Verify the result
 
@@ -132,8 +128,8 @@ A zero exit code is not success. Run the four checks in [Check that it worked](/
 
 - **Waiting on the coordinator.** The coordinator runs in the background for the whole job. If the script waits for it, the job runs until the wall-time limit. Wait for the workers instead.
 - **Checking a port instead of an answer.** An open port, or a fixed `sleep`, does not show that the service can serve. Require the exact response your service gives when it is healthy, and bound the wait.
-- **Assuming your center sets a scratch variable.** Names differ between centers. Set `BSSW_SCRATCH_ROOT` explicitly.
-- **Accepting the temporary-directory fallback.** On a shared node it is not private to your job.
+- **Assuming your center sets a scratch variable.** Names differ between centers. Set `L2C_SCRATCH_ROOT` explicitly.
+- **Using a scheduler's temporary folder as the scratch root.** It may be shared with other jobs, or deleted when the job ends, together with `result.json`. Use a private folder that outlives the job.
 - **Treating a clean exit as a correct result.** Only your verification check can say the results are right.
 
 ## What this guide claims across schedulers and runtimes {#portability-boundaries}
@@ -142,8 +138,8 @@ The pattern is the same under any scheduler and any rootless container runtime. 
 
 | Combination | Label | What that means |
 |---|---|---|
-| Slurm with Apptainer | Tested | Run on Purdue Anvil only. The [dated test record](/applicability/m2-baseline-anvil-2026-10/) gives the system, versions and date. |
-| PBS-family scheduler with Apptainer | Tested on NCAR Derecho and ALCF Polaris | The PBS template ran on four cores of a shared Derecho node and on one Polaris node in December 2026; the test records ([Derecho](/applicability/m2-baseline-derecho-2026-12/), [Polaris](/applicability/m2-baseline-polaris-2026-12/)) say what ran and what it checked. |
+| Slurm with Apptainer | Tested | Run on Purdue Anvil only. The [dated test record](/applicability/m2-baseline-anvil-2026-12/) gives the system, versions and date. |
+| PBS-family scheduler with Apptainer | Tested on NCAR Derecho | The PBS template in this release ran on four cores of a shared Derecho node in December 2026; the [test record](/applicability/m2-baseline-derecho-2026-12b/) says what ran and what it checked. An earlier revision also ran on ALCF Polaris. |
 | Slurm or PBS with Charliecloud, using this workflow | Designed, not run | The pattern does not depend on Apptainer, but this workflow has not been run with Charliecloud. |
 
 What carries over: the readiness gate, job-scoped scratch, loopback, the verification check and the cleanup. What changes under PBS: a service becomes an ordinary background process instead of an `srun` job step, and the submit command, its resource lines, the job id form and how the container runtime reaches the job all differ.
