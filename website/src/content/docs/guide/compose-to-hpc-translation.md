@@ -43,7 +43,7 @@ Then flag anything that has no direct cluster equivalent.
 
 - **`restart:` policies.** Nothing restarts a service that dies. The allocation ends instead, so decide how a failure should show up.
 - **Service DNS names.** Services on one node reach each other on loopback (127.0.0.1), at a port the coordinator picks and writes to a file. A name like `db` becomes an address read from that file.
-- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes, or set `L2C_SCRATCH_ROOT` to storage that outlives the job.
+- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes: `L2C_SCRATCH_ROOT` outlives the job, but your center may still purge it.
 - **Root entrypoints.** Rootless runtimes cannot change file ownership, bind privileged ports or switch users. An image that assumes root needs a different entrypoint.
 - **Ports meant for other people.** Nothing outside the node reaches your services unless your center approves a path.
 - **GPUs.** A GPU is a scheduler request plus a runtime flag. The example job has no GPU step, so treat that part as Designed, not run.
@@ -89,7 +89,7 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 | File | What to do |
 |---|---|
 | `slurm/baseline.sbatch` | Adjust the wall time and CPUs, and swap the coordinator and worker launch lines for your services. The account and partition go on the submit line. |
-| `bin/coordinator.py` | Replace with your coordinating service. The health answer it gives is at [lines 27–28](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/coordinator.py#L26-L27). |
+| `bin/coordinator.py` | Replace with your coordinating service. The health answer it gives is at [lines 26–27](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/coordinator.py#L26-L27). |
 | `bin/readiness.py` | Keep the script and its bounds, but change what "ready" means. The exact answer it waits for is at [lines 29–31](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/readiness.py#L29-L31) and must match what your service returns. |
 | `bin/worker.py` | Replace with your workers. |
 | `bin/common.py` | Edit it if your tasks differ. It checks the example's task format (an id and a payload with a message and a repeat count), so another shape is rejected as invalid input. |

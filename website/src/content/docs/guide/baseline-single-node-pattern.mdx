@@ -111,7 +111,7 @@ Every JSON file here is machine-parsed: it is written for programs to read. Peop
 | `endpoint.json` | the coordinator | the launcher, which passes the address to the readiness probe and the workers | Where the coordinator is listening. |
 | `results.json` | the coordinator | the verifier | Intermediate worker results. Not a success claim. |
 | `result.json` | the verifier | you and CI | The only success marker: `"status": "success"`. |
-| `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; proves readiness came before every worker start. |
+| `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; records that readiness came before every worker start. |
 
 > **Warning:** `results.json` and `result.json` differ by one letter and mean different things. The first is intermediate worker output. The second is the success marker.
 
