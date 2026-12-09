@@ -1,0 +1,97 @@
+id: m2-baseline-anvil-2026-12
+workflow_id: module-2-baseline
+status: validated
+environment:
+  public_name: Purdue Anvil
+  fallback: false
+  operator: center
+  notes: Primary representative environment. The Slurm template on one node of the wholenode partition, with the image the release's container/acquire.sh built on NCAR Derecho.
+scheduler:
+  kind: slurm
+  family: Slurm
+  version: slurm 26.05.4
+runtime:
+  name: Apptainer
+  version: apptainer 1.5.3-3.el8
+container_digest: sha256:37ae317bd1c6fb381cdabe5b1cccd2f54fb00b5e675a41fb48d88930a738e40b
+workflow_revision: a122e93ec3f09ab73b063606c879642ed502002d
+validation_date: "2026-12-09"
+execution_date: "2026-12-09"
+submission_id: "22620836"
+result:
+  terminal_state: COMPLETED
+  exit_code: 0
+  checks:
+    - "scheduler completion: COMPLETED exit 0"
+    - "success marker: artifacts/result.json exists and is schema-checked"
+    - "event ordering: coordinator readiness precedes worker start and verification"
+assumptions:
+  - One Slurm node on the wholenode partition
+  - Apptainer is installed on the compute nodes (on the test system it is on the default PATH)
+  - Loopback coordinator communication is permitted on the compute node
+  - The image was built by the release's container/acquire.sh in a separate job on an NCAR Derecho compute node; this run used that file, checked by its SHA-256
+limitations:
+  - This run validates single-node execution only; multi-node networking is out of scope
+  - The scheduler stdout records the start line and the success lines; the cleanup's stop of the coordinator step is at the end of logs/coordinator.log, in srun's own words; the literal Slurm COMPLETED state is corroborated by reaching the final pipeline step rather than printed explicitly
+  - Validates this image digest only; a rebuilt image requires revalidation
+  - The jobs ran on the wholenode partition, which allocates whole nodes; the October 2026 record used the shared partition
+  - "With L2C_READINESS_TIMEOUT=1, six tries were submitted together: five hit the limit and exited 75, and one became ready in time and exited 0; the recorded readiness-timeout run is the first of them, job 22620837"
+  - Submitted with the one-line sbatch from the workflow folder, so the script found its files through SLURM_SUBMIT_DIR; L2C_SCRATCH_ROOT was passed with --export, and L2C_CLEANUP_TIMEOUT stayed at its default of 5 seconds
+portability_boundaries:
+  - Scheduler account and partition are supplied at submission time
+  - How Apptainer is provided (default PATH or a module) depends on the center
+  - The scratch root (L2C_SCRATCH_ROOT) is required, and centers provide private storage in different places
+  - Loopback and exclusive job-step behavior are site-dependent
+  - "The release's container/acquire.sh also built the image without extra privileges on an Anvil login node on December 9, 2026, under Apptainer 1.5.3: with no /etc/subuid entry, Apptainer used a root-mapped namespace and ran %post under the host's fakeroot command; the recorded runs used the image built on NCAR Derecho"
+evidence:
+  id: anvil-baseline-20261209-success
+  path: evidence/anvil-baseline-20261209-success/manifest.json
+  integrity: sha256:ecb04b604d12449ca8b0362659ee9066ba3898146d75ae8c3c92932963051388
+related_evidence:
+  - id: anvil-baseline-20261209-readiness-timeout
+    path: evidence/anvil-baseline-20261209-readiness-timeout/manifest.json
+    integrity: sha256:fc978fd610f5dff9d35fd4fe8fcdd8a2ee8f5e4a5559cde54a0f8e13edc837dd
+    role: negative-test
+provenance:
+  - label: Slurm template (source)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: a122e93ec3f09ab73b063606c879642ed502002d
+      path: workflows/baseline-slurm-apptainer/slurm/baseline.sbatch
+      integrity: sha256:4fc388ad15b08746f0ddcd5b253bdb5a3abc9e487fd5ca11e7109df68cc5ee0c
+  - label: Released workflow package (source)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: a122e93ec3f09ab73b063606c879642ed502002d
+      path: workflows/baseline-slurm-apptainer/README.md
+      integrity: sha256:b930495185d5a76f1d21323dc7c62a63d1e4b2d7cbc8fee86fd077ae865b6e25
+  - label: Recorded evidence bundle (success run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: f71995967f99216bf21d15c192e95742ab922da6
+      path: evidence/anvil-baseline-20261209-success/manifest.json
+      integrity: sha256:ecb04b604d12449ca8b0362659ee9066ba3898146d75ae8c3c92932963051388
+  - label: Recorded evidence bundle (readiness-timeout run)
+    reference:
+      repository: https://github.com/hpc-native/laptop-to-cluster
+      release: f71995967f99216bf21d15c192e95742ab922da6
+      path: evidence/anvil-baseline-20261209-readiness-timeout/manifest.json
+      integrity: sha256:fc978fd610f5dff9d35fd4fe8fcdd8a2ee8f5e4a5559cde54a0f8e13edc837dd
+review_after: "2027-03-09"
+resource_acknowledgment: access-anvil
+plain_language:
+  tested:
+    text: "The example workflow ran start to finish and every result was correct. A second run was made to fail on purpose. It stopped at the check that the coordinator can serve (the readiness gate), before any worker started."
+    from: [result.checks, related_evidence.0]
+  you_need:
+    - { text: "Access to one compute node through Slurm. The test used one node of the wholenode partition.", from: [assumptions.0] }
+    - { text: "Apptainer on the compute nodes.", from: [assumptions.1] }
+    - { text: "A private folder for the job's files that outlives the job. You name it with L2C_SCRATCH_ROOT, and the job stops without it.", from: [portability_boundaries.2] }
+    - { text: "A container image. The test ran the image that the release's script built on NCAR Derecho, checked by its SHA-256.", from: [assumptions.3] }
+  depends_on_center:
+    - { text: "Your account and partition names. You supply them when you submit the job.", from: [portability_boundaries.0] }
+    - { text: "How Apptainer is made available: on the default command path, or through a module your center provides.", from: [assumptions.1, portability_boundaries.1] }
+    - { text: "Where private storage that outlives the job lives. Centers provide it in different ways.", from: [portability_boundaries.2] }
+    - { text: "The coordinator listens only on loopback (127.0.0.1); reaching it from beyond the node needs access your center approves.", from: [assumptions.2, portability_boundaries.3] }
+    - { text: "Whether each worker can run as its own job step (a program the scheduler launches and tracks inside your allocation).", from: [portability_boundaries.3] }
+    - { text: "Whether you can build the container image yourself. On Anvil the release's build script also ran without extra privileges, through Apptainer's fakeroot fallback; the test ran the image built on NCAR Derecho.", from: [portability_boundaries.4] }

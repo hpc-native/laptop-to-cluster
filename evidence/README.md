@@ -1,13 +1,18 @@
 # Representative-environment validation evidence
 
-This directory contains the representative Purdue Anvil run bundles behind the test records, in two pairs. Each pair is a successful run and a deliberate negative run.
+This directory contains the run bundles behind the test records, on Purdue Anvil (Slurm), ALCF Polaris and NCAR Derecho (PBS). Each pair is a successful run and a deliberate negative run.
 
-**October 2026 (current evidence for Module 2).** These back the record `applicability/m2-baseline-anvil-2026-10.yml` (Slurm 26.05.4, Apptainer 1.5.3, the same image digest as July):
+**December 2026, release v0.5.0 (current).** These back the current records of the two templates at revision `a122e93`. Both ran one image file, `sha256:37ae317b…`, that the release's `container/acquire.sh` built in a job on a Derecho compute node:
+
+- `anvil-baseline-20261209-success/` and `anvil-baseline-20261209-readiness-timeout/` back `applicability/m2-baseline-anvil-2026-12.yml` (Purdue Anvil, Slurm 26.05.4, Apptainer 1.5.3; one node of the wholenode partition).
+- `derecho-baseline-20261209-success/` and `derecho-baseline-20261209-readiness-timeout/` back `applicability/m2-baseline-derecho-2026-12b.yml` (NCAR Derecho, PBS Professional 2024.1.6, Apptainer 1.4.1; four cores of a shared node in the develop queue).
+
+**October 2026.** These back the record `applicability/m2-baseline-anvil-2026-10.yml` (Slurm 26.05.4, Apptainer 1.5.3, the same image digest as July), which the December Anvil record supersedes:
 
 - `anvil-baseline-20261007-success/` — the successful baseline run.
 - `anvil-baseline-20261007-readiness-timeout/` — the deliberate negative case.
 
-**December 2026 (PBS).** These back the records of the PBS template, `pbs/baseline.pbs`, with the image tested on Purdue Anvil:
+**December 2026 (PBS, earlier revisions).** These back the earlier records of the PBS template, `pbs/baseline.pbs`, which ran the image tested on Purdue Anvil; the v0.5.0 Derecho record supersedes them:
 - `polaris-baseline-20261203-success/` and `polaris-baseline-20261203-readiness-timeout/` back `applicability/m2-baseline-polaris-2026-12.yml` (ALCF Polaris, PBS Professional 2026.1, Apptainer 1.4.1).
 - `derecho-baseline-20261208-success/` and `derecho-baseline-20261208-readiness-timeout/` back `applicability/m2-baseline-derecho-2026-12.yml` (NCAR Derecho, PBS Professional 2024.1.6, Apptainer 1.4.1; four cores of a shared node in the develop queue). The bundle folders and the record's validation date carry the runs' UTC date; its execution date is Derecho's local date, which the manifest's start time gives.
 

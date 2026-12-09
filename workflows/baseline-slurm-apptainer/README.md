@@ -35,8 +35,8 @@ workflows/baseline-slurm-apptainer/container/acquire.sh
 The command builds from the digest-pinned OCI base into a temporary file, records
 the resulting SIF SHA-256, and moves `container/baseline.sif` and then
 `baseline.sif.sha256` into place; running it again replaces both, in that order. It
-needs no extra privileges where Apptainer allows unprivileged builds (on NCAR Derecho
-compute nodes it does; on Purdue Anvil it does not). A SIF hash is intentionally not
+needs no extra privileges where Apptainer allows unprivileged builds (in December 2026 it
+built that way in a job on an NCAR Derecho compute node and on a Purdue Anvil login node). A SIF hash is intentionally not
 predeclared because local Apptainer conversion can vary; the generated sidecar is
 the immutable input to a submitted run. Alternatively build the checked-in
 `container/Apptainer.def`, then create `baseline.sif.sha256` with your SHA-256 tool.
