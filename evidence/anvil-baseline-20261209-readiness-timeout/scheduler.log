@@ -1,0 +1,2 @@
+Job 22620837: 2 workers, 4 tasks, readiness 1s, cleanup 5s, run folder l2c-22620837
+ERROR L2C-READY-TIMEOUT: the coordinator did not publish its address within L2C_READINESS_TIMEOUT

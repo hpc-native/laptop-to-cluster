@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "anvil-baseline-20261209-readiness-timeout",
+  "profile": "baseline-service-workers",
+  "evidenceKind": "readiness-timeout",
+  "workflowId": "module-2-baseline",
+  "workflowRevision": "a122e93ec3f09ab73b063606c879642ed502002d",
+  "releaseCandidate": "v0.5.0",
+  "representativeEnvironment": {
+    "publicName": "Purdue Anvil",
+    "fallback": false,
+    "operator": "center"
+  },
+  "run": {
+    "schedulerKind": "slurm",
+    "schedulerVersion": "slurm 26.05.4",
+    "runtimeVersion": "apptainer 1.5.3-3.el8",
+    "containerDigest": "sha256:37ae317bd1c6fb381cdabe5b1cccd2f54fb00b5e675a41fb48d88930a738e40b",
+    "submissionId": "22620837",
+    "startedAt": "2026-12-09T07:09:35Z",
+    "endedAt": "2026-12-09T07:09:36Z",
+    "nodes": 1,
+    "coordinatorCount": 1,
+    "workerCount": 2,
+    "terminalState": "FAILED",
+    "exitCode": 75
+  },
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2026-12-09T07:09:35Z",
+      "type": "coordinator-started"
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-09T07:09:36Z",
+      "type": "failed",
+      "code": "L2C-READY-TIMEOUT"
+    }
+  ],
+  "checks": [
+    {
+      "name": "bounded failure",
+      "passed": true,
+      "detail": "FAILED exit 75"
+    },
+    {
+      "name": "timeout diagnostic",
+      "passed": true,
+      "detail": "L2C-READY-TIMEOUT recorded after coordinator start"
+    },
+    {
+      "name": "workers not started",
+      "passed": true,
+      "detail": "no workers-started event is present"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "scheduler.log",
+      "sha256": "sha256:c8e807d7395ef67df0f5bc6db36069b99611a7476dce7e43caf488402c3f832f",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "artifacts/events.jsonl",
+      "sha256": "sha256:b579f369922d4358737174e00748734e021d121a77f74505f93d48495f40f2f6",
+      "mediaType": "application/x-ndjson"
+    },
+    {
+      "path": "artifacts/versions.txt",
+      "sha256": "sha256:c039f464428102b9cfacfc1423d3659630b11b1cbb6bfab6bdde3c3766ee8f30",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/coordinator.log",
+      "sha256": "sha256:77f77ae109b9817ea7cc1a774f7984e6193d5f433cb4dd1abedeaa71eeb28744",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/diagnostic.log",
+      "sha256": "sha256:70aad4c5f9cf174ba8257724a0e4189cef44ba263dd614191549df4385f2f78c",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/input-validation.log",
+      "sha256": "sha256:1d8050425d3edf4c92da74ddac9b1a10abfeb8107aef0fc54700b7f930688647",
+      "mediaType": "text/plain"
+    }
+  ],
+  "redactions": [
+    "configured sensitive values"
+  ],
+  "assumptions": [
+    "One Slurm node on the wholenode partition",
+    "A deliberately bounded readiness deadline (L2C_READINESS_TIMEOUT=1) is configured to force the timeout path before the coordinator is ready",
+    "The image was built by the release's container/acquire.sh in a separate job on an NCAR Derecho compute node; this run used that file, checked by its SHA-256"
+  ],
+  "limitations": [
+    "This is a controlled failure run produced by setting L2C_READINESS_TIMEOUT below the coordinator startup time; it validates the readiness-timeout failure path, not a spontaneous cluster failure",
+    "The coordinator was stopped before it published endpoint.json, so readiness.log is absent and coordinator.log holds only srun's report of the stop",
+    "This failure run tests readiness-timeout handling only; it does not exercise worker, verification, or cleanup failure paths"
+  ],
+  "portabilityBoundaries": [
+    "Scheduler accounting and timeout-state presentation vary by site",
+    "The FAILED terminal state and exit code 75 reflect this workflow's deliberate L2C-READY-TIMEOUT diagnostic, not a Slurm infrastructure fault"
+  ],
+  "reviewer": "P. Sinha",
+  "reviewAfter": "2027-03-09"
+}
