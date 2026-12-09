@@ -63,13 +63,13 @@ provenance:
   - label: Recorded evidence bundle (success run)
     reference:
       repository: https://github.com/hpc-native/laptop-to-cluster
-      release: de20a6a9d969787448e578a9d85ca284cbcfe93e
+      release: 9db71a763acff245d6060826c44af011f724292a
       path: evidence/derecho-baseline-20261208-success/manifest.json
       integrity: sha256:3dbd5320afae0fb3dd9afafd1c7df81ac14778188b56b1023fb44bf699451d5b
   - label: Recorded evidence bundle (readiness-timeout run)
     reference:
       repository: https://github.com/hpc-native/laptop-to-cluster
-      release: de20a6a9d969787448e578a9d85ca284cbcfe93e
+      release: 9db71a763acff245d6060826c44af011f724292a
       path: evidence/derecho-baseline-20261208-readiness-timeout/manifest.json
       integrity: sha256:fb10642ac59f39851f95899be4a2b3e6f73284b1ec14c3583247f69cad586267
 review_after: "2027-04-07"
