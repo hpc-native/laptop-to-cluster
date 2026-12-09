@@ -1,0 +1,3 @@
+Job 8455318.[REDACTED-VALUE]: 2 workers, 4 tasks, readiness 1s, cleanup 5s, run folder l2c-8455318.[REDACTED-VALUE]
+ERROR L2C-READY-TIMEOUT: the coordinator did not publish its address within L2C_READINESS_TIMEOUT
+/var/spool/pbs/mom_priv/jobs/8455318.[REDACTED-VALUE].SC: line 107: 1268212 Terminated              "${CONTAINER_CMD[@]}" python3 "$L2C_APP_ROOT/coordinator.py" --input /work/[REDACTED-USER] --results /work/[REDACTED-USER] --endpoint-file /work/[REDACTED-USER] > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 3>&-

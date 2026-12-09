@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "derecho-baseline-20261209-readiness-timeout",
+  "profile": "baseline-service-workers",
+  "evidenceKind": "readiness-timeout",
+  "workflowId": "module-2-baseline",
+  "workflowRevision": "a122e93ec3f09ab73b063606c879642ed502002d",
+  "releaseCandidate": "v0.5.0",
+  "representativeEnvironment": {
+    "publicName": "NCAR Derecho",
+    "fallback": false,
+    "operator": "center"
+  },
+  "run": {
+    "schedulerKind": "pbs",
+    "schedulerVersion": "pbs professional 2024.1.6.20260805092812",
+    "runtimeVersion": "apptainer 1.4.1",
+    "containerDigest": "sha256:37ae317bd1c6fb381cdabe5b1cccd2f54fb00b5e675a41fb48d88930a738e40b",
+    "submissionId": "8455318",
+    "startedAt": "2026-12-08T22:57:21-07:00",
+    "endedAt": "2026-12-08T22:57:29-07:00",
+    "nodes": 1,
+    "coordinatorCount": 1,
+    "workerCount": 2,
+    "terminalState": "F",
+    "exitCode": 75
+  },
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2026-12-09T05:57:23Z",
+      "type": "coordinator-started"
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-09T05:57:24Z",
+      "type": "failed",
+      "code": "L2C-READY-TIMEOUT"
+    }
+  ],
+  "checks": [
+    {
+      "name": "bounded failure",
+      "passed": true,
+      "detail": "F exit 75"
+    },
+    {
+      "name": "timeout diagnostic",
+      "passed": true,
+      "detail": "L2C-READY-TIMEOUT recorded after coordinator start"
+    },
+    {
+      "name": "workers not started",
+      "passed": true,
+      "detail": "no workers-started event is present"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "scheduler.log",
+      "sha256": "sha256:200a65f21182334f7802b05d0ed302b986474428df8163b5e53c84b88f804888",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "scheduler-job.json",
+      "sha256": "sha256:7b7d709de8f9d2e39350b9ee49ffccb1b5738b2ee86df172c1bd12da32d1cb70",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "artifacts/events.jsonl",
+      "sha256": "sha256:a09920f844aacef408e08fd20979b520d62159be5a8919320ee5a0c36a9b2d64",
+      "mediaType": "application/x-ndjson"
+    },
+    {
+      "path": "artifacts/versions.txt",
+      "sha256": "sha256:8810837838ba05802f36e0230574f4477f4eef436e3372c29240709517f07c68",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/coordinator.log",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/diagnostic.log",
+      "sha256": "sha256:70aad4c5f9cf174ba8257724a0e4189cef44ba263dd614191549df4385f2f78c",
+      "mediaType": "text/plain"
+    },
+    {
+      "path": "logs/input-validation.log",
+      "sha256": "sha256:1d8050425d3edf4c92da74ddac9b1a10abfeb8107aef0fc54700b7f930688647",
+      "mediaType": "text/plain"
+    }
+  ],
+  "redactions": [
+    "configured sensitive values",
+    "user filesystem paths"
+  ],
+  "assumptions": [
+    "Four cores on one shared node in the Derecho develop queue",
+    "A deliberately bounded readiness deadline (L2C_READINESS_TIMEOUT=1) is configured",
+    "The image was built by the release's container/acquire.sh in a separate job on a Derecho compute node, without extra privileges"
+  ],
+  "limitations": [
+    "This failure run tests readiness-timeout handling only"
+  ],
+  "portabilityBoundaries": [
+    "Scheduler accounting and timeout-state presentation vary by site"
+  ],
+  "reviewer": "P. Sinha",
+  "reviewAfter": "2027-04-08"
+}
