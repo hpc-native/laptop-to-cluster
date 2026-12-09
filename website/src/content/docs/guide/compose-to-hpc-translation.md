@@ -43,7 +43,7 @@ Then flag anything that has no direct cluster equivalent.
 
 - **`restart:` policies.** Nothing restarts a service that dies. The allocation ends instead, so decide how a failure should show up.
 - **Service DNS names.** Services on one node reach each other on loopback (127.0.0.1), at a port the coordinator picks and writes to a file. A name like `db` becomes an address read from that file.
-- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes, or set `BSSW_SCRATCH_ROOT` to storage that outlives the job.
+- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes, or set `L2C_SCRATCH_ROOT` to storage that outlives the job.
 - **Root entrypoints.** Rootless runtimes cannot change file ownership, bind privileged ports or switch users. An image that assumes root needs a different entrypoint.
 - **Ports meant for other people.** Nothing outside the node reaches your services unless your center approves a path.
 - **GPUs.** A GPU is a scheduler request plus a runtime flag. The example job has no GPU step, so treat that part as Designed, not run.
@@ -99,9 +99,11 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 | `container/Apptainer.def` and `container/image-lock.json` | Replace with your image and its pinned base. |
 | `container/acquire.sh`, `diagnostics.json` and `README.md` | Leave unchanged. |
 
-**Settings.** The Slurm job takes 13 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template takes the same ones except `BSSW_SRUN_CMD` ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `WORKER_COUNT`, `TASK_COUNT`, `READINESS_TIMEOUT`, `CLEANUP_TIMEOUT`, `IMAGE_PATH`, `IMAGE_SHA256_FILE`, `INPUT_PATH`, `INPUT_SHA256_FILE`, `EXPECTED_PATH`, `BSSW_SCRATCH_ROOT`, `BSSW_APPTAINER_CMD`, `BSSW_WORKFLOW_ROOT` and `BSSW_SRUN_CMD`.
+**Settings.** The Slurm job takes 13 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template takes the same ones except `L2C_SRUN_CMD` ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `L2C_WORKER_COUNT`, `L2C_TASK_COUNT`, `L2C_READINESS_TIMEOUT`, `L2C_CLEANUP_TIMEOUT`, `L2C_IMAGE_PATH`, `L2C_IMAGE_SHA256_FILE`, `L2C_INPUT_PATH`, `L2C_INPUT_SHA256_FILE`, `L2C_EXPECTED_PATH`, `L2C_SCRATCH_ROOT`, `L2C_APPTAINER_CMD`, `L2C_WORKFLOW_ROOT` and `L2C_SRUN_CMD`.
 
-Set `BSSW_SCRATCH_ROOT` explicitly, to a private path your center names that outlives the job. Without it the script falls back to the scheduler's temporary directory and then to `/tmp`: on a shared node that fallback is not private, and a per-job folder may be deleted when the job ends, together with `result.json`. Check that the allocation has at least `WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `WORKER_COUNT`.
+Every setting starts with `L2C_`. A setting still named `BSSW_...` stops the job with [L2C-PREQ-VALUE](/diagnostics/#l2c-preq-value) (exit 67). An old unprefixed name, for example `READINESS_TIMEOUT`, is ignored, and the job prints a WARNING line.
+
+Set `L2C_SCRATCH_ROOT` to a private path your center names that outlives the job. It is required: without it the job stops with [L2C-PREQ-STORAGE](/diagnostics/#l2c-preq-storage) (exit 72). A scheduler's temporary folders may be shared with other jobs, or deleted when the job ends, together with `result.json`. Check that the allocation has at least `L2C_WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `L2C_WORKER_COUNT`.
 
 <span id="what-varies-by-center"></span>Account, partition, limits and the other values a job needs differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each one, and [Record your local values](/start/#record-your-local-values) on Run the example says how to find yours.
 
@@ -113,10 +115,10 @@ Set `BSSW_SCRATCH_ROOT` explicitly, to a private path your center names that out
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
+  --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/bssw-<job ID>`, under the scratch root you set.
+When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/l2c-<job ID>`, under the scratch root you set.
 
 ## Step 5: Verify the result
 
@@ -126,8 +128,8 @@ A zero exit code is not success. Run the four checks in [Check that it worked](/
 
 - **Waiting on the coordinator.** The coordinator runs in the background for the whole job. If the script waits for it, the job runs until the wall-time limit. Wait for the workers instead.
 - **Checking a port instead of an answer.** An open port, or a fixed `sleep`, does not show that the service can serve. Require the exact response your service gives when it is healthy, and bound the wait.
-- **Assuming your center sets a scratch variable.** Names differ between centers. Set `BSSW_SCRATCH_ROOT` explicitly.
-- **Accepting the temporary-directory fallback.** On a shared node it is not private to your job.
+- **Assuming your center sets a scratch variable.** Names differ between centers. Set `L2C_SCRATCH_ROOT` explicitly.
+- **Using a scheduler's temporary folder as the scratch root.** It may be shared with other jobs, or deleted when the job ends, together with `result.json`. Use a private folder that outlives the job.
 - **Treating a clean exit as a correct result.** Only your verification check can say the results are right.
 
 ## What this guide claims across schedulers and runtimes {#portability-boundaries}

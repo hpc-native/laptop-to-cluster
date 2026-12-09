@@ -59,10 +59,10 @@ const excerpts: readonly TeachingExcerpt[] = [
     id: 'sbatch-configuration',
     title: 'Scheduler submission and the resources it claims',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 1, lineEnd: 36, language: 'bash',
+    lineStart: 1, lineEnd: 37, language: 'bash',
     annotation: 'One allocation claims one node and a bounded amount of CPU and time. The settings block below the directives holds what you may change: each has a default you can override when you submit, and the workflow folder defaults to the folder you submit from. A “# …” line marks lines left out.',
     code: `#!/usr/bin/env bash
-#SBATCH --job-name=bssw-baseline
+#SBATCH --job-name=l2c-baseline
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
@@ -70,28 +70,29 @@ const excerpts: readonly TeachingExcerpt[] = [
 #SBATCH --output=slurm-%j.out
 # …
 # === Settings you may change (pass them with sbatch --export=ALL,NAME=value) ===
-WORKFLOW_ROOT=\${BSSW_WORKFLOW_ROOT:-\${SLURM_SUBMIT_DIR:-}}   # default: the folder you ran sbatch in
-WORKER_COUNT=\${WORKER_COUNT:-2}               # 1 to 16 workers
-TASK_COUNT=\${TASK_COUNT:-4}                   # must equal the number of tasks in INPUT_PATH
-READINESS_TIMEOUT=\${READINESS_TIMEOUT:-30}    # 1 to 300 s for each readiness wait and each worker's run
-CLEANUP_TIMEOUT=\${CLEANUP_TIMEOUT:-5}         # 1 to 60 s; keep it below your cluster's KillWait
-INPUT_PATH=\${INPUT_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/inputs/tasks.json}}
-INPUT_SHA256_FILE=\${INPUT_SHA256_FILE:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/inputs/tasks.json.sha256}}
-EXPECTED_PATH=\${EXPECTED_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/expected/results.json}}
-IMAGE_PATH=\${IMAGE_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/container/baseline.sif}}
-IMAGE_SHA256_FILE=\${IMAGE_SHA256_FILE:-\${IMAGE_PATH:+\${IMAGE_PATH}.sha256}}
-APPTAINER_CMD=\${BSSW_APPTAINER_CMD:-apptainer}   # or a wrapper that loads your center's module
-SRUN_CMD=\${BSSW_SRUN_CMD:-srun}`,
+L2C_WORKFLOW_ROOT=\${L2C_WORKFLOW_ROOT:-\${SLURM_SUBMIT_DIR:-}}   # default: the folder you ran sbatch in
+L2C_SCRATCH_ROOT=\${L2C_SCRATCH_ROOT:-}                 # required: a private folder that outlives the job
+L2C_WORKER_COUNT=\${L2C_WORKER_COUNT:-2}               # 1 to 16 workers
+L2C_TASK_COUNT=\${L2C_TASK_COUNT:-4}                   # must equal the number of tasks in L2C_INPUT_PATH
+L2C_READINESS_TIMEOUT=\${L2C_READINESS_TIMEOUT:-30}    # 1 to 300 s for each readiness wait and each worker's run
+L2C_CLEANUP_TIMEOUT=\${L2C_CLEANUP_TIMEOUT:-5}         # 1 to 60 s; keep it below your cluster's KillWait
+L2C_INPUT_PATH=\${L2C_INPUT_PATH:-\${L2C_WORKFLOW_ROOT:+\${L2C_WORKFLOW_ROOT%/}/inputs/tasks.json}}
+L2C_INPUT_SHA256_FILE=\${L2C_INPUT_SHA256_FILE:-\${L2C_WORKFLOW_ROOT:+\${L2C_WORKFLOW_ROOT%/}/inputs/tasks.json.sha256}}
+L2C_EXPECTED_PATH=\${L2C_EXPECTED_PATH:-\${L2C_WORKFLOW_ROOT:+\${L2C_WORKFLOW_ROOT%/}/expected/results.json}}
+L2C_IMAGE_PATH=\${L2C_IMAGE_PATH:-\${L2C_WORKFLOW_ROOT:+\${L2C_WORKFLOW_ROOT%/}/container/baseline.sif}}
+L2C_IMAGE_SHA256_FILE=\${L2C_IMAGE_SHA256_FILE:-\${L2C_IMAGE_PATH:+\${L2C_IMAGE_PATH}.sha256}}
+L2C_APPTAINER_CMD=\${L2C_APPTAINER_CMD:-apptainer}   # or a wrapper that loads your center's module
+L2C_SRUN_CMD=\${L2C_SRUN_CMD:-srun}`,
   },
   {
     id: 'sbatch-readiness-gate',
     title: 'Start the coordinator, then wait until it is ready',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 220, lineEnd: 248, language: 'bash',
+    lineStart: 224, lineEnd: 252, language: 'bash',
     annotation: 'The coordinator starts as its own job step, in the background. Nothing else starts until its endpoint file appears within the timeout and the readiness probe confirms it can actually serve, not just that the process exists. The script defines step_exec (run a command as a job step) and CONTAINER_CMD (the container command, with the run folder at /work) earlier.',
     code: `# === Step 2 of 6: start the coordinator as a job step ===
 # srun runs programs, not shell functions, so the launch passes the container command itself.
-step_exec "\${CONTAINER_CMD[@]}" python3 "$APP_ROOT/coordinator.py" --input /work/input.json \\
+step_exec "\${CONTAINER_CMD[@]}" python3 "$L2C_APP_ROOT/coordinator.py" --input /work/input.json \\
   --results /work/results.json --endpoint-file /work/endpoint.json \\
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
 COORDINATOR_PID=$!
@@ -99,40 +100,40 @@ CHILDREN+=("$COORDINATOR_PID")
 emit_event "coordinator-start"
 
 # === Step 3 of 6: wait until the coordinator gives the exact answer (the readiness gate) ===
-# Started is not ready. Wait for it to publish its address, then for /health to report TASK_COUNT.
-ENDPOINT_DEADLINE=$((SECONDS + READINESS_TIMEOUT))
+# Started is not ready. Wait for it to publish its address, then for /health to report L2C_TASK_COUNT.
+ENDPOINT_DEADLINE=$((SECONDS + L2C_READINESS_TIMEOUT))
 while [[ ! -s "$RUNTIME_DIR/endpoint.json" ]]; do
   kill -0 "$COORDINATOR_PID" 2>/dev/null ||
-    fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before it published its address (see logs/coordinator.log)"
+    fail "L2C-COORDINATOR-EXIT" 74 "the coordinator stopped before it published its address (see logs/coordinator.log)"
   (( SECONDS < ENDPOINT_DEADLINE )) ||
-    fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not publish its address within READINESS_TIMEOUT"
+    fail "L2C-READY-TIMEOUT" 75 "the coordinator did not publish its address within L2C_READINESS_TIMEOUT"
   sleep 0.05
 done
 ENDPOINT=$(container_exec python3 -c \\
   'import json; print(json.load(open("/work/endpoint.json", encoding="utf-8"))["endpoint"])') ||
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator's endpoint.json could not be read"
-container_exec python3 "$APP_ROOT/readiness.py" --endpoint "$ENDPOINT" \\
-  --task-count "$TASK_COUNT" --timeout "$READINESS_TIMEOUT" \\
+  fail "L2C-COORDINATOR-EXIT" 74 "the coordinator's endpoint.json could not be read"
+container_exec python3 "$L2C_APP_ROOT/readiness.py" --endpoint "$ENDPOINT" \\
+  --task-count "$L2C_TASK_COUNT" --timeout "$L2C_READINESS_TIMEOUT" \\
   > "$RUNTIME_DIR/logs/readiness.log" 2>&1 ||
-  fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not give the expected /health answer within READINESS_TIMEOUT (see logs/readiness.log)"
+  fail "L2C-READY-TIMEOUT" 75 "the coordinator did not give the expected /health answer within L2C_READINESS_TIMEOUT (see logs/readiness.log)"
 kill -0 "$COORDINATOR_PID" 2>/dev/null ||
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped right after it became ready (see logs/coordinator.log)"
+  fail "L2C-COORDINATOR-EXIT" 74 "the coordinator stopped right after it became ready (see logs/coordinator.log)"
 emit_event "coordinator-ready"`,
   },
   {
     id: 'sbatch-worker-verification',
     title: 'Run workers, then verify results before claiming success',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 250, lineEnd: 276, language: 'bash',
+    lineStart: 254, lineEnd: 280, language: 'bash',
     annotation: 'Each worker is its own job step, started in the background. The script waits for each worker, never for the coordinator, and stops with a named error if one fails. Only after every worker finishes does the verifier check the results: a completed process is not yet a successful result.',
     code: `# === Step 4 of 6: run the workers, one job step each ===
 # --max-wait is each worker's deadline for its whole run (claim, work, submit), checked between
-# requests; it reuses READINESS_TIMEOUT.
+# requests; it reuses L2C_READINESS_TIMEOUT.
 WORKER_PIDS=()
-for ((index=1; index<=WORKER_COUNT; index++)); do
+for ((index=1; index<=L2C_WORKER_COUNT; index++)); do
   printf -v worker_id 'worker-%02d' "$index"
-  step_exec "\${CONTAINER_CMD[@]}" python3 "$APP_ROOT/worker.py" --endpoint "$ENDPOINT" \\
-    --worker-id "$worker_id" --max-wait "$READINESS_TIMEOUT" \\
+  step_exec "\${CONTAINER_CMD[@]}" python3 "$L2C_APP_ROOT/worker.py" --endpoint "$ENDPOINT" \\
+    --worker-id "$worker_id" --max-wait "$L2C_READINESS_TIMEOUT" \\
     > "$RUNTIME_DIR/logs/\${worker_id}.log" 2>&1 &
   worker_pid=$!
   CHILDREN+=("$worker_pid")
@@ -140,17 +141,17 @@ for ((index=1; index<=WORKER_COUNT; index++)); do
   emit_event "worker-start"
 done
 for worker_pid in "\${WORKER_PIDS[@]}"; do
-  wait "$worker_pid" || fail "BSSW-WORKER-EXIT" 76 "a worker step failed (see logs/worker-*.log)"
+  wait "$worker_pid" || fail "L2C-WORKER-EXIT" 76 "a worker step failed (see logs/worker-*.log)"
 done
 
 # === Step 5 of 6: check the results (the application's own check) ===
 kill -0 "$COORDINATOR_PID" 2>/dev/null ||
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before the results were checked (see logs/coordinator.log)"
-container_exec python3 "$APP_ROOT/verify.py" --input /work/input.json \\
+  fail "L2C-COORDINATOR-EXIT" 74 "the coordinator stopped before the results were checked (see logs/coordinator.log)"
+container_exec python3 "$L2C_APP_ROOT/verify.py" --input /work/input.json \\
   --results /work/results.json --expected /work/expected.json --output /work/result.json \\
   > "$RUNTIME_DIR/logs/verification.log" 2>&1 ||
-  fail "BSSW-VERIFY-RESULT" 77 "the results did not pass verification (see logs/verification.log)"
-[[ -s "$RESULT_PATH" ]] || fail "BSSW-VERIFY-RESULT" 77 "verify.py finished without writing result.json"
+  fail "L2C-VERIFY-RESULT" 77 "the results did not pass verification (see logs/verification.log)"
+[[ -s "$RESULT_PATH" ]] || fail "L2C-VERIFY-RESULT" 77 "verify.py finished without writing result.json"
 emit_event "verification-success"`,
   },
   {

@@ -1214,7 +1214,7 @@
   .diagnostic-link { color: var(--muted); font-family: var(--font-body); font-size: var(--text-fine); }
   .diagnostic-entry {
     --diag-lead: calc(1.25rem + var(--space-2)); /* the chevron and its gap */
-    --diag-id: 13rem; /* BSSW-COORDINATOR-EXIT, the longest ID, in 14px Plex Mono, plus air */
+    --diag-id: 13rem; /* L2C-COORDINATOR-EXIT, the longest ID, in 14px Plex Mono, plus air */
     --diag-gap: var(--space-4);
     margin-block: 0;
     padding: 0;

@@ -9,15 +9,15 @@ describe('inline code line breaks', () => {
   it('keeps a short hyphenated code on one line, adding the class beside its other attributes', () => {
     expect(keepHyphensTogether('<p>Run <code translate="no">--cpus-per-task=4</code>.</p>'))
       .toBe('<p>Run <code translate="no" class="code-nobr">--cpus-per-task=4</code>.</p>');
-    expect(keepHyphensTogether('<h2 id="x"><code class="id">BSSW-PREQ-SLURM</code></h2>'))
-      .toBe('<h2 id="x"><code class="id code-nobr">BSSW-PREQ-SLURM</code></h2>');
+    expect(keepHyphensTogether('<h2 id="x"><code class="id">L2C-PREQ-SLURM</code></h2>'))
+      .toBe('<h2 id="x"><code class="id code-nobr">L2C-PREQ-SLURM</code></h2>');
   });
 
   it('lets a long code wrap only between its parts, keeping each hyphenated part whole', () => {
     expect(keepHyphensTogether('<code>workflows/baseline-slurm-apptainer/container/acquire.sh</code>'))
       .toBe('<code>workflows/<wbr><span class="code-nobr">baseline-slurm-apptainer/</span><wbr>container/<wbr>acquire.sh</code>');
-    expect(keepHyphensTogether('<code>&lt;scratch root&gt;/bssw-&lt;job id&gt;/logs/diagnostic.log</code>'))
-      .toBe('<code><span class="code-nobr">&lt;scratch root&gt;/</span><wbr><span class="code-nobr">bssw-&lt;job id&gt;/</span><wbr>logs/<wbr>diagnostic.log</code>');
+    expect(keepHyphensTogether('<code>&lt;scratch root&gt;/l2c-&lt;job id&gt;/logs/diagnostic.log</code>'))
+      .toBe('<code><span class="code-nobr">&lt;scratch root&gt;/</span><wbr><span class="code-nobr">l2c-&lt;job id&gt;/</span><wbr>logs/<wbr>diagnostic.log</code>');
   });
 
   it('never splits a placeholder', () => {
@@ -47,8 +47,8 @@ describe('inline code line breaks', () => {
 
   it('outside a table cell, and for code in a cell without a "/", keeps the hyphen rule only', () => {
     expect(keepHyphensTogether('<p><code>slurm/baseline.sbatch</code></p>')).toBe('<p><code>slurm/baseline.sbatch</code></p>');
-    expect(keepHyphensTogether('<td><code>BSSW-PREQ-SLURM</code> and <code>result.json</code></td>'))
-      .toBe('<td><code class="code-nobr">BSSW-PREQ-SLURM</code> and <code>result.json</code></td>');
+    expect(keepHyphensTogether('<td><code>L2C-PREQ-SLURM</code> and <code>result.json</code></td>'))
+      .toBe('<td><code class="code-nobr">L2C-PREQ-SLURM</code> and <code>result.json</code></td>');
   });
 
   it('changes no text', () => {

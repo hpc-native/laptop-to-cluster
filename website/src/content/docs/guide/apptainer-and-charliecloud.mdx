@@ -44,19 +44,19 @@ Both runtimes also depend on a [user namespace](/about/glossary/#user-namespace)
 | Privileges to build | Builds use user namespaces. The fullest root emulation needs entries for you in [`/etc/subuid` and `/etc/subgid`](/about/glossary/#subuid-subgid), the lists of extra user ids you may use inside a container. Where you have no entries there, Apptainer maps only root to you and may add the host's [`fakeroot`](/about/glossary/#fakeroot) program as well, which makes commands believe they run as root. | `ch-image` is completely unprivileged: no [setuid helpers](/about/glossary/#setuid-helper), and no `/etc/subuid` or `/etc/subgid`. Package installers that expect real root may need its root emulation, which makes such commands believe they run as root. |
 | The image's own environment variables | Always applied, though you can override them. | Written to `/ch/environment`, and applied only when you run with `--set-env`. |
 
-This guide's image comes from `container/Apptainer.def`: a 32-bit Python base image pinned by its digest, the scripts in `bin/` copied to `/opt/bssw/bin`, and two environment variables. The package has no Dockerfile. A Charliecloud recipe would need the same base, the same files and the same variables, plus an empty `/work` folder, for the reason given under [the launch line](#the-launch-line-mapped). This sketch is Designed, not run. Take the digest from `container/image-lock.json`.
+This guide's image comes from `container/Apptainer.def`: a Python base image for x86-64 nodes, pinned by its digest, the scripts in `bin/` copied to `/opt/l2c/bin`, and two environment variables. The package has no Dockerfile. A Charliecloud recipe would need the same base, the same files and the same variables, plus an empty `/work` folder, for the reason given under [the launch line](#the-launch-line-mapped). This sketch is Designed, not run. Take the digest from `container/image-lock.json`.
 
 ```
 FROM docker.io/library/python@sha256:<digest>
-COPY bin/ /opt/bssw/bin/
-RUN chmod 0555 /opt/bssw/bin/*.py && mkdir /work
+COPY bin/ /opt/l2c/bin/
+RUN chmod 0555 /opt/l2c/bin/*.py && mkdir /work
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ```
 
-From the workflow folder, `ch-image build -t bssw-baseline -f <Dockerfile> .` would build it, and `ch-convert bssw-baseline <path>/baseline.sqfs` would pack it into one SquashFS file.
+From the workflow folder, `ch-image build -t l2c-baseline -f <Dockerfile> .` would build it, and `ch-convert l2c-baseline <path>/baseline.sqfs` would pack it into one SquashFS file.
 
-A tag such as `python:3.12.10-slim-bookworm` lists one image per platform, each with its own digest, so pinning one of those digests pins one platform's image. This guide's lock pins the tag's 32-bit `linux/386` image. An x86-64 compute node runs that image only if its kernel keeps 32-bit support, as on every system tested so far, and an Apptainer build warns `Architecture 386 does not match build arch amd64`. When you pin your own base, copy the digest your registry lists for your nodes' platform: `linux/amd64` for x86-64 nodes.
+A tag such as `python:3.12.10-slim-bookworm` lists one image per platform, each with its own digest, so pinning one of those digests pins one platform's image. This guide's lock pins the tag's `linux/amd64` image, for x86-64 nodes. When you pin your own base, copy the digest your registry lists for your nodes' platform. A digest for another platform still builds: Apptainer warns that the image's architecture does not match the build's and keeps the image's own, and the image then runs only where the nodes can run that platform. A 32-bit `linux/386` image, for example, runs on an x86-64 node only if its kernel keeps 32-bit support.
 
 ## The launch line, mapped
 

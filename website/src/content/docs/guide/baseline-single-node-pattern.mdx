@@ -19,14 +19,14 @@ import { CURRENT_RECORD_ID, CURRENT_PBS_RECORD_ID } from '../../current-record';
 
 <h3>Prerequisites</h3>
 
-- Run `command -v sbatch` and confirm you have an [account](/about/glossary/#account) to charge jobs to. If it fails, see [BSSW-PREQ-SLURM](/diagnostics/#bssw-preq-slurm).
-- Run `command -v apptainer` on a compute node and record `apptainer --version`. If it fails, see [BSSW-PREQ-APPTAINER](/diagnostics/#bssw-preq-apptainer).
+- Run `command -v sbatch` and confirm you have an [account](/about/glossary/#account) to charge jobs to. If it fails, see [L2C-PREQ-SLURM](/diagnostics/#l2c-preq-slurm).
+- Run `command -v apptainer` on a compute node and record `apptainer --version`. If it fails, see [L2C-PREQ-APPTAINER](/diagnostics/#l2c-preq-apptainer).
 
 <h3>Required resources</h3>
 
 - One Slurm compute node
 - Apptainer available on compute nodes
-- A center-approved, private, writable directory that outlives the job, set as `BSSW_SCRATCH_ROOT`
+- A center-approved, private, writable directory that outlives the job, set as `L2C_SCRATCH_ROOT`
 - The workflow folder from the release you cloned: see [Get the code](/start/#get-the-code) on Run the example
 
 </section>
@@ -64,11 +64,11 @@ The script moves through six steps. The timeline says what each step does, and t
 
 | Step | Lines |
 |---|---|
-| 1. Get an allocation | 2–7, 152–218 |
-| 2. Start coordinator | 220–227 |
-| 3. Readiness gate | 229–248 |
-| 4. Run workers | 250–266 |
-| 5. Verify results | 268–277 |
+| 1. Get an allocation | 2–7, 152–222 |
+| 2. Start coordinator | 224–231 |
+| 3. Readiness gate | 233–252 |
+| 4. Run workers | 254–270 |
+| 5. Verify results | 272–281 |
 | 6. Clean up | cleanup at 107–145, trap set at 149–150 |
 
 Without its safety checks, the pattern fits in a dozen lines. This sketch is **Designed, not run**; `health_is_exact` stands for the readiness probe:
@@ -76,7 +76,7 @@ Without its safety checks, the pattern fits in a dozen lines. This sketch is **D
 ```bash
 # The six steps in brief: a sketch, not the tested script
 trap 'kill $COORD $WORKERS 2>/dev/null' EXIT            # 6. clean up: set first, runs last
-RUN=$BSSW_SCRATCH_ROOT/bssw-$SLURM_JOB_ID
+RUN=$L2C_SCRATCH_ROOT/l2c-$SLURM_JOB_ID
 mkdir -m 700 "$RUN"                                     # 1. a private run folder
 srun --ntasks=1 apptainer exec --bind "$RUN:/work" app.sif coordinator &   # 2. start the coordinator
 COORD=$!
@@ -90,11 +90,11 @@ wait $WORKERS
 apptainer exec --bind "$RUN:/work" app.sif verify      # 5. check the results
 ```
 
-The full script adds what a shared cluster needs: it checks the image and the input against their recorded SHA-256, gives up after `READINESS_TIMEOUT`, names every failure with an ID and an exit code, records each step in `events.jsonl`, and stops every step it started within `CLEANUP_TIMEOUT`.
+The full script adds what a shared cluster needs: it checks the image and the input against their recorded SHA-256, gives up after `L2C_READINESS_TIMEOUT`, names every failure with an ID and an exit code, records each step in `events.jsonl`, and stops every step it started within `L2C_CLEANUP_TIMEOUT`.
 
 A failed run leaves no success file. In step 6, the forced stop after the grace period is **Shim-tested**, and the time-limit path is **Designed, not run**.
 
-The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 268–277), not as a separate command afterward. A running process is not yet a successful result.
+The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 272–281), not as a separate command afterward. A running process is not yet a successful result.
 
 <Diagrams name="single-node-architecture" />
 
@@ -115,7 +115,7 @@ Every JSON file here is machine-parsed: it is written for programs to read. Peop
 
 > **Warning:** `results.json` and `result.json` differ by one letter and mean different things. The first is intermediate worker output. The second is the success marker.
 
-The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `results.json`, `result.json`, `events.jsonl`, `versions.txt`, and a `logs/` folder) into a private `bssw-<job id>` folder under the scratch root you choose.
+The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `results.json`, `result.json`, `events.jsonl`, `versions.txt`, and a `logs/` folder) into a private `l2c-<job id>` folder under the scratch root you choose.
 
 ## Run it {#procedure}
 
@@ -126,7 +126,7 @@ The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `r
 
 ## Failure modes
 
-Every failure prints a stable ID that begins `BSSW-` and exits nonzero. Match the ID in your job output to its entry in [Troubleshooting](/diagnostics/). A readiness timeout stops the job at the gate: no worker starts and no `result.json` is written. That is the gate doing its job.
+Every failure prints a stable ID that begins `L2C-` and exits nonzero. Match the ID in your job output to its entry in [Troubleshooting](/diagnostics/). A readiness timeout stops the job at the gate: no worker starts and no `result.json` is written. That is the gate doing its job.
 
 ## Adapt it
 

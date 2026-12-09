@@ -29,7 +29,7 @@ services:
   coordinator:
     build: .
     command: >-
-      python3 /opt/bssw/bin/coordinator.py --input /in/tasks.json
+      python3 /opt/l2c/bin/coordinator.py --input /in/tasks.json
       --results /work/results.json --endpoint-file /work/endpoint.json
     healthcheck:
       test: ["CMD", "python3", "-c", "import json, urllib.request as u;

@@ -80,12 +80,15 @@ describe('cluster-values.yml against slurm/baseline.sbatch and pbs/baseline.pbs'
       }
     });
   }
-  it('the scratch order the page describes is the script’s: variable, then SLURM_TMPDIR, then TMPDIR', () => {
-    expect(sbatch.indexOf('BSSW_SCRATCH_ROOT')).toBeLessThan(sbatch.indexOf('SLURM_TMPDIR'));
-    expect(sbatch.indexOf('SLURM_TMPDIR')).toBeLessThan(sbatch.indexOf('TMPDIR:-/tmp'));
+  it('the scratch root is required, with no fallback to SLURM_TMPDIR, TMPDIR or /tmp', () => {
+    for (const script of [sbatch, pbs]) {
+      expect(script).toContain('[[ -n "$L2C_SCRATCH_ROOT" ]] ||');
+      expect(script).toContain('fail "L2C-PREQ-STORAGE" 72 "set L2C_SCRATCH_ROOT to a private folder that outlives the job"');
+      expect(script).not.toMatch(/SLURM_TMPDIR|TMPDIR:-|\/tmp/);
+    }
   });
   it('the PBS template asks for what Module 4 says: bash as the job shell, one chunk of four CPUs for ten minutes, joined output, no account or queue', () => {
-    expect(pbsDirectives).toEqual(['#PBS -N bssw-baseline', '#PBS -S /bin/bash', '#PBS -l select=1:ncpus=4', '#PBS -l walltime=00:10:00', '#PBS -j oe']);
+    expect(pbsDirectives).toEqual(['#PBS -N l2c-baseline', '#PBS -S /bin/bash', '#PBS -l select=1:ncpus=4', '#PBS -l walltime=00:10:00', '#PBS -j oe']);
   });
 });
 

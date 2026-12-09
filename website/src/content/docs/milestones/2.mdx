@@ -1,7 +1,7 @@
 ---
 title: "Milestone 2: Portability and Dissemination"
 description: "What the December 15, 2026 portability milestone delivers, and where to find each item."
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 tableOfContents:
   maxHeadingLevel: 2
 ---
@@ -94,15 +94,19 @@ What each release changed, newest first.
 
 <h4 id="release-v0-5-0-added">Added</h4>
 
-- New test records of the launch templates in this release: the Slurm template on Purdue Anvil and the PBS template on NCAR Derecho, each with a run that finished and a run made to fail at the readiness gate. Both were submitted with the new one-line commands.
+- New test records of the launch templates in this release: the Slurm template on Purdue Anvil and the PBS template on NCAR Derecho, each with a run that finished and a run made to fail at the readiness gate. Both were submitted with the new one-line commands, and both ran one image file, built by the release's `container/acquire.sh` in a job on a Derecho compute node.
+- Each job prints one line when it starts: the job, the worker and task counts, the two timeouts and the run folder's name.
+- A template stops with `L2C-PREQ-VALUE` (67) when a setting with the old `BSSW_` prefix is set, and prints a warning for an old unprefixed name such as `READINESS_TIMEOUT`, which it no longer reads. `container/acquire.sh` refuses old `BSSW_` settings the same way.
 - Module 2 shows the six steps as a dozen-line sketch (Designed, not run) before the full script.
 - A unit test keeps the parts the two templates share identical.
 
 <h4 id="release-v0-5-0-changed">Changed</h4>
 
 - The two launch templates read top to bottom: a short header with the submit command, a block of the settings you may change, helpers marked "no need to edit", and six "Step N of 6" banners that match Module 2's timeline. The PBS header no longer carries the stop sequence's details; the workflow README and Module 4 keep them.
-- Both templates find the workflow folder from where you submit (`SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR`, or `BSSW_WORKFLOW_ROOT`), so every submit command on the site is one line: the account, the partition or queue, and `BSSW_SCRATCH_ROOT`. `CLEANUP_TIMEOUT` defaults to 5 seconds in both, which keeps the cleanup inside PBS's default `kill_delay`.
-- A failure prints one plain line, `ERROR <ID>: <message>`, that names the file to read; the JSON line goes to `logs/diagnostic.log` in the run folder. IDs and exit codes are unchanged, except that a missing image checksum file now reports `BSSW-PREQ-IMAGE` (68).
+- Every setting of the templates and of `container/acquire.sh` starts with `L2C_`, such as `L2C_READINESS_TIMEOUT` and `L2C_SCRATCH_ROOT`, and every diagnostic ID with `L2C-`, such as `L2C-READY-TIMEOUT`; exit codes are unchanged. Troubleshooting lists each old `BSSW-` ID beside its new one. Run folders are named `l2c-<job id>`, and the job name is `l2c-baseline`.
+- Both templates find the workflow folder from where you submit (`SLURM_SUBMIT_DIR` or `PBS_O_WORKDIR`, or `L2C_WORKFLOW_ROOT`), so every submit command on the site is one line: the account, the partition or queue, and `L2C_SCRATCH_ROOT`. `L2C_CLEANUP_TIMEOUT` defaults to 5 seconds in both, which keeps the cleanup inside PBS's default `kill_delay`.
+- `L2C_SCRATCH_ROOT` is required: without it a job stops with `L2C-PREQ-STORAGE` (72) before it starts any service. The templates had fallen back to the job's temporary folder (`SLURM_TMPDIR`, `TMPDIR` or `/tmp`), which a center may delete when the job ends. Module 4's section on it is now "The run folder".
+- A failure prints one plain line, `ERROR <ID>: <message>`, that names the file to read; the JSON line goes to `logs/diagnostic.log` in the run folder. Exit codes are unchanged, except that a missing image checksum file now reports `L2C-PREQ-IMAGE` (68).
 - Symbolic links to the image, the input files or the scratch folder are accepted; the checksums still pin the content. The input is checked once, as the job's own copy.
 - Both templates build the container command once, as `CONTAINER_CMD`, so the image and its options are set in one place.
 - The override variables that only the tests used (`BSSW_KILL_CMD`, `BSSW_SHA256_CMD` and the two version commands) are gone; the fixtures replace `kill` through `BASH_ENV`, since it is a bash builtin.
@@ -111,11 +115,15 @@ What each release changed, newest first.
 <h4 id="release-v0-5-0-corrected">Corrected</h4>
 
 - The Slurm template's cleanup stops the job steps themselves: each step starts through `exec`, so the cleanup's signal reaches `srun` instead of the shell that started it.
+- `container/acquire.sh` checks for `apptainer`, `python3` and `sha256sum` before it starts, accepts a relative output path, and moves the image and its checksum file into place only when both are complete.
 - The two readiness waits print different messages, a failing `apptainer --version` or input copy prints an ID instead of none, and a stop signal is recorded in `events.jsonl` and always reaches the job output.
-- A setting written with a leading zero, such as `READINESS_TIMEOUT=08`, passed the check and then stopped the job with no ID, because bash reads `08` as octal. The templates now reject it with `BSSW-PREQ-VALUE` (67).
+- A setting written with a leading zero, such as `READINESS_TIMEOUT=08`, passed the check and then stopped the job with no ID, because bash reads `08` as octal. The templates now reject it with `L2C-PREQ-VALUE` (67).
+- The example image is built from the tag's `linux/amd64` image, the one for x86-64 nodes; v0.4.2 pinned its 32-bit `linux/386` image, as its notes say. The image's scripts moved from `/opt/bssw/bin` to `/opt/l2c/bin`.
+- The example's input check refuses a task whose output would be larger than 48 KiB as JSON, below the coordinator's 64 KiB request limit; such a task had passed the check, and its result was then refused. Workers send their results as UTF-8 JSON, without escaping non-ASCII characters.
+- An example request never waits past its deadline by more than a tenth of a second: each worker request waits at most 5 seconds and each readiness probe at most 1 second, or less when less time is left.
 - The success line, `Done: result.json is in the run folder …`, came before the cleanup, which can still fail and remove `result.json`. Step 5 now prints `Results verified.`, and `Done` comes only after the cleanup has stopped every service.
-- Comments, the workflow README and Module 4 no longer claim more than the code does: the cleanup runs on a normal exit or a handled signal, `READINESS_TIMEOUT` is a deadline checked between requests, `events.jsonl` records the order of events, and the checksums show that files match their records, not who made them. Accepting a PBS run follows one rule.
-- Troubleshooting, Module 4 and the workflow README say that `READINESS_TIMEOUT` also caps each example worker's whole run, that the image's programs enforce the same bounds, and that a center's per-job `SLURM_TMPDIR` may be deleted at job end; Module 2's file table says only the launcher reads `endpoint.json`.
+- Comments, the workflow README and Module 4 no longer claim more than the code does: the cleanup runs on a normal exit or a handled signal, `L2C_READINESS_TIMEOUT` is a deadline checked between requests, `events.jsonl` records the order of events, and the checksums show that files match their records, not who made them. Accepting a PBS run follows one rule.
+- Troubleshooting, Module 4 and the workflow README say that `L2C_READINESS_TIMEOUT` also caps each example worker's whole run, that the image's programs enforce the same bounds, and that a center's per-job `SLURM_TMPDIR` may be deleted at job end; Module 2's file table says only the launcher reads `endpoint.json`.
 
 <h4 id="release-v0-5-0-immutable-citation">Immutable citation</h4>
 

@@ -34,7 +34,7 @@ A path to `sbatch`, then one row per partition: its name, whether it is up, its 
 
 <Fragment slot="fails">
 
-No output means this login node has no Slurm commands. Load your center's Slurm module if it has one, or use [BSSW-PREQ-SLURM](/diagnostics/#bssw-preq-slurm). On a PBS cluster, `command -v qsub` prints a path instead; see the PBS note below.
+No output means this login node has no Slurm commands. Load your center's Slurm module if it has one, or use [L2C-PREQ-SLURM](/diagnostics/#l2c-preq-slurm). On a PBS cluster, `command -v qsub` prints a path instead; see the PBS note below.
 
 </Fragment>
 
@@ -71,7 +71,7 @@ git clone --branch @release https://github.com/hpc-native/laptop-to-cluster.git 
   container/acquire.sh &&
   (cd inputs && sha256sum -c tasks.json.sha256) &&
   sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
+  --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
 <Fragment slot="success">
@@ -140,10 +140,10 @@ Then the workflow's own values, which are the same under both schedulers:
 | Value | What it is | How to find it |
 |---|---|---|
 | Apptainer module | How the compute nodes provide the runtime | `module spider apptainer`, or your center's software guide |
-| Scratch root (`BSSW_SCRATCH_ROOT`) | A private directory that outlives the job, under which the job makes its `bssw-<job id>` run folder | Your center's storage guide. Set it explicitly; do not rely on the fallback to `/tmp` |
+| Scratch root (`L2C_SCRATCH_ROOT`) | A private directory that outlives the job, under which the job makes its `l2c-<job id>` run folder | Your center's storage guide. Required: without it the job stops with [L2C-PREQ-STORAGE](/diagnostics/#l2c-preq-storage) |
 | Image and input paths | Nothing to set if you submit from the workflow folder: the job finds the image, the input and the expected results there. Pass absolute paths only to use other files | The files you prepare in "Get the container image" and "Check the input" |
-| Worker and task counts | How many workers run, and how many tasks they share | The defaults are 2 workers and 4 tasks (`WORKER_COUNT`, `TASK_COUNT`). `TASK_COUNT` must equal the number of tasks in `inputs/tasks.json` |
-| Readiness timeout | The limit on each of the two waits in the [readiness gate](/about/glossary/#readiness-gate), and on each worker's run | The default is 30 seconds (`READINESS_TIMEOUT`, 1 to 300) |
+| Worker and task counts | How many workers run, and how many tasks they share | The defaults are 2 workers and 4 tasks (`L2C_WORKER_COUNT`, `L2C_TASK_COUNT`). `L2C_TASK_COUNT` must equal the number of tasks in `inputs/tasks.json` |
+| Readiness timeout | The limit on each of the two waits in the [readiness gate](/about/glossary/#readiness-gate), and on each worker's run | The default is 30 seconds (`L2C_READINESS_TIMEOUT`, 1 to 300) |
 | Tunnel or accelerator request | Needed only if you extend the example | Your center's documentation. The example uses neither |
 
 ## Check the prerequisites
@@ -182,7 +182,7 @@ A path to `apptainer`, then a line that starts `apptainer version`.
 
 <Fragment slot="fails">
 
-If `srun` refuses the job, check the account and partition. If the check prints no path or no version, use [BSSW-PREQ-APPTAINER](/diagnostics/#bssw-preq-apptainer).
+If `srun` refuses the job, check the account and partition. If the check prints no path or no version, use [L2C-PREQ-APPTAINER](/diagnostics/#l2c-preq-apptainer).
 
 </Fragment>
 
@@ -192,14 +192,14 @@ If `srun` refuses the job, check the account and partition. If the check prints 
 
 <Fragment slot="before">
 
-Your scratch root is the private folder you will pass as `BSSW_SCRATCH_ROOT`. A symbolic link to a folder works too. Run the check on a login node if the folder is on a shared filesystem, or in a short interactive job, as above, if it exists only on compute nodes.
+Your scratch root is the private folder you will pass as `L2C_SCRATCH_ROOT`. A symbolic link to a folder works too. Run the check on a login node if the folder is on a shared filesystem, or in a short interactive job, as above, if it exists only on compute nodes.
 
 </Fragment>
 
 <CommandLabel>On a login node or compute node</CommandLabel>
 
 ```sh
-mkdir -p <path> && touch <path>/bssw-write-test && rm <path>/bssw-write-test && echo writable
+mkdir -p <path> && touch <path>/l2c-write-test && rm <path>/l2c-write-test && echo writable
 ```
 
 <Fragment slot="success">
@@ -210,7 +210,7 @@ It prints `writable`. When the job runs, it checks the folder again on its compu
 
 <Fragment slot="fails">
 
-Choose a folder your center's storage guide says you may write to. If the job's own check fails later, use [BSSW-PREQ-STORAGE](/diagnostics/#bssw-preq-storage).
+Choose a folder your center's storage guide says you may write to. If the job's own check fails later, use [L2C-PREQ-STORAGE](/diagnostics/#l2c-preq-storage).
 
 </Fragment>
 
@@ -222,7 +222,7 @@ Choose a folder your center's storage guide says you may write to. If the job's 
 
 <Fragment slot="before">
 
-Run it where your center allows image builds: the script needs Apptainer, `python3` and network access to the registry.
+Run it where your center allows image builds: the script needs Apptainer, `python3`, `sha256sum` and network access to the registry.
 
 </Fragment>
 
@@ -236,13 +236,13 @@ The script builds the image from a digest-pinned base into a temporary file, ins
 
 <Fragment slot="success">
 
-The script's last line is `Acquired immutable OCI source and recorded SIF SHA-256.`, and `workflows/baseline-slurm-apptainer/container/` holds `baseline.sif` and `baseline.sif.sha256`.
+The script's last line is `Built the image from its pinned base and recorded its SHA-256.`, and `workflows/baseline-slurm-apptainer/container/` holds `baseline.sif` and `baseline.sif.sha256`.
 
 </Fragment>
 
 <Fragment slot="fails">
 
-If a check in the script fails, it prints a `BSSW-PREQ-*` or `BSSW-INTEGRITY-*` ID; look it up in [Troubleshooting](/diagnostics/).
+If a check in the script fails, it prints a `L2C-PREQ-*` or `L2C-INTEGRITY-*` ID; look it up in [Troubleshooting](/diagnostics/).
 
 Some centers do not allow an unprivileged `apptainer build`. If the build fails with an Apptainer error rather than a BSSW ID, build `container/Apptainer.def` where you have privileges (or ask your center's support), copy the `.sif` file into `container/`, and create `container/baseline.sif.sha256` with your SHA-256 tool.
 
@@ -270,7 +270,7 @@ It prints `tasks.json: OK`.
 
 <Fragment slot="fails">
 
-If the checksum does not match, stop: the job would stop at the same point with [BSSW-INTEGRITY-INPUT](/diagnostics/#bssw-integrity-input).
+If the checksum does not match, stop: the job would stop at the same point with [L2C-INTEGRITY-INPUT](/diagnostics/#l2c-integrity-input).
 
 </Fragment>
 
@@ -293,10 +293,10 @@ Submit it once:
 ```sh
 cd workflows/baseline-slurm-apptainer
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
+  --export=ALL,L2C_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-Replace `<account>`, `<partition>` and `<path>` with the values you recorded. Leave out `--account` or `--partition` if your center sets a default. If you change `WORKER_COUNT`, `TASK_COUNT` or `READINESS_TIMEOUT`, keep within the limits listed under [BSSW-PREQ-VALUE](/diagnostics/#bssw-preq-value).
+Replace `<account>`, `<partition>` and `<path>` with the values you recorded. Leave out `--account` or `--partition` if your center sets a default. If you change `L2C_WORKER_COUNT`, `L2C_TASK_COUNT` or `L2C_READINESS_TIMEOUT`, keep within the limits listed under [L2C-PREQ-VALUE](/diagnostics/#l2c-preq-value).
 
 <Fragment slot="success">
 
@@ -349,7 +349,7 @@ If the job leaves the list within seconds, it ended early: read its output in [C
 Two places hold the output:
 
 - Slurm writes the job's output to `slurm-<job id>.out` in `workflows/baseline-slurm-apptainer/`, the folder the commands above run `sbatch` from.
-- The run files are in `<path>/bssw-<job id>/`, under the scratch root you chose.
+- The run files are in `<path>/l2c-<job id>/`, under the scratch root you chose.
 
 </Fragment>
 
@@ -360,8 +360,8 @@ Read the scheduler's record of the job, the last line of its output, the result,
 ```sh
 sacct -j <job id> --format=JobID,State,ExitCode
 tail -n 1 slurm-<job id>.out
-cat <path>/bssw-<job id>/result.json
-grep -n -e coordinator-ready -e worker-start <path>/bssw-<job id>/events.jsonl
+cat <path>/l2c-<job id>/result.json
+grep -n -e coordinator-ready -e worker-start <path>/l2c-<job id>/events.jsonl
 ```
 
 <Fragment slot="success">
@@ -369,7 +369,7 @@ grep -n -e coordinator-ready -e worker-start <path>/bssw-<job id>/events.jsonl
 Accept success only when all of these agree:
 
 - The scheduler reports the job `COMPLETED`.
-- The last line of `slurm-<job id>.out` is `Done: result.json is in the run folder bssw-<job id>.`
+- The last line of `slurm-<job id>.out` is `Done: result.json is in the run folder l2c-<job id>.`
 - `result.json`, one line of JSON, contains `"status":"success"` and `"taskCount":4`, with one entry in `results` for each task. Verification writes this file only when every task has exactly one result and every check passed.
 - In `events.jsonl`, the `coordinator-ready` line comes before every `worker-start` line.
 
@@ -379,7 +379,7 @@ A zero exit alone is not success. [Module 2](/guide/baseline-single-node-pattern
 
 <Fragment slot="fails">
 
-If any of these disagree, the run did not succeed. When a check stops the job, its output names a `BSSW-` ID; look it up in [Troubleshooting](/diagnostics/).
+If any of these disagree, the run did not succeed. When a check stops the job, its output names a `L2C-` ID; look it up in [Troubleshooting](/diagnostics/).
 
 </Fragment>
 
@@ -398,12 +398,12 @@ The run folder is [job-scoped scratch](/about/glossary/#job-scoped-scratch), whi
 <CommandLabel>On a login node</CommandLabel>
 
 ```sh
-cp -r <path>/bssw-<job id> ~/bssw-results-<job id>
+cp -r <path>/l2c-<job id> ~/l2c-results-<job id>
 ```
 
 <Fragment slot="success">
 
-`~/bssw-results-<job id>` holds the run files, including `result.json`, `events.jsonl` and the `logs` folder.
+`~/l2c-results-<job id>` holds the run files, including `result.json`, `events.jsonl` and the `logs` folder.
 
 </Fragment>
 
@@ -447,8 +447,8 @@ The templates in this release have two published test records, each saying what 
 <summary>Review source roles and citations</summary>
 <ul>
 <li data-authority="project-decision"><strong>Project decision:</strong> Prerequisite and adaptation sequence for the single-node baseline. <cite>Milestone 1 bounded workflow</cite></li>
-<li data-authority="project-decision"><strong>Why the December 2026 tests apply to this release:</strong> the two test records ran revision <code>f51522a</code>, and this release has the same <code>slurm/baseline.sbatch</code>, <code>pbs/baseline.pbs</code> and files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code>; since that revision only the workflow README's lines about the test records have changed. <cite>Release notes, v0.5.0</cite></li>
-<li data-authority="project-decision"><strong>Why the test records use the July image build:</strong> on the Apptainer on Purdue Anvil, <code>container/acquire.sh</code> could not build the image without extra privileges, so the tests use the earlier build with the same digest, on Anvil and on NCAR Derecho. <cite>Test records, Purdue Anvil and NCAR Derecho, December 2026</cite></li>
+<li data-authority="project-decision"><strong>Why the December 2026 tests apply to this release:</strong> the two test records ran revision <code>a122e93</code>, and this release has the same <code>slurm/baseline.sbatch</code>, <code>pbs/baseline.pbs</code>, workflow README and files in <code>bin/</code>, <code>container/</code>, <code>inputs/</code> and <code>expected/</code>. <cite>Release notes, v0.5.0</cite></li>
+<li data-authority="project-decision"><strong>Why both test records ran an image built on NCAR Derecho:</strong> on the Apptainer on Purdue Anvil, <code>container/acquire.sh</code> could not build the image without extra privileges, so the release's script built it in a job on a Derecho compute node, and the Anvil test ran that same file. <cite>Test records, Purdue Anvil and NCAR Derecho, December 2026</cite></li>
 <li data-authority="official-docs"><strong>Slurm documentation:</strong> the job id <code>sbatch</code> prints, checking and cancelling jobs, the partition summary <code>sinfo -s</code> prints, and a shell in a job with <code>srun --pty</code>. <cite><a href="https://slurm.schedmd.com/sbatch.html">sbatch</a>, <a href="https://slurm.schedmd.com/squeue.html">squeue</a>, <a href="https://slurm.schedmd.com/sacct.html">sacct</a>, <a href="https://slurm.schedmd.com/scancel.html">scancel</a>, <a href="https://slurm.schedmd.com/sinfo.html">sinfo</a> and <a href="https://slurm.schedmd.com/srun.html">srun</a> manual pages</cite></li>
 </ul>
 <p>Documentation read on 2026-12-02 (sinfo and squeue on 2026-12-03). Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>

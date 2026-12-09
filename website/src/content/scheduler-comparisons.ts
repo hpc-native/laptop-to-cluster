@@ -54,8 +54,8 @@ export const SLURM_PBS_CROSSWALK: readonly SchedulerRow[] = [
   },
   {
     task: 'Get job scratch',
-    slurm: { note: 'Depends on the center. The template uses `BSSW_SCRATCH_ROOT`, then `SLURM_TMPDIR` if your center sets it, then `TMPDIR`, then `/tmp`. A per-job `SLURM_TMPDIR` may be deleted when the job ends.' },
-    pbs: { note: 'PBS Professional makes a temporary folder for each job, sets `TMPDIR` to it and deletes it when the job finishes. The template uses `BSSW_SCRATCH_ROOT`, then `TMPDIR`, then `/tmp`.' },
+    slurm: { note: 'Set it yourself: the template requires `L2C_SCRATCH_ROOT`, a private folder that outlives the job, and has no fallback to `SLURM_TMPDIR` or `/tmp`. A center\'s per-job `SLURM_TMPDIR` may be deleted when the job ends.' },
+    pbs: { note: 'PBS Professional makes a temporary folder for each job, sets `TMPDIR` to it and deletes it when the job finishes. The template requires `L2C_SCRATCH_ROOT` instead, so the run folder and `result.json` outlive the job.' },
   },
   {
     task: 'Start each service',
@@ -65,7 +65,7 @@ export const SLURM_PBS_CROSSWALK: readonly SchedulerRow[] = [
   {
     task: 'Collect the output',
     slurm: { code: '#SBATCH --output=slurm-%j.out', note: 'Writes `slurm-<job id>.out` in the folder you submitted from.' },
-    pbs: { code: '#PBS -j oe', note: 'Joins output and error into one file. When the job finishes, PBS copies `bssw-baseline.o<number>` to the folder you submitted from.' },
+    pbs: { code: '#PBS -j oe', note: 'Joins output and error into one file. When the job finishes, PBS copies `l2c-baseline.o<number>` to the folder you submitted from.' },
   },
   {
     task: 'Check status',
