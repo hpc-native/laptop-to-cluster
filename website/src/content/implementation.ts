@@ -28,7 +28,7 @@ export interface ImplementationReference {
 }
 
 const WORKFLOW_ID = 'module-2-baseline';
-const RELEASE = 'v0.1.0';
+const RELEASE = 'v0.5.0';
 const REPOSITORY = REPOSITORY_URL;
 const WORKFLOW_ROOT = resolve(process.cwd(), '..', 'workflows/baseline-slurm-apptainer');
 /* The package and README links follow the release being published, like the @release links in content. The excerpt links below stay pinned to the tag the line numbers come from. */
@@ -59,8 +59,8 @@ const excerpts: readonly TeachingExcerpt[] = [
     id: 'sbatch-configuration',
     title: 'Scheduler submission and the resources it claims',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 1, lineEnd: 28, language: 'bash',
-    annotation: 'One allocation claims one node and a bounded amount of CPU and time. The settings below the directives have defaults that you can override when you submit; a “# …” line marks lines left out.',
+    lineStart: 1, lineEnd: 36, language: 'bash',
+    annotation: 'One allocation claims one node and a bounded amount of CPU and time. The settings block below the directives holds what you may change: each has a default you can override when you submit, and the workflow folder defaults to the folder you submit from. A “# …” line marks lines left out.',
     code: `#!/usr/bin/env bash
 #SBATCH --job-name=bssw-baseline
 #SBATCH --nodes=1
@@ -68,26 +68,31 @@ const excerpts: readonly TeachingExcerpt[] = [
 #SBATCH --cpus-per-task=4
 #SBATCH --time=00:10:00
 #SBATCH --output=slurm-%j.out
-
-set -Eeuo pipefail
 # …
-WORKER_COUNT=\${WORKER_COUNT:-2}
-TASK_COUNT=\${TASK_COUNT:-4}
-READINESS_TIMEOUT=\${READINESS_TIMEOUT:-30}
-CLEANUP_TIMEOUT=\${CLEANUP_TIMEOUT:-10}
-INPUT_PATH=\${INPUT_PATH:-\${WORKFLOW_ROOT}/inputs/tasks.json}
-EXPECTED_PATH=\${EXPECTED_PATH:-\${WORKFLOW_ROOT}/expected/results.json}
-IMAGE_PATH=\${IMAGE_PATH:-\${WORKFLOW_ROOT}/container/baseline.sif}
-INPUT_SHA256_FILE=\${INPUT_SHA256_FILE:-\${WORKFLOW_ROOT}/inputs/tasks.json.sha256}
-IMAGE_SHA256_FILE=\${IMAGE_SHA256_FILE:-\${IMAGE_PATH}.sha256}`,
+# === Settings you may change (pass them with sbatch --export=ALL,NAME=value) ===
+WORKFLOW_ROOT=\${BSSW_WORKFLOW_ROOT:-\${SLURM_SUBMIT_DIR:-}}   # default: the folder you ran sbatch in
+WORKER_COUNT=\${WORKER_COUNT:-2}               # 1 to 16 workers
+TASK_COUNT=\${TASK_COUNT:-4}                   # must equal the number of tasks in INPUT_PATH
+READINESS_TIMEOUT=\${READINESS_TIMEOUT:-30}    # 1 to 300 s for each readiness wait and each worker's run
+CLEANUP_TIMEOUT=\${CLEANUP_TIMEOUT:-5}         # 1 to 60 s; keep it below your cluster's KillWait
+INPUT_PATH=\${INPUT_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/inputs/tasks.json}}
+INPUT_SHA256_FILE=\${INPUT_SHA256_FILE:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/inputs/tasks.json.sha256}}
+EXPECTED_PATH=\${EXPECTED_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/expected/results.json}}
+IMAGE_PATH=\${IMAGE_PATH:-\${WORKFLOW_ROOT:+\${WORKFLOW_ROOT%/}/container/baseline.sif}}
+IMAGE_SHA256_FILE=\${IMAGE_SHA256_FILE:-\${IMAGE_PATH:+\${IMAGE_PATH}.sha256}}
+APPTAINER_CMD=\${BSSW_APPTAINER_CMD:-apptainer}   # or a wrapper that loads your center's module
+SRUN_CMD=\${BSSW_SRUN_CMD:-srun}`,
   },
   {
     id: 'sbatch-readiness-gate',
     title: 'Start the coordinator, then wait until it is ready',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 200, lineEnd: 225, language: 'bash',
+    lineStart: 210, lineEnd: 240, language: 'bash',
     annotation: 'The coordinator starts as its own job step, in the background. Nothing else starts until its endpoint file appears within the timeout and the readiness probe confirms it can actually serve, not just that the process exists. The script defines step_exec (run a command as a job step) and container_exec (run it in the container) earlier.',
-    code: `step_exec "$APPTAINER_CMD" exec --cleanenv --bind "\${RUNTIME_DIR}:/work" "$IMAGE_PATH" \\
+    code: `# === Step 2 of 6: start the coordinator as a job step ===
+# srun runs programs, not shell functions, so each launch spells out the apptainer command.
+# A change to its options belongs here, in the worker launch and in container_exec.
+step_exec "$APPTAINER_CMD" exec --cleanenv --bind "\${RUNTIME_DIR}:/work" "$IMAGE_PATH" \\
   python3 "$APP_ROOT/coordinator.py" --input /work/input.json \\
   --results /work/results.json --endpoint-file /work/endpoint.json \\
   > "$RUNTIME_DIR/logs/coordinator.log" 2>&1 &
@@ -95,32 +100,36 @@ COORDINATOR_PID=$!
 CHILDREN+=("$COORDINATOR_PID")
 emit_event "coordinator-start"
 
+# === Step 3 of 6: wait until the coordinator gives the exact answer (the readiness gate) ===
+# Started is not ready. Wait for it to publish its address, then for /health to report TASK_COUNT.
 ENDPOINT_DEADLINE=$((SECONDS + READINESS_TIMEOUT))
 while [[ ! -s "$RUNTIME_DIR/endpoint.json" ]]; do
-  "$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \\
-    fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited before publishing its endpoint"
-  (( SECONDS < ENDPOINT_DEADLINE )) || \\
-    fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not become semantically ready before the deadline"
+  kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+    fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before it published its address (see logs/coordinator.log)"
+  (( SECONDS < ENDPOINT_DEADLINE )) ||
+    fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not publish its address within READINESS_TIMEOUT"
   sleep 0.05
 done
 ENDPOINT=$(container_exec python3 -c \\
-  'import json; print(json.load(open("/work/endpoint.json", encoding="utf-8"))["endpoint"])') || \\
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator endpoint record is invalid"
+  'import json; print(json.load(open("/work/endpoint.json", encoding="utf-8"))["endpoint"])') ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator's endpoint.json could not be read"
 container_exec python3 "$APP_ROOT/readiness.py" --endpoint "$ENDPOINT" \\
   --task-count "$TASK_COUNT" --timeout "$READINESS_TIMEOUT" \\
-  > "$RUNTIME_DIR/logs/readiness.log" 2>&1 || \\
-  fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not become semantically ready before the deadline"
-"$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \\
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited immediately after readiness"
+  > "$RUNTIME_DIR/logs/readiness.log" 2>&1 ||
+  fail "BSSW-READY-TIMEOUT" 75 "the coordinator did not give the expected /health answer within READINESS_TIMEOUT (see logs/readiness.log)"
+kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped right after it became ready (see logs/coordinator.log)"
 emit_event "coordinator-ready"`,
   },
   {
     id: 'sbatch-worker-verification',
     title: 'Run workers, then verify results before claiming success',
     sourcePath: 'slurm/baseline.sbatch',
-    lineStart: 227, lineEnd: 252, language: 'bash',
+    lineStart: 242, lineEnd: 267, language: 'bash',
     annotation: 'Each worker is its own job step, started in the background. The script waits for each worker, never for the coordinator, and stops with a named error if one fails. Only after every worker finishes does the verifier check the results: a completed process is not yet a successful result.',
-    code: `WORKER_PIDS=()
+    code: `# === Step 4 of 6: run the workers, one job step each ===
+# --max-wait caps each worker's whole run (claim, work, submit); it reuses READINESS_TIMEOUT.
+WORKER_PIDS=()
 for ((index=1; index<=10#$WORKER_COUNT; index++)); do
   printf -v worker_id 'worker-%02d' "$index"
   step_exec "$APPTAINER_CMD" exec --cleanenv --bind "\${RUNTIME_DIR}:/work" "$IMAGE_PATH" \\
@@ -132,20 +141,18 @@ for ((index=1; index<=10#$WORKER_COUNT; index++)); do
   emit_event "worker-start"
 done
 for worker_pid in "\${WORKER_PIDS[@]}"; do
-  if ! wait "$worker_pid"; then
-    fail "BSSW-WORKER-EXIT" 76 "at least one exclusive worker step failed"
-  fi
+  wait "$worker_pid" || fail "BSSW-WORKER-EXIT" 76 "a worker step failed (see logs/worker-*.log)"
 done
-"$KILL_CMD" -0 "$COORDINATOR_PID" 2>/dev/null || \\
-  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator exited before result verification"
+
+# === Step 5 of 6: check the results (the application's own check) ===
+kill -0 "$COORDINATOR_PID" 2>/dev/null ||
+  fail "BSSW-COORDINATOR-EXIT" 74 "the coordinator stopped before the results were checked (see logs/coordinator.log)"
 container_exec python3 "$APP_ROOT/verify.py" --input /work/input.json \\
   --results /work/results.json --expected /work/expected.json --output /work/result.json \\
-  > "$RUNTIME_DIR/logs/verification.log" 2>&1 || \\
-  fail "BSSW-VERIFY-RESULT" 77 "result schema, count, uniqueness, or expected content verification failed"
-[[ -s "$RESULT_PATH" ]] || \\
-  fail "BSSW-VERIFY-RESULT" 77 "the verifier did not atomically create the success result"
-emit_event "verification-success"
-printf 'BSSW workflow completed: result is in the job-scoped runtime directory.\\n'`,
+  > "$RUNTIME_DIR/logs/verification.log" 2>&1 ||
+  fail "BSSW-VERIFY-RESULT" 77 "the results did not pass verification (see logs/verification.log)"
+[[ -s "$RESULT_PATH" ]] || fail "BSSW-VERIFY-RESULT" 77 "verify.py finished without writing result.json"
+emit_event "verification-success"`,
   },
   {
     id: 'readiness-contract',

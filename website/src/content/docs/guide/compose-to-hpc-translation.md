@@ -88,7 +88,7 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 
 | File | What to do |
 |---|---|
-| `slurm/baseline.sbatch` | Set your account, partition, wall time and CPUs, and swap the coordinator and worker launch lines for your services. |
+| `slurm/baseline.sbatch` | Adjust the wall time and CPUs, and swap the coordinator and worker launch lines for your services. The account and partition go on the submit line. |
 | `bin/coordinator.py` | Replace with your coordinating service. The health answer it gives is at [lines 27–28](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/coordinator.py#L27-L28). |
 | `bin/readiness.py` | Keep the script and its bounds, but change what "ready" means. The exact answer it waits for is at [lines 29–31](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/bin/readiness.py#L29-L31) and must match what your service returns. |
 | `bin/worker.py` | Replace with your workers. |
@@ -99,27 +99,21 @@ Open the [example job](https://github.com/hpc-native/laptop-to-cluster/tree/@rel
 | `container/Apptainer.def` and `container/image-lock.json` | Replace with your image and its pinned base. |
 | `container/acquire.sh`, `diagnostics.json` and `README.md` | Leave unchanged. |
 
-**Settings.** The Slurm job takes 14 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template swaps two of them for its own ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `WORKER_COUNT`, `TASK_COUNT`, `READINESS_TIMEOUT`, `CLEANUP_TIMEOUT`, `IMAGE_PATH`, `IMAGE_SHA256_FILE`, `INPUT_PATH`, `INPUT_SHA256_FILE`, `EXPECTED_PATH`, `BSSW_SCRATCH_ROOT`, `BSSW_APPTAINER_CMD`, `BSSW_SRUN_CMD`, `BSSW_SLURM_VERSION_CMD` and `BSSW_SHA256_CMD`.
+**Settings.** The Slurm job takes 13 adapter variables, set with `sbatch --export` or a wrapper your center owns; the PBS template takes the same ones except `BSSW_SRUN_CMD` ([Module 4](/guide/slurm-and-pbs-templates/#what-stays-the-same)). The [package README](https://github.com/hpc-native/laptop-to-cluster/blob/@release/workflows/baseline-slurm-apptainer/README.md) lists the defaults and limits: `WORKER_COUNT`, `TASK_COUNT`, `READINESS_TIMEOUT`, `CLEANUP_TIMEOUT`, `IMAGE_PATH`, `IMAGE_SHA256_FILE`, `INPUT_PATH`, `INPUT_SHA256_FILE`, `EXPECTED_PATH`, `BSSW_SCRATCH_ROOT`, `BSSW_APPTAINER_CMD`, `BSSW_WORKFLOW_ROOT` and `BSSW_SRUN_CMD`.
 
-Set `BSSW_SCRATCH_ROOT` explicitly, to a private path your center names that outlives the job. Without it the script falls back to the scheduler's temporary directory and then to `/tmp`, and on a shared node that fallback is not private. Check that the allocation has at least `WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `WORKER_COUNT`.
+Set `BSSW_SCRATCH_ROOT` explicitly, to a private path your center names that outlives the job. Without it the script falls back to the scheduler's temporary directory and then to `/tmp`: on a shared node that fallback is not private, and a per-job folder may be deleted when the job ends, together with `result.json`. Check that the allocation has at least `WORKER_COUNT` + 1 CPUs, one for the coordinator and one per worker: under Slurm each step gets one CPU of its own, and under PBS they share `ncpus`. Raise the CPU request along with `WORKER_COUNT`.
 
 <span id="what-varies-by-center"></span>Account, partition, limits and the other values a job needs differ from center to center. [Module 4: What varies by center](/guide/slurm-and-pbs-templates/#what-varies-by-center) lists each one, and [Record your local values](/start/#record-your-local-values) on Run the example says how to find yours.
 
 ## Step 4: Run it
 
-[Run the example](/start/) walks through [checking your center](/start/#check-the-prerequisites), [getting the image](/start/#get-the-container-image) and submitting the job. In short, check the input against its checksum record, then submit with absolute paths. Start from the root of the repository you cloned in [Get the code](/start/#get-the-code). Replace `<account>` and `<partition>` with your center's values, leaving out either if your center sets a default, and `<path>` with the private scratch path you chose in Step 3. A line that ends in `,\` continues the `--export` list, so the next line starts with no spaces.
+[Run the example](/start/) walks through [checking your center](/start/#check-the-prerequisites), [getting the image](/start/#get-the-container-image) and submitting the job. In short, check the input against its checksum record, then submit from the workflow folder. Start from the root of the repository you cloned in [Get the code](/start/#get-the-code). Replace `<account>` and `<partition>` with your center's values, leaving out either if your center sets a default, and `<path>` with the private scratch path you chose in Step 3.
 
 ```bash
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
-WF=$PWD
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path>,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  slurm/baseline.sbatch
+  --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
 When the job finishes, its output file, `slurm-<job ID>.out` in `workflows/baseline-slurm-apptainer/`, reports that the workflow completed; it does not print a path. The result is in the job’s private folder, `<path>/bssw-<job ID>`, under the scratch root you set.

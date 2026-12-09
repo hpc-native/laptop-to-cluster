@@ -30,7 +30,7 @@ describe('implementation reference carries code excerpts only', () => {
     const release = currentReleaseVersion();
     expect(IMPLEMENTATION_REFERENCE.packageUrl).toContain(`/tree/${release}/workflows/baseline-slurm-apptainer`);
     expect(IMPLEMENTATION_REFERENCE.readmeUrl).toContain(`/blob/${release}/workflows/baseline-slurm-apptainer/README.md`);
-    expect(IMPLEMENTATION_REFERENCE.primarySourceUrl).toContain('/blob/v0.1.0/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch');
+    expect(IMPLEMENTATION_REFERENCE.primarySourceUrl).toContain('/blob/v0.5.0/workflows/baseline-slurm-apptainer/slurm/baseline.sbatch');
   });
 
   it('shows the baseline.sbatch excerpts as the script’s own lines, in the working tree and at the tag', () => {
@@ -50,7 +50,7 @@ describe('implementation reference carries code excerpts only', () => {
     expect(gate).toContain('BSSW-READY-TIMEOUT');
     expect(workers).toContain('wait "$worker_pid"');
     expect(workers).not.toMatch(/^wait\s*$/m);
-    expect(workers).toContain('result is in the job-scoped runtime directory.');
+    expect(workers).toContain('emit_event "verification-success"');
   });
 
   it('rejects an excerpt line that is missing, reordered or edited', () => {

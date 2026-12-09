@@ -11,7 +11,7 @@ type Span = 'begin' | 'full' | 'within' | 'fade' | 'stop';
 
 const { highlight, title } = Astro.props;
 const LANE_ORDER: readonly Lane[] = ['scratch', 'coord', 'workers', 'checks'];
-/* Bars follow slurm/baseline.sbatch at v0.1.0. Job scratch is made in step 1 and
+/* Bars follow slurm/baseline.sbatch at v0.5.0. Job scratch is made in step 1 and
    cleanup never deletes it (fade). The coordinator starts in step 2 and the EXIT
    trap stops it in step 6 (stop). Workers run in step 4 only. The gate is a
    barrier across every lane in step 3. */

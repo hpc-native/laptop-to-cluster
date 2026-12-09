@@ -47,7 +47,7 @@ The baseline is a three-part Compose stack, sketched in [Scheduler as orchestrat
 
 One batch script asks the scheduler for one node. Inside that [allocation](/about/glossary/#allocation) it does what Compose did on your laptop: it makes a private [job-scoped scratch](/about/glossary/#job-scoped-scratch) folder, starts the coordinator, waits at the readiness gate, runs the workers, verifies the results, and cleans up.
 
-The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.1.0`:
+The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.5.0`:
 
 - `slurm/baseline.sbatch`, the launch script;
 - `bin/`, the small Python programs the script starts: the coordinator, the worker, the readiness probe, the input validator, and the verifier;
@@ -58,22 +58,43 @@ It serves two purposes. It is a [demonstrator](/about/glossary/#demonstrator-vs-
 
 ## How the baseline works
 
-The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.1.0`).
+The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.5.0`).
 
 <Timeline highlight={3} />
 
 | Step | Lines |
 |---|---|
-| 1. Get an allocation | 2–7, 123–198 |
-| 2. Start coordinator | 200–206 |
-| 3. Readiness gate | 208–225 |
-| 4. Run workers | 227–242 |
-| 5. Verify results | 243–251 |
-| 6. Clean up | trap set at 120, cleanup at 82–114 |
+| 1. Get an allocation | 2–7, 144–208 |
+| 2. Start coordinator | 210–219 |
+| 3. Readiness gate | 221–240 |
+| 4. Run workers | 242–257 |
+| 5. Verify results | 259–268 |
+| 6. Clean up | cleanup at 103–137, trap set at 141–142 |
+
+Without its safety checks, the pattern fits in a dozen lines. This sketch is **Designed, not run**; `health_is_exact` stands for the readiness probe:
+
+```bash
+# The six steps in brief: a sketch, not the tested script
+trap 'kill $COORD $WORKERS 2>/dev/null' EXIT            # 6. clean up: set first, runs last
+RUN=$BSSW_SCRATCH_ROOT/bssw-$SLURM_JOB_ID
+mkdir -m 700 "$RUN"                                     # 1. a private run folder
+srun --ntasks=1 apptainer exec app.sif coordinator &    # 2. start the coordinator
+COORD=$!
+until health_is_exact; do                               # 3. started is not ready:
+  kill -0 $COORD || exit 74; sleep 1                    #    wait for the exact answer
+done
+for i in 1 2; do                                        # 4. one job step per worker
+  srun --ntasks=1 apptainer exec app.sif worker & WORKERS="$WORKERS $!"
+done
+wait $WORKERS
+apptainer exec app.sif verify                           # 5. check the results
+```
+
+The full script adds what a shared cluster needs: it checks the image and the input against their recorded SHA-256, gives up after `READINESS_TIMEOUT`, names every failure with an ID and an exit code, records each step in `events.jsonl`, and stops every step it started within `CLEANUP_TIMEOUT`.
 
 A failed run leaves no success file. In step 6, the forced stop after the grace period is **Shim-tested**, and the time-limit path is **Designed, not run**.
 
-The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 243–251), not as a separate command afterward. A running process is not yet a successful result.
+The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 259–268), not as a separate command afterward. A running process is not yet a successful result.
 
 <Diagrams name="single-node-architecture" />
 
@@ -87,7 +108,7 @@ Every JSON file here is machine-parsed: it is written for programs to read. Peop
 | `expected/results.json` | you | the launcher and the verifier | The answers the demonstration verifier compares against. Replace it with yours; before you delete it, see [Module 3](/guide/compose-to-hpc-translation/#step-3-fill-in-the-template). |
 | `container/image-lock.json` | the package | `container/acquire.sh` | Pins the base image. |
 | `diagnostics.json` | the package | tests and tooling | Lists the failure IDs the package's tests check, a subset of the IDs in [Troubleshooting](/diagnostics/). |
-| `endpoint.json` | the coordinator | the launcher, the readiness probe, the workers | Where the coordinator is listening. |
+| `endpoint.json` | the coordinator | the launcher, which passes the address to the readiness probe and the workers | Where the coordinator is listening. |
 | `results.json` | the coordinator | the verifier | Intermediate worker results. Not a success claim. |
 | `result.json` | the verifier | you and CI | The only success marker: `"status": "success"`. |
 | `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; proves readiness came before every worker start. |
@@ -120,7 +141,7 @@ Two checks guard a run, and they adapt differently:
 
 ## Implementation reference {#implementation-reference-heading}
 
-The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.1.0` source on GitHub: tag `v0.1.0` is the revision the test record ran, so the line numbers match it, while the package buttons open the current release. Use the complete package when adapting and submitting the workflow.
+The `baseline.sbatch` excerpts below are lines from the script itself, in order; a `# …` line marks lines left out. The Python excerpts are shortened. Each excerpt links to its release-pinned line range in the real `v0.5.0` source on GitHub: the script in tag `v0.5.0` is the one the current test records ran, so the line numbers match it, while the package buttons open the current release. Use the complete package when adapting and submitting the workflow.
 
 </ImplementationReference>
 

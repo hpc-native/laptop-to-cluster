@@ -53,36 +53,24 @@ Set or confirm: account, partition, wall time, CPUs (at least `WORKER_COUNT` + 1
 
 <div class="submit-pair">
 
-Start from the repository root. Slurm runs a copy of the script from its own spool folder, so pass the file locations as absolute paths.
+Start from the repository root. Slurm runs a copy of the script from its own spool folder; the script finds the workflow folder from where you submit, so submit from it.
 
 ```bash
 cd workflows/baseline-slurm-apptainer
 (cd inputs && sha256sum -c tasks.json.sha256)
-WF=$PWD
 sbatch --account=<account> --partition=<partition> \
-  --export=ALL,BSSW_SCRATCH_ROOT=<path>,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  slurm/baseline.sbatch
+  --export=ALL,BSSW_SCRATCH_ROOT=<path> slurm/baseline.sbatch
 ```
 
-On PBS (Tested on NCAR Derecho and ALCF Polaris), run the first three lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
+On PBS (Tested on NCAR Derecho and ALCF Polaris), run the first two lines, then `qsub`. PBS deletes its own `TMPDIR` when the job ends, so point `BSSW_SCRATCH_ROOT` at storage that outlives the job.
 
 ```bash
-qsub -A <account> -q <queue> \
-  -v BSSW_SCRATCH_ROOT=<path>,CLEANUP_TIMEOUT=5,\
-IMAGE_PATH=$WF/container/baseline.sif,\
-INPUT_PATH=$WF/inputs/tasks.json,\
-INPUT_SHA256_FILE=$WF/inputs/tasks.json.sha256,\
-EXPECTED_PATH=$WF/expected/results.json \
-  pbs/baseline.pbs
+qsub -A <account> -q <queue> -v BSSW_SCRATCH_ROOT=<path> pbs/baseline.pbs
 ```
 
 </div>
 
-Done means the last log line the script printed begins `BSSW workflow completed`, `result.json` holds `"status": "success"`, `events.jsonl` shows `coordinator-ready` before every `worker-start`, and the scheduler reports exit 0 (under PBS, `Exit_status = 0` if your center keeps job history).
+Done means the last log line the script printed begins `Done: result.json is in the run folder`, `result.json` holds `"status": "success"`, `events.jsonl` shows `coordinator-ready` before every `worker-start`, and the scheduler reports exit 0 (under PBS, `Exit_status = 0` if your center keeps job history).
 
 ## If it fails
 
