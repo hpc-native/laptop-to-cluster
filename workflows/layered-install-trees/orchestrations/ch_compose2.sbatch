@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=ch_compose2
 #SBATCH --partition=shared
-#SBATCH --account=BSSW_SLURM_ACCOUNT
+#SBATCH --account=L2C_SLURM_ACCOUNT
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
@@ -12,11 +12,11 @@
 # Charliecloud Phase 1: compose both layers + verify cross-tree RPATH under ch-run.
 # Uses minimal Ubuntu 24.04 rootfs (same glibc 2.39 as E4S image, ~399 MB, 2,603 files (logged)).
 set +e
-export PATH=${BSSW_CHARLIECLOUD_PREFIX}/bin:$PATH
-echo "BSSW_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
-echo "BSSW_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
-echo "BSSW_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
-U=${BSSW_SCRATCH_ROOT}/union-anvil
+export PATH=${L2C_CHARLIECLOUD_PREFIX}/bin:$PATH
+echo "L2C_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
+echo "L2C_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
+echo "L2C_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
+U=${L2C_SCRATCH_ROOT}/union-anvil
 P=$U/trees/e4s-provider-cpu
 S=$U/trees/e4s-specialized-amrex-sm80
 IMG=$U/charliecloud/ubuntu24.04-dir

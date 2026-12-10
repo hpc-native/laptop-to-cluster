@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=u_gpu_compose
 #SBATCH --partition=gpu-debug
-#SBATCH --account=BSSW_SLURM_ACCOUNT_GPU
+#SBATCH --account=L2C_SLURM_ACCOUNT_GPU
 #SBATCH --qos=gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -14,11 +14,11 @@
 # Stage 3 (Apptainer) — compose provider + specialized, run arch-adaptive cuda_smoke on A100.
 # This is the Apptainer lane; Charliecloud GPU test (19805890) runs independently.
 set +e
-echo "BSSW_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
-echo "BSSW_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
-echo "BSSW_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
-U=${BSSW_SCRATCH_ROOT}/union-anvil
-SIF=${BSSW_SCRATCH_ROOT}/containers/e4s-cuda-26.06-cuda80.sif
+echo "L2C_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
+echo "L2C_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
+echo "L2C_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
+U=${L2C_SCRATCH_ROOT}/union-anvil
+SIF=${L2C_SCRATCH_ROOT}/containers/e4s-cuda-26.06-cuda80.sif
 P=$U/trees/e4s-provider-cpu
 S=$U/trees/e4s-specialized-amrex-sm80
 SMOKE=$U/apps/gpu-check/cuda_smoke.cu
@@ -31,7 +31,7 @@ nvidia-smi --query-gpu=index,name,compute_cap,driver_version --format=csv,nohead
 
 # Compose: bind BOTH trees at canonical /tmp paths + scratch; --nv for GPU passthrough.
 apptainer exec --nv \
-  --bind ${BSSW_SCRATCH_ROOT} \
+  --bind ${L2C_SCRATCH_ROOT} \
   --bind "$P":/tmp/e4s-provider-cpu \
   --bind "$S":/tmp/e4s-specialized-amrex-sm80 \
   "$SIF" bash -lc '
