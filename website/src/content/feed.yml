@@ -1,22 +1,23 @@
 # The update feed (/feed.xml), newest first. An entry without a title takes the title of the page it links to;
 # an entry for a section of a page (a diagnostic, a release's notes) names its own.
-- { link: "/milestones/2/#release-v0-5-1", date: "2026-12-09", title: "Release v0.5.1: included changes" }
-- { link: "/milestones/2/#release-v0-5-0", date: "2026-12-09", title: "Release v0.5.0: included changes" }
+- { link: "/about/changes/#release-v0-5-2", date: "2026-12-10", title: "Release v0.5.2: included changes" }
+- { link: "/about/changes/#release-v0-5-1", date: "2026-12-09", title: "Release v0.5.1: included changes" }
+- { link: "/about/changes/#release-v0-5-0", date: "2026-12-09", title: "Release v0.5.0: included changes" }
 - { link: "/applicability/m2-baseline-anvil-2026-12/", date: "2026-12-09", title: "Test record: Purdue Anvil, Dec 2026 (v0.5.0 templates)" }
 - { link: "/applicability/m2-baseline-derecho-2026-12b/", date: "2026-12-09", title: "Test record: NCAR Derecho, Dec 2026 (v0.5.0 templates)" }
-- { link: "/milestones/2/#release-v0-4-2", date: "2026-12-08", title: "Release v0.4.2: included changes" }
+- { link: "/about/changes/#release-v0-4-2", date: "2026-12-08", title: "Release v0.4.2: included changes" }
 - { link: "/applicability/m2-baseline-derecho-2026-12/", date: "2026-12-08", title: "Test record: NCAR Derecho, Dec 2026" }
-- { link: "/milestones/2/#release-v0-4-1", date: "2026-12-06", title: "Release v0.4.1: included changes" }
-- { link: "/milestones/2/#release-v0-4-0", date: "2026-12-05", title: "Release v0.4.0: included changes" }
-- { link: "/milestones/2/#release-v0-3-1", date: "2026-12-03", title: "Release v0.3.1: included changes" }
+- { link: "/about/changes/#release-v0-4-1", date: "2026-12-06", title: "Release v0.4.1: included changes" }
+- { link: "/about/changes/#release-v0-4-0", date: "2026-12-05", title: "Release v0.4.0: included changes" }
+- { link: "/about/changes/#release-v0-3-1", date: "2026-12-03", title: "Release v0.3.1: included changes" }
 - { link: "/applicability/m2-baseline-polaris-2026-12/", date: "2026-12-03", title: "Test record: ALCF Polaris, Dec 2026" }
-- { link: "/milestones/2/#release-v0-3-0", date: "2026-12-02", title: "Release v0.3.0: included changes" }
+- { link: "/about/changes/#release-v0-3-0", date: "2026-12-02", title: "Release v0.3.0: included changes" }
 - { link: "/about/attribution/#computing-resources", date: "2026-12-02", title: "Computing resources" }
 - { link: "/guide/slurm-and-pbs-templates/", date: "2026-12-02" }
 - { link: "/guide/apptainer-and-charliecloud/", date: "2026-12-02" }
 - { link: "/events/sc26-2026/", date: "2026-12-02" }
 - { link: "/diagnostics/#bssw-preq-pbs", date: "2026-12-02", title: "PBS job context is unavailable" }
-- { link: "/milestones/2/#release-v0-2-1", date: "2026-12-01", title: "Release v0.2.1: included changes" }
+- { link: "/about/changes/#release-v0-2-1", date: "2026-12-01", title: "Release v0.2.1: included changes" }
 - { link: "/adoption/evaluate/", date: "2026-10-20" }
 - { link: "/diagnostics/#bssw-cleanup-child", date: "2026-10-20", title: "Cleanup could not send a stop signal" }
 - { link: "/diagnostics/#bssw-cleanup-signal", date: "2026-10-20", title: "The job was stopped by a signal" }

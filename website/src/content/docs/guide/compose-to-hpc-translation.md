@@ -1,7 +1,7 @@
 ---
 title: "Translate a Compose file"
 description: "See what each part of your Compose file becomes on a cluster, then edit the example job to run your own services."
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 l2c:
   kindLine: "Module 3 · Reading · about 25 min"
 ---
@@ -43,7 +43,7 @@ Then flag anything that has no direct cluster equivalent.
 
 - **`restart:` policies.** Nothing restarts a service that dies. The allocation ends instead, so decide how a failure should show up.
 - **Service DNS names.** Services on one node reach each other on loopback (127.0.0.1), at a port the coordinator picks and writes to a file. A name like `db` becomes an address read from that file.
-- **State you need next time.** Job storage is temporary: the example's cleanup never deletes it, but your center may. Copy out what you keep as soon as the job finishes: `L2C_SCRATCH_ROOT` outlives the job, but your center may still purge it.
+- **State you need next time.** The run folder outlives the job, but your center may purge it. Copy out what you need as soon as the job finishes.
 - **Root entrypoints.** Rootless runtimes cannot change file ownership, bind privileged ports or switch users. An image that assumes root needs a different entrypoint.
 - **Ports meant for other people.** Nothing outside the node reaches your services unless your center approves a path.
 - **GPUs.** A GPU is a scheduler request plus a runtime flag. The example job has no GPU step, so treat that part as Designed, not run.
@@ -52,21 +52,21 @@ Then flag anything that has no direct cluster equivalent.
 
 For each construct in your Compose file, find its cluster form. The terms [job step](/about/glossary/#job-step), [readiness gate](/about/glossary/#readiness-gate), [job-scoped scratch](/about/glossary/#job-scoped-scratch) and [loopback](/about/glossary/#loopback) are defined in the glossary.
 
-Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-12/)).
+Where a row says Tested without naming a system, it ran on Purdue Anvil under Slurm ([test record](/applicability/m2-baseline-anvil-2026-12/)); [What was tested where](/adoption/evaluate/#not-tested) lists the rest.
 
 | Compose construct | Cluster form | Status |
 |---|---|---|
-| `docker compose up` and `down` | One `sbatch` submission. The script is the composition. | [Tested](/adoption/evaluate/#not-tested) |
-| a `service` | An `srun --exclusive` job step | [Tested](/adoption/evaluate/#not-tested) |
-| `deploy.replicas` | A loop that starts each worker, then waits on each one | [Tested](/adoption/evaluate/#not-tested) |
-| `healthcheck` with `depends_on: service_healthy` | A two-stage readiness gate: wait for the coordinator's address file, then require its exact answer within a time limit | [Tested](/adoption/evaluate/#not-tested) |
-| `depends_on: service_completed_successfully` | Plain sequential flow in the script | [Tested](/adoption/evaluate/#not-tested) |
-| a named volume | A private job folder with owner-only permissions, bound into the container | [Tested](/adoption/evaluate/#not-tested) |
-| `ports`, for services that talk to each other | Loopback on a port the coordinator picks, with its address written to a file | [Tested](/adoption/evaluate/#not-tested) |
+| `docker compose up` and `down` | One `sbatch` submission. The script is the composition. | Tested |
+| a `service` | An `srun --exclusive` job step | Tested |
+| `deploy.replicas` | A loop that starts each worker, then waits on each one | Tested |
+| `healthcheck` with `depends_on: service_healthy` | A two-stage readiness gate: wait for the coordinator's address file, then require its exact answer within a time limit | Tested |
+| `depends_on: service_completed_successfully` | Plain sequential flow in the script | Tested |
+| a named volume | A private job folder with owner-only permissions, bound into the container | Tested |
+| `ports`, for services that talk to each other | Loopback on a port the coordinator picks, with its address written to a file | Tested |
 | `ports`, to reach a service from your laptop | An SSH tunnel, where your center allows one | Designed, not run |
-| `build:` | A prebuilt image, checked against a recorded checksum before use | [Tested](/adoption/evaluate/#not-tested) |
-| cleanup on `down` | A cleanup step, registered at the start, that runs when the script exits, pass or fail, and stops every job step | [Tested](/adoption/evaluate/#not-tested) |
-| stopping a stuck service by force | A short grace period, then a forced stop | Shim-tested; Designed, not run on a cluster |
+| `build:` | A prebuilt image, checked against a recorded checksum before use | Tested |
+| cleanup on `down` | A cleanup step, registered at the start, that runs when the script exits, pass or fail, and stops every job step | Tested |
+| stopping a stuck service by force | A short grace period, then a forced stop | Shim-tested (not run on a cluster) |
 | the scheduler's time-limit signal | The script catches the signal and runs the same cleanup | Designed, not run |
 | a GPU device request | A scheduler GPU request plus the runtime's GPU flag | Designed, not run |
 | the same pattern on a PBS-family scheduler | `pbs/baseline.pbs`: each service is an ordinary background process inside the allocation, not a job step ([Module 4](/guide/slurm-and-pbs-templates/)) | Tested on NCAR Derecho |

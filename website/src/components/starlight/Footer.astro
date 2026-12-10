@@ -18,7 +18,7 @@ const hasPager = Boolean(pagination.prev || pagination.next);
 /* Release notes are a section of the milestone page they belong to, with the release's id. The
    GitHub repository is not repeated here: the header links it on every page (and the menu on a phone). */
 const links = [
-  { label: `Release ${release}`, href: `/milestones/2/#release-${release.replaceAll('.', '-')}` },
+  { label: `Release ${release}`, href: `/about/changes/#release-${release.replaceAll('.', '-')}` },
   { label: 'Report a problem', href: '/about/support/' },
   { label: 'Accessibility', href: '/about/accessibility/' },
   { label: 'Attribution and licenses', href: '/about/attribution/' },

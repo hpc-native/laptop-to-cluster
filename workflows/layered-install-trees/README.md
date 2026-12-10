@@ -1,6 +1,6 @@
 # Layered install trees (provider + specialized)
 
-This workflow backs a planned Milestone 3 module on layered install trees, "Reuse one CPU software layer across GPU variants" (moved from Milestone 2). The module is not on the site yet; until it is, this README and [`PROVENANCE.md`](PROVENANCE.md) are its only documentation.
+This workflow holds the scripts for layered install trees, the pattern behind the [SC26 research poster](https://laptop-to-cluster.org/events/sc26-2026/): one CPU software layer reused across GPU variants. This README and [`PROVENANCE.md`](PROVENANCE.md) are its only documentation.
 
 This package builds a shared CPU “provider” Spack install tree once and a thin
 per-GPU-architecture “specialized” tree on top of it via Spack upstream
@@ -24,19 +24,19 @@ in `PROVENANCE.md` (Slurm jobs 19747042, 19747874, 19806294, 19831461, 19831573,
 
 ## Security and site assumptions
 
-- Submit from an authorized Slurm account: replace the `BSSW_SLURM_ACCOUNT` /
-  `BSSW_SLURM_ACCOUNT_GPU` placeholders in the `#SBATCH --account=` lines (they
+- Submit from an authorized Slurm account: replace the `L2C_SLURM_ACCOUNT` /
+  `L2C_SLURM_ACCOUNT_GPU` placeholders in the `#SBATCH --account=` lines (they
   do not expand; edit them or pass `--account` on the `sbatch` command line).
 - Apptainer must be available on compute nodes; Charliecloud requires a
-  user-installed prefix (`BSSW_CHARLIECLOUD_PREFIX`, Charliecloud 0.38 in the
+  user-installed prefix (`L2C_CHARLIECLOUD_PREFIX`, Charliecloud 0.38 in the
   Anvil runs).
 - GPU stages need a GPU partition/QOS and `--gres=gpu:1`; the compose job ran on
   an NVIDIA A100 (`sm_80`).
-- `BSSW_SCRATCH_ROOT` must be private, writable scratch large enough for the
+- `L2C_SCRATCH_ROOT` must be private, writable scratch large enough for the
   provider tree (~3 GB) plus specialized trees (about 400 MB apparent size
   each; the AMReX layer logged 399 MB in 2,603 files); the canonical trees
-  persist to GPFS under `${BSSW_SCRATCH_ROOT}/union-anvil/trees/`.
-- `BSSW_BUNDLED_LIBCUDA_DIR` and `BSSW_HOST_LIBCUDA` are site-specific driver
+  persist to GPFS under `${L2C_SCRATCH_ROOT}/union-anvil/trees/`.
+- `L2C_BUNDLED_LIBCUDA_DIR` and `L2C_HOST_LIBCUDA` are site-specific driver
   library locations used only by the Charliecloud functional test.
 
 ## Pinned inputs
@@ -49,20 +49,20 @@ in `PROVENANCE.md` (Slurm jobs 19747042, 19747874, 19806294, 19831461, 19831573,
 | Target arch | `x86_64_v3` | generic x86-64 |
 | Target GPU | NVIDIA A100 | `sm_80` |
 
-The base image is expected under `${BSSW_SCRATCH_ROOT}/containers/` and the
-Charliecloud squashfs under `${BSSW_SCRATCH_ROOT}/charliecloud-build/`; the
-scripts assume a Spack v1.2.1 checkout at `${BSSW_SCRATCH_ROOT}/union-anvil/spack-v1.2.1`.
+The base image is expected under `${L2C_SCRATCH_ROOT}/containers/` and the
+Charliecloud squashfs under `${L2C_SCRATCH_ROOT}/charliecloud-build/`; the
+scripts assume a Spack v1.2.1 checkout at `${L2C_SCRATCH_ROOT}/union-anvil/spack-v1.2.1`.
 
 ## Before you submit
 
 Every script reads `$U/configuration` and `$U/apps` with
-`U=${BSSW_SCRATCH_ROOT}/union-anvil`, so stage this directory there and submit
+`U=${L2C_SCRATCH_ROOT}/union-anvil`, so stage this directory there and submit
 from it:
 
 ```bash
-mkdir -p "${BSSW_SCRATCH_ROOT}/union-anvil"
-cp -r configuration apps orchestrations "${BSSW_SCRATCH_ROOT}/union-anvil/"
-cd "${BSSW_SCRATCH_ROOT}/union-anvil"
+mkdir -p "${L2C_SCRATCH_ROOT}/union-anvil"
+cp -r configuration apps orchestrations "${L2C_SCRATCH_ROOT}/union-anvil/"
+cd "${L2C_SCRATCH_ROOT}/union-anvil"
 mkdir -p logs
 sbatch orchestrations/e4s_provider_build.sbatch
 ```
@@ -71,7 +71,7 @@ Slurm does not expand environment variables in `#SBATCH` lines, so each
 script's `#SBATCH --output=logs/...` path is relative to the directory you
 submit from, and `logs/` must exist before you submit. To write logs elsewhere,
 pass `--output` on the command line, for example
-`sbatch --output="$BSSW_SCRATCH_ROOT/union-anvil/logs/provider-%j.out" orchestrations/e4s_provider_build.sbatch`.
+`sbatch --output="$L2C_SCRATCH_ROOT/union-anvil/logs/provider-%j.out" orchestrations/e4s_provider_build.sbatch`.
 
 ## Stages
 
@@ -111,17 +111,17 @@ pass `--output` on the command line, for example
 
 ## Adapter variables
 
-`BSSW_SCRATCH_ROOT`, `BSSW_SLURM_ACCOUNT`, `BSSW_SLURM_ACCOUNT_GPU`,
-`BSSW_CHARLIECLOUD_PREFIX`, `BSSW_BUNDLED_LIBCUDA_DIR`, `BSSW_HOST_LIBCUDA`,
+`L2C_SCRATCH_ROOT`, `L2C_SLURM_ACCOUNT`, `L2C_SLURM_ACCOUNT_GPU`,
+`L2C_CHARLIECLOUD_PREFIX`, `L2C_BUNDLED_LIBCUDA_DIR`, `L2C_HOST_LIBCUDA`,
 plus the `#SBATCH` partition/QOS/GRES/time lines per stage.
 
 ## Outputs
 
 Each stage writes a `logs/<stage>-<jobid>.out` scheduler log under the
-directory you submit from, which is `${BSSW_SCRATCH_ROOT}/union-anvil/logs/`
+directory you submit from, which is `${L2C_SCRATCH_ROOT}/union-anvil/logs/`
 when you follow "Before you submit" (the specialized stage also tees
 `concretize-specialized.txt`). The deliverable trees land under
-`${BSSW_SCRATCH_ROOT}/union-anvil/trees/`. These logs are the gate artifacts the
+`${L2C_SCRATCH_ROOT}/union-anvil/trees/`. These logs are the gate artifacts the
 `layered-install-trees` evidence profile recomputes; see `evidence/README.md`.
 
 ## What this package does not prove
@@ -137,10 +137,3 @@ sizes are not part of the claim).
 This work was supported by the Better Scientific Software Fellowship Program, a collaborative effort of the U.S. Department of Energy (DOE), Office of Advanced Scientific Research via ANL under Contract DE-AC02-06CH11357 and the National Nuclear Security Administration Advanced Simulation and Computing Program via LLNL under Contract DE-AC52-07NA27344; and by the National Science Foundation (NSF) via SHI under Grant No. 2435328.
 
 Any opinions, findings, and conclusions or recommendations expressed in this material are those of the author(s) and do not necessarily reflect the views of the DOE or NSF.
-
-This work used Anvil at Purdue University through an allocation from the Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support (ACCESS) program, which is supported by U.S. National Science Foundation grants #2138259, #2138286, #2138307, #2137603, and #2138296.
-
-ACCESS and Purdue also ask for these citations:
-
-- Timothy J. Boerner, Stephen Deems, Thomas R. Furlani, Shelley L. Knuth, and John Towns. 2023. ACCESS: Advancing Innovation: NSF’s Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support. “In Practice and Experience in Advanced Research Computing (PEARC ’23)”, July 23–27, 2023, Portland, OR, USA. ACM, New York, NY, USA, 4 pages. https://doi.org/10.1145/3569951.3597559.
-- X. Carol Song, Preston Smith, Rajesh Kalyanam, Xiao Zhu, Eric Adams, Kevin Colby, Patrick Finnegan, Erik Gough, Elizabett Hillery, Rick Irvine, Amiya Maji, and Jason St. John. 2022. Anvil - System Architecture and Experiences from Deployment and Early User Operations. In Practice and Experience in Advanced Research Computing (PEARC '22). Association for Computing Machinery, New York, NY, USA, Article 23, 1–9. https://doi.org/10.1145/3491418.3530766

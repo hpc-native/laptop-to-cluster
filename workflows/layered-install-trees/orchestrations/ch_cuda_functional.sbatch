@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=ch_cu_fn
 #SBATCH --partition=gpu-debug
-#SBATCH --account=BSSW_SLURM_ACCOUNT_GPU
+#SBATCH --account=L2C_SLURM_ACCOUNT_GPU
 #SBATCH --qos=gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -13,13 +13,13 @@
 
 # Charliecloud functional GPU test — bundled libcuda (Julia 610) vs host driver (580).
 set +e
-export PATH=${BSSW_CHARLIECLOUD_PREFIX}/bin:$PATH
-echo "BSSW_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
-echo "BSSW_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
-echo "BSSW_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
-U=${BSSW_SCRATCH_ROOT}/union-anvil
-SQSH=${BSSW_SCRATCH_ROOT}/charliecloud-build/e4s-cuda-26.06-cuda80.sqsh
-JULIA_LIB=${BSSW_BUNDLED_LIBCUDA_DIR}
+export PATH=${L2C_CHARLIECLOUD_PREFIX}/bin:$PATH
+echo "L2C_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
+echo "L2C_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
+echo "L2C_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
+U=${L2C_SCRATCH_ROOT}/union-anvil
+SQSH=${L2C_SCRATCH_ROOT}/charliecloud-build/e4s-cuda-26.06-cuda80.sqsh
+JULIA_LIB=${L2C_BUNDLED_LIBCUDA_DIR}
 
 mkdir -p "$U/logs"
 
@@ -29,7 +29,7 @@ cp "$U/apps/gpu-check/cuda_smoke.cu" "$U/trees/e4s-provider-cpu/cuda_smoke.cu"
 echo "[START $(date -u)] host=$(hostname)"
 echo "=== host GPU + driver ==="
 nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader 2>&1
-echo "host libcuda: $(readlink -f "${BSSW_HOST_LIBCUDA:-/usr/lib64/libcuda.so.1}" 2>/dev/null)"
+echo "host libcuda: $(readlink -f "${L2C_HOST_LIBCUDA:-/usr/lib64/libcuda.so.1}" 2>/dev/null)"
 
 echo
 echo "########## A. bundled libcuda (Julia 610.43.02) ##########"
@@ -40,8 +40,8 @@ ch-run -W -t "$SQSH" \
 
 echo
 echo "########## B. host driver libcuda ##########"
-HOSTLIB=$(mktemp -d ${BSSW_SCRATCH_ROOT}/union-anvil/hostcuda.XXXXXX)
-LIBCUDA_REAL=$(readlink -f "${BSSW_HOST_LIBCUDA:-/usr/lib64/libcuda.so.1}")
+HOSTLIB=$(mktemp -d ${L2C_SCRATCH_ROOT}/union-anvil/hostcuda.XXXXXX)
+LIBCUDA_REAL=$(readlink -f "${L2C_HOST_LIBCUDA:-/usr/lib64/libcuda.so.1}")
 cp -a "$LIBCUDA_REAL" "$HOSTLIB/"
 ln -sf "$(basename "$LIBCUDA_REAL")" "$HOSTLIB/libcuda.so.1"
 ln -sf "$(basename "$LIBCUDA_REAL")" "$HOSTLIB/libcuda.so"

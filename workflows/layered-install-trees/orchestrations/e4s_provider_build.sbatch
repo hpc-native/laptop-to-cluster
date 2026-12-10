@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=u_provider
 #SBATCH --partition=shared
-#SBATCH --account=BSSW_SLURM_ACCOUNT
+#SBATCH --account=L2C_SLURM_ACCOUNT
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
@@ -12,11 +12,11 @@
 # Stage 1 — Build CPU provider (Layer 1), E4S-faithful representative subset.
 # Canonical install path /tmp/e4s-provider-cpu -> persisted to GPFS for layers 2/3.
 set +e
-echo "BSSW_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
-echo "BSSW_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
-echo "BSSW_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
-U=${BSSW_SCRATCH_ROOT}/union-anvil
-SIF=${BSSW_SCRATCH_ROOT}/containers/e4s-cuda-26.06-cuda80.sif
+echo "L2C_VERSIONS slurm=$(scontrol --version 2>/dev/null | head -1)"
+echo "L2C_VERSIONS apptainer=$(apptainer --version 2>/dev/null || echo unavailable)"
+echo "L2C_VERSIONS charliecloud=$(ch-run --version 2>&1 | head -1 || echo unavailable)"
+U=${L2C_SCRATCH_ROOT}/union-anvil
+SIF=${L2C_SCRATCH_ROOT}/containers/e4s-cuda-26.06-cuda80.sif
 ENV=$U/configuration/e4s-26.06/provider-cpu
 TREE_GPFS=$U/trees/e4s-provider-cpu
 CANON=/tmp/e4s-provider-cpu
@@ -24,7 +24,7 @@ CANON=/tmp/e4s-provider-cpu
 mkdir -p "$U/logs" "$U/stage" "$U/mirror" "$U/misc-cache" "$U/trees"
 
 echo "[PROVIDER START $(date -u)] host=$(hostname) SLURM_JOB_ID=$SLURM_JOB_ID"
-apptainer exec --bind ${BSSW_SCRATCH_ROOT} "$SIF" bash -lc '
+apptainer exec --bind ${L2C_SCRATCH_ROOT} "$SIF" bash -lc '
   . "'"$U"'/spack-v1.2.1/share/spack/setup-env.sh"
   spack compiler find >/dev/null 2>&1 || true
   echo "=== spack $(spack --version) ==="
@@ -51,7 +51,7 @@ echo "[INSTALL rc=$IR $(date -u)]"
 if [ $IR -eq 0 ]; then
   echo "=== persist /tmp/e4s-provider-cpu -> $TREE_GPFS ==="
   rm -rf "$TREE_GPFS"
-  apptainer exec --bind ${BSSW_SCRATCH_ROOT} "$SIF" bash -lc '
+  apptainer exec --bind ${L2C_SCRATCH_ROOT} "$SIF" bash -lc '
     cp -a "'"$CANON"'" "'"$TREE_GPFS"'"
     echo "GPFS copy: $(du -sh '"$TREE_GPFS"' | cut -f1), $(find '"$TREE_GPFS"' -type f | wc -l) files"
   '
@@ -60,7 +60,7 @@ fi
 # Non-fatal verification on the GPFS-persisted tree.
 if [ $IR -eq 0 ]; then
   echo "=== VERIFY: RPATH is canonical /tmp path (amrex lib, has cross-tree deps) ==="
-  apptainer exec --bind ${BSSW_SCRATCH_ROOT} "$SIF" bash -lc '
+  apptainer exec --bind ${L2C_SCRATCH_ROOT} "$SIF" bash -lc '
     BIN=$(find '"$TREE_GPFS"' -path "*amrex*" -name "libamrex_*.so" 2>/dev/null | head -1)
     echo "sample binary: $BIN"
     if [ -n "$BIN" ]; then

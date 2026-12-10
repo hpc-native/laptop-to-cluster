@@ -1,7 +1,7 @@
 ---
 title: "The five-minute tour"
 description: "Why docker compose up stops working on a shared cluster, what you do instead in six steps, and whether this guide is for you."
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 prev: false
 tableOfContents:
   maxHeadingLevel: 2
@@ -37,7 +37,7 @@ On your laptop, `docker compose up` starts every service of your project. A shar
 - A Unix shell: moving around, editing a file and running a command. Software Carpentry's [Unix shell lesson](https://swcarpentry.github.io/shell-novice/) teaches these.
 - To read this guide: nothing else.
 - To run the example: a way to sign in to a cluster that uses Slurm, an account there that lets you request one node, Apptainer on its compute nodes, and a private folder that you can write to and that outlives the job. You do not need to have run a batch job before: [Run the example](/start/) walks you through your first one and shows how to check each item. For the wider picture, read Slurm's [Quick Start User Guide](https://slurm.schedmd.com/quickstart.html).
-- If your cluster uses PBS, [Module 4](/guide/slurm-and-pbs-templates/#submit-under-pbs) has a PBS version of the job, Tested on NCAR Derecho.
+- If your cluster uses PBS, [Module 4](/guide/slurm-and-pbs-templates/#submit-under-pbs) has a PBS version of the job, which ran on NCAR Derecho.
 
 ### What this guide does not cover
 
@@ -45,7 +45,7 @@ It teaches only as much Slurm, PBS and Apptainer as the example needs. It does n
 
 ## The allocation is the orchestrator {#the-big-idea}
 
-You ask the scheduler (the program, usually Slurm, that shares out the cluster; see [batch scheduler](/about/glossary/#batch-scheduler)) for a fixed share of one machine for a fixed time. That share is your [allocation](/about/glossary/#allocation). When it is granted, one script starts each service inside it, checks that they work, runs the job and cleans up. Everything stops when the allocation ends.
+You ask the [scheduler](/about/glossary/#batch-scheduler), usually Slurm, for a share of one machine for a fixed time. That share is your [allocation](/about/glossary/#allocation). When it is granted, one script starts each service inside it, checks that they work, runs the job and cleans up. Everything stops when the allocation ends.
 
 <span id="timeline-title"></span>The script has six steps, in order: get an allocation, start the coordinator, pass the readiness gate, run the workers, verify the results, and clean up. [Module 2](/guide/baseline-single-node-pattern/#how-the-baseline-works) shows them on a timeline.
 
@@ -78,7 +78,7 @@ With the coordinator still running, a separate check compares every result with 
 
 ### 6. Clean up
 
-At the very start, the script registers a cleanup step that runs when the script exits: after a normal finish, a failure or a time-limit stop, but not if the scheduler kills the job outright. It asks every program still running to stop, and then forces any that do not after a short grace period. The forced stop is Shim-tested, and cleanup at the time limit is Designed, not run. The script does not delete the job folder; your center decides when it is cleared, so copy out what you want to keep.
+When the script exits, it stops every service still running and forces any that hang. This runs after a finish, a failure or a time-limit stop, but not if the scheduler kills the job outright. The job folder stays, so copy out what you want to keep.
 
 </details>
 

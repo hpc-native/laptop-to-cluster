@@ -34,6 +34,7 @@ export const accessibilityPages: readonly AccessibilityPageFixture[] = [
   ...recordPages,
   { path: '/milestones/1/', distRoute: 'milestones/1', kind: 'milestone' },
   { path: '/milestones/2/', distRoute: 'milestones/2', kind: 'milestone' },
+  { path: '/about/changes/', distRoute: 'about/changes', kind: 'project' },
   { path: '/about/attribution/', distRoute: 'about/attribution', kind: 'attribution-and-licenses' },
   { path: '/about/accessibility/', distRoute: 'about/accessibility', kind: 'accessibility', criticalOutsideDisclosure: ['Report an accessibility barrier', 'support fallback'] },
   { path: '/about/support/', distRoute: 'about/support', kind: 'support', criticalOutsideDisclosure: ['Report a problem', 'If the public issue channel is unavailable'] },
