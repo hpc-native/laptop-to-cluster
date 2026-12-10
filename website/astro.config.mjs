@@ -76,6 +76,7 @@ export default defineConfig({
           { label: 'About the project', slug: 'about/project' },
           { label: 'Milestone 1', slug: 'milestones/1' },
           { label: 'Milestone 2', slug: 'milestones/2' },
+          { label: 'Changes', slug: 'about/changes' },
           { label: 'Talks & papers', slug: 'about/talks-and-papers' },
           { label: 'Attribution and licenses', slug: 'about/attribution' },
           { label: 'Accessibility', slug: 'about/accessibility' },

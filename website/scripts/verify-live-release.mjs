@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
    formed; this proves it is THIS release. Compared as parsed JSON, so an edge rewrite of whitespace cannot cause a failure.
    Output never prints page bodies. */
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-/* The footer names the release on every page: <a href="/milestones/2/#release-v0-2-1">Release v0.2.1</a>. */
-export const releaseLine = (html) => /<a href="\/milestones\/\d+\/#release-v\d+-\d+-\d+">Release v\d+\.\d+\.\d+<\/a>/.exec(html)?.[0];
+/* The footer names the release on every page: <a href="/about/changes/#release-v0-5-2">Release v0.5.2</a>
+   (before v0.5.2 it linked /milestones/2/#release-…, which a page still served from a cache may show). */
+export const releaseLine = (html) => /<a href="\/(?:about\/changes|milestones\/\d+)\/#release-v\d+-\d+-\d+">Release v\d+\.\d+\.\d+<\/a>/.exec(html)?.[0];
 
 async function fetchText(fetchImpl, url) {
   const response = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(15000) });

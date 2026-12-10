@@ -5,7 +5,7 @@ import { pages, read } from './dist';
    this list in the same change. */
 const ORIGIN = 'https://laptop-to-cluster.org';
 const PAGES = [
-  '/', '/about/accessibility/', '/about/attribution/', '/about/cheat-sheet/', '/about/glossary/', '/about/project/',
+  '/', '/about/accessibility/', '/about/attribution/', '/about/changes/', '/about/cheat-sheet/', '/about/glossary/', '/about/project/',
   '/about/support/', '/about/talks-and-papers/', '/adoption/evaluate/', '/adoption/related-tools/', '/applicability/m1-baseline-anvil/',
   '/applicability/m2-baseline-anvil-2026-10/', '/applicability/m2-baseline-anvil-2026-12/', '/applicability/m2-baseline-derecho-2026-12/',
   '/applicability/m2-baseline-derecho-2026-12b/', '/applicability/m2-baseline-polaris-2026-12/', '/diagnostics/', '/events/iguide-forum-2026/', '/events/sc26-2026/',

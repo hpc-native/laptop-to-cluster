@@ -82,8 +82,10 @@ describe('scripts that release and rollback jobs run without node_modules', () =
 
 describe('verify-live-release', () => {
   it('tells one release from the next by the footer release link', () => {
-    const page = (version: string) => `<footer><a href="/milestones/2/#release-${version.replaceAll('.', '-')}">Release ${version}</a></footer>`;
-    expect(releaseLine(page('v0.2.1'))).toBe('<a href="/milestones/2/#release-v0-2-1">Release v0.2.1</a>');
+    const page = (version: string) => `<footer><a href="/about/changes/#release-${version.replaceAll('.', '-')}">Release ${version}</a></footer>`;
+    expect(releaseLine(page('v0.5.2'))).toBe('<a href="/about/changes/#release-v0-5-2">Release v0.5.2</a>');
+    /* A page from before v0.5.2, still in a cache, links the Milestone 2 page. */
+    expect(releaseLine('<footer><a href="/milestones/2/#release-v0-2-1">Release v0.2.1</a></footer>')).toBe('<a href="/milestones/2/#release-v0-2-1">Release v0.2.1</a>');
     expect(releaseLine(page('v0.2.0'))).not.toBe(releaseLine(page('v0.2.1')));
     expect(releaseLine('<p>no marker</p>')).toBeUndefined();
   });
