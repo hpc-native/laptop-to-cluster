@@ -59,7 +59,7 @@ Besides `Purdue Anvil` (primary, Slurm) and the fallback described above, a reco
 ## Layered install trees profile
 
 Bundles whose manifest declares `profile: "layered-install-trees"` record the
-multi-job pipeline behind the planned Milestone 3 module on layered install trees (not yet on the site) rather than a single service-plus-workers run. The
+multi-job pipeline of the layered install trees workflow (`workflows/layered-install-trees`) rather than a single service-plus-workers run. The
 profile supports `success` evidence only. `run.submissionId` is the primary job
 (the Apptainer GPU compose); `run.submissions` lists every contributing Slurm
 job with role (`provider-build`, `specialized-build`, `apptainer-compose-gpu`,

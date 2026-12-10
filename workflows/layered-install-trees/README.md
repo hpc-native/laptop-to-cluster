@@ -1,6 +1,6 @@
 # Layered install trees (provider + specialized)
 
-This workflow backs a planned Milestone 3 module on layered install trees, "Reuse one CPU software layer across GPU variants" (moved from Milestone 2). The module is not on the site yet; until it is, this README and [`PROVENANCE.md`](PROVENANCE.md) are its only documentation.
+This workflow holds the scripts for layered install trees, the pattern behind the [SC26 research poster](https://laptop-to-cluster.org/events/sc26-2026/): one CPU software layer reused across GPU variants. This README and [`PROVENANCE.md`](PROVENANCE.md) are its only documentation.
 
 This package builds a shared CPU “provider” Spack install tree once and a thin
 per-GPU-architecture “specialized” tree on top of it via Spack upstream

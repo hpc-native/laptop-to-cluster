@@ -1,7 +1,7 @@
 ---
 title: "SC26: Union of Containers"
 description: "Research poster at SC26 in Chicago, with links to the poster in the SC26 proceedings, its program entry and its artifact repository."
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-10
 ---
 import Acknowledgment from '../../../components/Acknowledgment.astro';
 import TalkFact from '../../../components/TalkFact.astro';
@@ -18,7 +18,7 @@ import TalkFact from '../../../components/TalkFact.astro';
 
 HPC container images are usually built one per GPU target, and each copy repeats the CPU-only majority of the software stack. The poster splits a stack into two Spack install trees, built separately: one shared CPU layer, the provider, and a thin layer for each GPU target. The layers are mounted side by side at the paths they were built for, so the library paths compiled into each program (its RPATH) resolve across layers, with no overlay file system. The poster reports that on Purdue Anvil, the GPU layer for an AMReX build held 1,412 files, against 10,772 for the same build installed as one tree.
 
-The guide on this site covers running a multi-service stack inside one batch allocation; the poster covers how the container images for such stacks can be built and shared. A guide module on layered install trees is planned for Milestone 3 (see [Moved to Milestone 3](/milestones/2/#planned)).
+The guide on this site covers running a multi-service stack inside one batch allocation; the poster covers how the container images for such stacks can be built and shared.
 
 ## Links
 
