@@ -4,18 +4,9 @@
    needs one must carry its key (systems.ts, requiredAcknowledgment); the record page prints it in its own
    section, and the attribution page lists each one a record uses. Each text is the organization's own
    wording, copied from its policy page. Never retype or paraphrase it. The one change the project makes
-   is to leave out allocation numbers (project decision, 2026-11-30); the entry's `note` says so. */
-
-/** A publication the provider asks users to cite, exactly as the provider prints it. The comment above
-    each text names the page that asks for it. */
-export interface ResourceCitation {
-  readonly text: string;
-  /** The DOI link inside the text, which the site makes clickable. */
-  readonly url: string;
-  /** Where that link goes, when the text prints the DOI in a form a browser cannot open (NCAR prints
-      "doi:10.5065/..."); without it, the link goes to `url`. */
-  readonly href?: string;
-}
+   is to leave out allocation numbers (project decision, 2026-11-30); the entry's `note` says so. The
+   citations some providers ask publications to include are not reproduced: the site is not a publication
+   (project decision, 2026-12-09). */
 
 /** A page the wording comes from, linked by its own title. */
 export interface ResourceSource {
@@ -26,11 +17,8 @@ export interface ResourceSource {
 export interface ResourceAcknowledgment {
   readonly heading: string;
   readonly text: string;
-  /** Who requires the text and the citations, and how the text differs from theirs. Printed under the text. */
+  /** Who requires the text, and how the text differs from theirs. Printed under the text. */
   readonly note: string;
-  readonly citations: readonly ResourceCitation[];
-  /** Printed above the citations, naming who asks for them. Needed when there are citations. */
-  readonly citationsIntro?: string;
   readonly sources: readonly ResourceSource[];
 }
 
@@ -45,7 +33,7 @@ export const ALCF_ACKNOWLEDGMENT =
 
 /* "Acknowledging and Citing ACCESS", https://access-ci.org/about/acknowledging-access/ (modified 2026-08-03,
    read 2026-11-30). Under "Acknowledge the contribution of individual resource providers and cite this
-   publication:" it gives this template and the citation below. An older copy on support.access-ci.org
+   publication:" it gives this template. An older copy on support.access-ci.org
    reads "National Science Foundation" without "U.S."; the page above is the current one. */
 export const ACCESS_ACKNOWLEDGMENT_TEMPLATE =
   'This work used [resource-name] at [resource provider] through allocation [allocation number] from the Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support (ACCESS) program, which is supported by U.S. National Science Foundation grants #2138259, #2138286, #2138307, #2137603, and #2138296.';
@@ -55,88 +43,43 @@ export const ACCESS_ACKNOWLEDGMENT_TEMPLATE =
 export const ACCESS_ANVIL_ACKNOWLEDGMENT =
   'This work used Anvil at Purdue University through an allocation from the Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support (ACCESS) program, which is supported by U.S. National Science Foundation grants #2138259, #2138286, #2138307, #2137603, and #2138296.';
 
-/* The publication the same ACCESS page asks users to cite, as printed there (curly quotes, en dash, and a
-   period after the DOI). */
-export const ACCESS_CITATION =
-  'Timothy J. Boerner, Stephen Deems, Thomas R. Furlani, Shelley L. Knuth, and John Towns. 2023. ACCESS: Advancing Innovation: NSF’s Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support. “In Practice and Experience in Advanced Research Computing (PEARC ’23)”, July 23–27, 2023, Portland, OR, USA. ACM, New York, NY, USA, 4 pages. https://doi.org/10.1145/3569951.3597559.';
-
-/* Purdue's "How to Cite Anvil", https://www.rcac.purdue.edu/anvil#citation (the Anvil user guide FAQ,
-   https://docs.rcac.purdue.edu/userguides/anvil/faqs/#how-to-cite-anvil, prints the same text; read
-   2026-11-30): "To acknowledge the use of Anvil for papers, presentations, or other publications, please use
-   the following citation". Purdue gives no acknowledgment sentence of its own for ACCESS allocations. */
-export const ANVIL_CITATION =
-  "X. Carol Song, Preston Smith, Rajesh Kalyanam, Xiao Zhu, Eric Adams, Kevin Colby, Patrick Finnegan, Erik Gough, Elizabett Hillery, Rick Irvine, Amiya Maji, and Jason St. John. 2022. Anvil - System Architecture and Experiences from Deployment and Early User Operations. In Practice and Experience in Advanced Research Computing (PEARC '22). Association for Computing Machinery, New York, NY, USA, Article 23, 1–9. https://doi.org/10.1145/3491418.3530766";
-
 /* The template for Jetstream2 at Indiana University, made the same way as Anvil's: "through allocation
    [allocation number]" reads "through an allocation", every other character is ACCESS's. */
 export const ACCESS_JETSTREAM2_ACKNOWLEDGMENT =
   'This work used Jetstream2 at Indiana University through an allocation from the Advanced Cyberinfrastructure Coordination Ecosystem: Services & Support (ACCESS) program, which is supported by U.S. National Science Foundation grants #2138259, #2138286, #2138307, #2137603, and #2138296.';
-
-/* The Jetstream2 paper, as printed under "Jetstream2" on "Research: Jetstream2: Indiana University"
-   (the page's <title>), https://jetstream-cloud.org/research/index.html#cite-jetstream, section "How to cite
-   Jetstream, Jetstream2, and related services" (read 2026-11-30): "please cite them as indicated on this page".
-   The page links the DOI through dl.acm.org, and the text keeps that link. The same page also asks for the
-   ACCESS paper (ACCESS_CITATION above) and prints an older copy of the ACCESS sentence, with "National
-   Science Foundation" and no final period; ACCESS's own page is the current one. */
-export const JETSTREAM2_CITATION =
-  'David Y. Hancock, Jeremy Fischer, John Michael Lowe, Winona Snapp-Childs, Marlon Pierce, Suresh Marru, J. Eric Coulter, Matthew Vaughn, Brian Beck, Nirav Merchant, Edwin Skidmore, and Gwen Jacobs. 2021. “Jetstream2: Accelerating cloud computing via Jetstream.” In Practice and Experience in Advanced Research Computing (PEARC ’21). Association for Computing Machinery, New York, NY, USA, Article 11, 1–8. DOI: https://dl.acm.org/doi/10.1145/3437359.3465565';
 
 /* "Acknowledging NSF NCAR and CISL", https://ncar-hpc-docs.readthedocs.io/en/latest/getting-started/acknowledging-ncar-and-cisl/
    (source NCAR/HPC-Docs docs/getting-started/acknowledging-ncar-and-cisl.md at commit 421ca41, read 2026-12-08):
    "A requirement of all allocations and use of NSF NCAR HPC resources managed by CISL [...] is to acknowledge
    NSF NCAR support for your research." Under "For Derecho projects", "Acknowledgments", "For University/CHAP and
    NSF NCAR allocations" (the project's is an Exploratory Allocation (University)); NCAR asks that the DOI stay
-   in the text. Its own link on the DOI opens NCAR's landing page; the citation below links doi.org. */
+   in the text. */
 export const NCAR_DERECHO_ACKNOWLEDGMENT =
   'We would like to acknowledge high-performance computing support from the Derecho system (doi:10.5065/qx9a-pg09) provided by the NSF National Center for Atmospheric Research (NCAR), sponsored by the National Science Foundation.';
-
-/* The same page, "Citation formats", format 1, for allocations from University Community Computing. NCAR prefers
-   the citation, and offers the acknowledgment for where a citation does not fit. */
-export const NCAR_DERECHO_CITATION =
-  'Computational and Information Systems Laboratory. 2023. Derecho: HPE Cray EX System (University Community Computing). Boulder, CO: NSF National Center for Atmospheric Research. doi:10.5065/qx9a-pg09.';
 
 const ACKNOWLEDGMENTS = {
   alcf: {
     heading: 'Argonne Leadership Computing Facility acknowledgment',
     text: ALCF_ACKNOWLEDGMENT,
     note: 'ALCF requires this sentence.',
-    citations: [],
     sources: [{ title: 'ALCF Acknowledgement Policy', url: 'https://docs.alcf.anl.gov/policies/alcf-acknowledgement-policy/' }],
   },
   'access-anvil': {
     heading: 'ACCESS acknowledgment for Purdue Anvil',
     text: ACCESS_ANVIL_ACKNOWLEDGMENT,
-    note: 'ACCESS, which allocated the time, requires this sentence and a citation of its paper; Purdue asks for a citation of its Anvil paper. The sentence is ACCESS’s, with the allocation number left out.',
-    citations: [
-      { text: ACCESS_CITATION, url: 'https://doi.org/10.1145/3569951.3597559' },
-      { text: ANVIL_CITATION, url: 'https://doi.org/10.1145/3491418.3530766' },
-    ],
-    citationsIntro: 'ACCESS and Purdue also ask for these citations:',
-    sources: [
-      { title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' },
-      { title: 'How to Cite Anvil', url: 'https://www.rcac.purdue.edu/anvil#citation' },
-    ],
+    note: 'ACCESS, which allocated the time, requires this sentence. It is ACCESS’s, with the allocation number left out.',
+    sources: [{ title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' }],
   },
   'access-jetstream2': {
     heading: 'ACCESS acknowledgment for Jetstream2',
     text: ACCESS_JETSTREAM2_ACKNOWLEDGMENT,
-    note: 'ACCESS, which allocated the time, requires this sentence and a citation of its paper; Jetstream2 asks for a citation of its own paper as well. The sentence is ACCESS’s, with the allocation number left out.',
-    citations: [
-      { text: ACCESS_CITATION, url: 'https://doi.org/10.1145/3569951.3597559' },
-      { text: JETSTREAM2_CITATION, url: 'https://dl.acm.org/doi/10.1145/3437359.3465565' },
-    ],
-    citationsIntro: 'ACCESS and Jetstream2 also ask for these citations:',
-    sources: [
-      { title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' },
-      { title: 'How to cite Jetstream, Jetstream2, and related services', url: 'https://jetstream-cloud.org/research/index.html#cite-jetstream' },
-    ],
+    note: 'ACCESS, which allocated the time, requires this sentence. It is ACCESS’s, with the allocation number left out.',
+    sources: [{ title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' }],
   },
   'ncar-derecho': {
     heading: 'NSF NCAR acknowledgment for Derecho',
     text: NCAR_DERECHO_ACKNOWLEDGMENT,
-    note: 'NSF NCAR requires users to acknowledge its support. This is its sentence for University allocations, which must keep the DOI; NCAR prefers the citation below where one fits.',
-    citations: [{ text: NCAR_DERECHO_CITATION, url: 'doi:10.5065/qx9a-pg09', href: 'https://doi.org/10.5065/qx9a-pg09' }],
-    citationsIntro: 'NSF NCAR also asks for this citation:',
+    note: 'NSF NCAR requires users to acknowledge its support. This is its sentence for University allocations, which must keep the DOI.',
     sources: [{ title: 'Acknowledging NSF NCAR and CISL', url: 'https://ncar-hpc-docs.readthedocs.io/en/latest/getting-started/acknowledging-ncar-and-cisl/' }],
   },
 } satisfies Record<string, ResourceAcknowledgment>;

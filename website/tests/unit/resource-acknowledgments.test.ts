@@ -2,10 +2,10 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { ACKNOWLEDGMENT_DISCLAIMER, ACKNOWLEDGMENT_TEXT } from '../../src/content/acknowledgment';
+import { ACKNOWLEDGMENT_DISCLAIMER, ACKNOWLEDGMENT_STATEMENT, ACKNOWLEDGMENT_TEXT } from '../../src/content/acknowledgment';
 import {
-  ACCESS_ACKNOWLEDGMENT_TEMPLATE, ACCESS_ANVIL_ACKNOWLEDGMENT, ACCESS_CITATION, ACCESS_JETSTREAM2_ACKNOWLEDGMENT, ANVIL_CITATION,
-  JETSTREAM2_CITATION, NCAR_DERECHO_ACKNOWLEDGMENT, NCAR_DERECHO_CITATION, RESOURCE_ACKNOWLEDGMENTS,
+  ACCESS_ACKNOWLEDGMENT_TEMPLATE, ACCESS_ANVIL_ACKNOWLEDGMENT, ACCESS_JETSTREAM2_ACKNOWLEDGMENT, NCAR_DERECHO_ACKNOWLEDGMENT,
+  RESOURCE_ACKNOWLEDGMENTS,
 } from '../../src/content/resource-acknowledgments';
 import { applicabilityRecordSchema } from '../../src/content/schema';
 import { SYSTEMS, SYSTEM_NAMES } from '../../src/content/systems';
@@ -29,16 +29,10 @@ describe('the ACCESS acknowledgment for Purdue Anvil', () => {
       .replace('through allocation [allocation number]', 'through an allocation'));
     expect(anvil.text).toBe(ACCESS_ANVIL_ACKNOWLEDGMENT);
   });
-  it('comes with the two citations ACCESS and Purdue ask for, each holding its own DOI link, and says who asks', () => {
-    expect(anvil.citations.map(({ text }) => text)).toEqual([ACCESS_CITATION, ANVIL_CITATION]);
-    expect(anvil.citations.map(({ url }) => url)).toEqual(['https://doi.org/10.1145/3569951.3597559', 'https://doi.org/10.1145/3491418.3530766']);
-    for (const { text, url } of anvil.citations) expect(text).toContain(url);
-    expect(anvil.citationsIntro).toBe('ACCESS and Purdue also ask for these citations:');
-    expect(anvil.note).toBe('ACCESS, which allocated the time, requires this sentence and a citation of its paper; Purdue asks for a citation of its Anvil paper. The sentence is ACCESS’s, with the allocation number left out.');
-    expect(anvil.sources).toEqual([
-      { title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' },
-      { title: 'How to Cite Anvil', url: 'https://www.rcac.purdue.edu/anvil#citation' },
-    ]);
+  it('says who requires it and where its wording comes from, and carries no citation (the site is not a publication)', () => {
+    expect(anvil.note).toBe('ACCESS, which allocated the time, requires this sentence. It is ACCESS’s, with the allocation number left out.');
+    expect(anvil.sources).toEqual([{ title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' }]);
+    expect(anvil).not.toHaveProperty('citations');
   });
   it('names no allocation and leaves no placeholder', () => {
     expect(ACCESS_ANVIL_ACKNOWLEDGMENT).not.toMatch(/[[\]]/);
@@ -60,17 +54,10 @@ describe('the ACCESS acknowledgment for Jetstream2', () => {
       .replace('through allocation [allocation number]', 'through an allocation'));
     expect(jetstream2.text).toBe(ACCESS_JETSTREAM2_ACKNOWLEDGMENT);
   });
-  it('comes with the Jetstream2 and ACCESS citations, each holding its own DOI link, and says who asks', () => {
-    expect(jetstream2.citations.map(({ text }) => text)).toEqual([ACCESS_CITATION, JETSTREAM2_CITATION]);
-    expect(jetstream2.citations.map(({ url }) => url)).toEqual(['https://doi.org/10.1145/3569951.3597559', 'https://dl.acm.org/doi/10.1145/3437359.3465565']);
-    for (const { text, url } of jetstream2.citations) expect(text).toContain(url);
-    expect(JETSTREAM2_CITATION).toContain('10.1145/3437359.3465565');
-    expect(jetstream2.citationsIntro).toBe('ACCESS and Jetstream2 also ask for these citations:');
-    expect(jetstream2.note).toBe('ACCESS, which allocated the time, requires this sentence and a citation of its paper; Jetstream2 asks for a citation of its own paper as well. The sentence is ACCESS’s, with the allocation number left out.');
-    expect(jetstream2.sources).toEqual([
-      { title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' },
-      { title: 'How to cite Jetstream, Jetstream2, and related services', url: 'https://jetstream-cloud.org/research/index.html#cite-jetstream' },
-    ]);
+  it('says who requires it and where its wording comes from, and carries no citation', () => {
+    expect(jetstream2.note).toBe('ACCESS, which allocated the time, requires this sentence. It is ACCESS’s, with the allocation number left out.');
+    expect(jetstream2.sources).toEqual([{ title: 'Acknowledging and Citing ACCESS', url: 'https://access-ci.org/about/acknowledging-access/' }]);
+    expect(jetstream2).not.toHaveProperty('citations');
   });
   it('names no allocation and leaves no placeholder', () => {
     expect(ACCESS_JETSTREAM2_ACKNOWLEDGMENT).not.toMatch(/[[\]]/);
@@ -85,11 +72,11 @@ describe('the ACCESS acknowledgment for Jetstream2', () => {
 
 describe('the NSF NCAR acknowledgment for Derecho', () => {
   const ncar = RESOURCE_ACKNOWLEDGMENTS['ncar-derecho'];
-  it('is NCAR’s sentence for University allocations, with its DOI, and its University Community Computing citation', () => {
+  it('is NCAR’s sentence for University allocations, with its DOI, and carries no citation', () => {
     expect(ncar.text).toBe(NCAR_DERECHO_ACKNOWLEDGMENT);
     expect(NCAR_DERECHO_ACKNOWLEDGMENT).toContain('(doi:10.5065/qx9a-pg09)');
-    expect(NCAR_DERECHO_CITATION).toContain('(University Community Computing)');
-    expect(ncar.citations).toEqual([{ text: NCAR_DERECHO_CITATION, url: 'doi:10.5065/qx9a-pg09', href: 'https://doi.org/10.5065/qx9a-pg09' }]);
+    expect(ncar.note).toBe('NSF NCAR requires users to acknowledge its support. This is its sentence for University allocations, which must keep the DOI.');
+    expect(ncar).not.toHaveProperty('citations');
     expect(ncar.sources).toEqual([{ title: 'Acknowledging NSF NCAR and CISL', url: 'https://ncar-hpc-docs.readthedocs.io/en/latest/getting-started/acknowledging-ncar-and-cisl/' }]);
   });
   it('NCAR Derecho requires it, and no other system claims it', () => {
@@ -106,17 +93,13 @@ describe('resource acknowledgments and the systems that need them', () => {
       if (key) expect(RESOURCE_ACKNOWLEDGMENTS[key], name).toBeDefined();
     }
   });
-  it('every entry says who requires it, names its sources, and introduces any citations', () => {
+  it('every entry says who requires it and names its sources, and none carries a citation', () => {
     for (const [key, entry] of Object.entries(RESOURCE_ACKNOWLEDGMENTS)) {
       /* NCAR requires an acknowledgment of its support rather than one fixed sentence, so its note says so. */
       expect(entry.note, key).toMatch(/requires this sentence|requires users to acknowledge/);
       expect(entry.sources.length, key).toBeGreaterThan(0);
-      if (entry.citations.length > 0) expect(entry.citationsIntro, key).toMatch(entry.citations.length === 1 ? /asks? for this citation:$/ : /ask for these citations:$/);
-      /* A citation's link text is the DOI exactly as the provider prints it; the link opens a web address. */
-      for (const citation of entry.citations) {
-        expect(citation.text, key).toContain(citation.url);
-        expect(citation.href ?? citation.url, key).toMatch(/^https:\/\//);
-      }
+      expect(entry, key).not.toHaveProperty('citations');
+      expect(entry.note, key).not.toMatch(/citation/i);
     }
   });
   it('Purdue Anvil requires the ACCESS acknowledgment, and no other system claims it', () => {
@@ -145,23 +128,21 @@ describe('resource acknowledgments and the systems that need them', () => {
   });
 });
 
-describe('the READMEs carry the ACCESS acknowledgment', () => {
+/* Provider acknowledgments go only where a run's results are reported: the test record pages, and the
+   attribution page's list (project decision, 2026-12-09). The READMEs carry the fellowship acknowledgment
+   and disclaimer only. */
+describe('the READMEs carry the fellowship acknowledgment and no provider acknowledgment or citation', () => {
   for (const path of FUNDED_READMES) {
-    it(`${path} gives it and the two citations once each, after the fellowship disclaimer, inside its Acknowledgment section`, () => {
+    it(`${path} ends its Acknowledgment section with the fellowship disclaimer`, () => {
       const text = read(path);
       const start = text.indexOf('\n## Acknowledgment\n');
       expect(start).toBeGreaterThanOrEqual(0);
       const next = text.indexOf('\n## ', start + 1);
       const section = text.slice(start, next < 0 ? undefined : next);
-      const disclaimer = section.indexOf(ACKNOWLEDGMENT_DISCLAIMER);
-      expect(disclaimer).toBeGreaterThanOrEqual(0);
-      expect(count(text, ACCESS_ANVIL_ACKNOWLEDGMENT)).toBe(1);
-      expect(section.indexOf(ACCESS_ANVIL_ACKNOWLEDGMENT)).toBeGreaterThan(disclaimer);
-      expect(section).toContain(`\n${anvil.citationsIntro}\n`);
-      for (const citation of [ACCESS_CITATION, ANVIL_CITATION]) {
-        expect(count(text, citation)).toBe(1);
-        expect(section.indexOf(citation)).toBeGreaterThan(section.indexOf(ACCESS_ANVIL_ACKNOWLEDGMENT));
-      }
+      expect(section).toContain(ACKNOWLEDGMENT_STATEMENT);
+      expect(section.trimEnd().endsWith(ACKNOWLEDGMENT_DISCLAIMER)).toBe(true);
+      for (const entry of Object.values(RESOURCE_ACKNOWLEDGMENTS)) expect(count(text, entry.text), path).toBe(0);
+      expect(text).not.toMatch(/ask for (?:these|this) citations?:/);
     });
   }
 });
@@ -170,11 +151,10 @@ describe('the repository', () => {
   const files = trackedTextFiles().filter(({ path }) => !path.startsWith('website/tests/') && path !== 'website/src/content/resource-acknowledgments.ts');
   it('holds no copy of the ACCESS or Anvil texts that differs from the source', () => {
     for (const { path, text } of files) {
-      expect(count(text, 'Coordination Ecosystem: Services & Support'), path).toBe(count(text, ACCESS_ANVIL_ACKNOWLEDGMENT) + count(text, ACCESS_CITATION));
+      expect(count(text, 'Coordination Ecosystem: Services & Support'), path).toBe(count(text, ACCESS_ANVIL_ACKNOWLEDGMENT));
       expect(count(text, 'Jetstream2 at Indiana University'), path).toBe(0);
-      expect(count(text, '3437359.3465565'), path).toBe(0);
-      expect(count(text, '3491418.3530766'), path).toBe(count(text, ANVIL_CITATION));
-      expect(count(text, '3569951.3597559'), path).toBe(count(text, ACCESS_CITATION));
+      /* The providers' papers (ACCESS, Anvil, Jetstream2, NCAR's Derecho citation) are not reproduced anywhere. */
+      for (const doi of ['3569951.3597559', '3491418.3530766', '3437359.3465565', 'University Community Computing']) expect(count(text, doi), path).toBe(0);
     }
   });
   it('names no ACCESS allocation and no ACCESS cluster account in any tracked file', () => {
