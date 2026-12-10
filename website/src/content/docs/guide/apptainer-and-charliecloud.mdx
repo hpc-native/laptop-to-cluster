@@ -72,7 +72,7 @@ A Charliecloud form of the same line, Designed, not run:
 ch-run --unset-env='*' --set-env --bind <job folder>:/work <image> -- <command>
 ```
 
-Each part does the same job in both lines, but not always in the same way.
+Each part does the same job in both lines, but not always in the same way. Charliecloud has no Compose-like command, so the script starts each service as its own `ch-run`, as it does with Apptainer.
 
 | Part of the line | Apptainer | Charliecloud |
 |---|---|---|
@@ -180,6 +180,6 @@ For your center, write down which runtime and version is installed, whether unpr
 <li data-authority="official-docs"><strong>Linux kernel documentation:</strong> the <code>ia32_emulation=</code> boot option, which allows or disables 32-bit programs on x86-64. <cite><a href="https://docs.kernel.org/admin-guide/kernel-parameters.html">The kernel’s command-line parameters</a></cite></li>
 <li data-authority="official-docs"><strong>OCI image specification:</strong> an image index lists image manifests for specific platforms, each with its own digest. <cite><a href="https://github.com/opencontainers/image-spec/blob/v1.1.1/image-index.md">Image Index Specification (v1.1.1)</a></cite></li>
 </ul>
-<p>Documentation read on 2026-11-29 (the kernel parameters, the OCI image specification and the Apptainer source on 2026-12-08). Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>
+<p>Documentation read on 2026-11-29 (the kernel parameters, the OCI image specification and the Apptainer source on 2026-12-08; Charliecloud's command list on 2026-12-10). Project-adopted practices and project decisions are not BSSw Fellowship Program requirements.</p>
 </details>
 </section>

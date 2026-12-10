@@ -78,17 +78,16 @@ Source: Milestone 1 program review, 2026-08-14. Where each part is answered:
 
 ## Community feedback {#community-feedback}
 
-At US-RSE'26 (October 19–21, 2026), attendees raised these points about the guide. Where each is answered:
+Points raised at the BSSw Fellows' project introductions (PESO meeting, June 24, 2026) and at US-RSE'26 (October 2026):
 
-| Feedback | Where it is answered |
+| Feedback | Answered in |
 |---|---|
-| A laptop has no MPI, and its storage differs from a cluster's. | The pattern covers one node, so MPI across nodes is out of scope ([What "laptop" means here](/#laptop-scope), [when not to use the pattern](/adoption/evaluate/#when-not)). Job storage is the run folder ([Module 4](/guide/slurm-and-pbs-templates/#5-the-run-folder)). |
-| macOS and Windows cannot run Apptainer or Charliecloud, so the boundary should be clear. | [What "laptop" means here](/#laptop-scope): Docker there runs in a Linux VM, the cluster runtimes run only on Linux, and an image built on an Apple Silicon Mac needs `--platform linux/amd64`. |
-| Kubernetes can run batch work with Volcano, but a center may not want Kubernetes on its cluster. | [Related tools: Kubernetes and Slurm together](/adoption/related-tools/#kubernetes) |
-| How do layered containers compare with one large image such as E4S? | [SC26 research poster](/events/sc26-2026/) |
-| A tool that reads a Compose file and prints the scheduler commands could apply fixed rules, without AI. | [Module 3, Step 2](/guide/compose-to-hpc-translation/#step-2-map-each-construct) gives the rules as a table; a tool that applies them is welcome as a contribution through the [repository's issues](https://github.com/hpc-native/laptop-to-cluster/issues). |
-
-The talk's slides (<TalkFact id="usrse26-talk" field="link" label="Slides on Zenodo">on Zenodo</TalkFact>) take up the same points: boundaries and storage on slide 3, Volcano on slide 7, layered containers on slide 14 and MPI on slide 15.
+| Does Charliecloud have something like Compose for several containers? | No; the script starts each service as its own `ch-run` ([Module 5](/guide/apptainer-and-charliecloud/#the-launch-line-mapped)) |
+| A laptop has no MPI, and tuned runs on thousands of nodes are different work. | The guide covers one node, for iterative work ([What this guide does not cover](/guide/tour/#what-this-guide-does-not-cover)) |
+| macOS and Windows cannot run Apptainer or Charliecloud, and laptop storage differs. | [What "laptop" means here](/#laptop-scope); [the run folder](/guide/slurm-and-pbs-templates/#5-the-run-folder) |
+| Kubernetes with Volcano can run batch work, but centers may not want Kubernetes. | [Related tools](/adoption/related-tools/#kubernetes) |
+| Layered containers or one large image such as E4S? | [SC26 research poster](/events/sc26-2026/) |
+| A rule-based tool could turn a Compose file into scheduler commands. | The rules are Module 3's [Step 2 table](/guide/compose-to-hpc-translation/#step-2-map-each-construct); contributions are welcome through the [issues](https://github.com/hpc-native/laptop-to-cluster/issues) |
 </article>
 <section class="reading-section" aria-labelledby="release-notes-heading">
 
