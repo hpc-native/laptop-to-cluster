@@ -53,9 +53,9 @@ export default defineConfig({
       sidebar: [
         { label: 'Learning path', items: [
           /* Numbered as the pages call themselves ("Module 4"), so a reader sent to a module can find it; the pager shows the same labels. */
-          'guide/tour',
+          { label: '0. The five-minute tour', slug: 'guide/tour' },
           { label: '1. Scheduler as orchestrator', slug: 'guide/scheduler-as-orchestrator' },
-          'start',
+          { label: 'Run the example (hands-on)', slug: 'start' },
           { label: '2. Baseline pattern', slug: 'guide/baseline-single-node-pattern' },
           { label: '3. Translate a Compose file', slug: 'guide/compose-to-hpc-translation' },
           { label: '4. Slurm and PBS templates', slug: 'guide/slurm-and-pbs-templates' },

@@ -1,7 +1,7 @@
 ---
 title: "Baseline pattern: single-node service + workers"
 description: "How the smallest service-and-workers pattern runs inside one allocation, with readiness before workers and verification before success, and what you change to run your own service."
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 l2c:
   kindLine: "Module 2 · Reading · about 15 min"
 ---
@@ -47,7 +47,7 @@ The baseline is a three-part Compose stack, sketched in [Scheduler as orchestrat
 
 One batch script asks the scheduler for one node. Inside that [allocation](/about/glossary/#allocation) it does what Compose did on your laptop: it makes a private [job-scoped scratch](/about/glossary/#job-scoped-scratch) folder, starts the coordinator, waits at the readiness gate, runs the workers, verifies the results, and cleans up.
 
-The **workflow source** is the code that script and its helpers run. It is the complete, [release-pinned](/about/glossary/#release-pinned) package at `workflows/baseline-slurm-apptainer` in tag `v0.5.0`:
+The **workflow source** is the code that script and its helpers run. It is the package at `workflows/baseline-slurm-apptainer` in the release you cloned:
 
 - `slurm/baseline.sbatch`, the launch script, and `pbs/baseline.pbs`, the same job for PBS ([Module 4](/guide/slurm-and-pbs-templates/));
 - `bin/`, the small Python programs the script starts: the coordinator, the worker, the readiness probe, the input validator, and the verifier;
@@ -58,7 +58,7 @@ It serves two purposes. It is a [demonstrator](/about/glossary/#demonstrator-vs-
 
 ## How the baseline works
 
-The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.5.0`).
+The script moves through six steps. The timeline says what each step does, and the table says where it sits in `baseline.sbatch` (line numbers are from tag `v0.5.0`, which the test records ran; the script is the same in this release).
 
 <Timeline highlight={3} />
 
@@ -94,7 +94,7 @@ The full script adds what a shared cluster needs: it checks the image and the in
 
 A failed run leaves no success file. In step 6, the forced stop after the grace period is **Shim-tested**, and the time-limit path is **Designed, not run**.
 
-The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve. By default it waits up to 30 seconds for the coordinator's address, then up to 30 more for the exact expected answer, and passes only on that answer. It does not prove that any result is right. That is [verification](/about/glossary/#verification), and it runs inside the job, as step 5 of the same script (`baseline.sbatch` lines 272–281), not as a separate command afterward. A running process is not yet a successful result.
+The [readiness gate](/about/glossary/#readiness-gate) proves the coordinator can serve: by default it waits up to 30 seconds for its address, then up to 30 more for the exact expected answer. It says nothing about whether results are right. That is [verification](/about/glossary/#verification), step 5 of the same script, not a separate command afterward.
 
 <Diagrams name="single-node-architecture" />
 
@@ -114,6 +114,8 @@ Every JSON file here is machine-parsed: it is written for programs to read. Peop
 | `events.jsonl` | the launcher | audit tooling and you | JSON Lines, one event per line. Ordered events; records that readiness came before every worker start. |
 
 > **Warning:** `results.json` and `result.json` differ by one letter and mean different things. The first is intermediate worker output. The second is the success marker.
+
+To read one of these files yourself, pretty-print it: `python3 -m json.tool result.json`.
 
 The job writes its run files (`input.json`, `expected.json`, `endpoint.json`, `results.json`, `result.json`, `events.jsonl`, `versions.txt`, and a `logs/` folder) into a private `l2c-<job id>` folder under the scratch root you choose.
 

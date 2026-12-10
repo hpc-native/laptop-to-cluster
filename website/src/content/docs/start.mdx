@@ -1,7 +1,7 @@
 ---
 title: "Run the example"
 description: "Get the code, record your local values, get the image, submit the example job, check that it worked, and copy your results out."
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 l2c:
   kindLine: "Hands-on · about 45 min, plus any wait for a node"
 ---
@@ -133,7 +133,7 @@ First, the values the scheduler needs. Each scheduler's column says how to find 
 
 <SchedulerComparison label="Scheduler values to record" taskHeading="Value" rows={SCHEDULER_VALUES} />
 
-The PBS commands for finding these values (`qstat -Q`, `qstat -Qf` and `pbsnodes -a`) and the PBS memory form come from the PBS Professional documentation and are Designed, not run; your center's PBS setup may differ. The PBS template itself is Tested on NCAR Derecho.
+The PBS column comes from the PBS Professional documentation and is Designed, not run; your center may differ. The PBS template itself is Tested on NCAR Derecho.
 
 Then the workflow's own values, which are the same under both schedulers:
 

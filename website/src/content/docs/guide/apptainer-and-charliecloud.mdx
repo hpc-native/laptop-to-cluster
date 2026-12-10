@@ -1,7 +1,7 @@
 ---
 title: "Apptainer and Charliecloud"
 description: "The same OCI image under two rootless container runtimes: how Apptainer and Charliecloud build and run it, and where they differ."
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 l2c:
   kindLine: "Module 5 · Reading · about 20 min"
 ---
@@ -117,19 +117,7 @@ Both runtimes change from one version to the next, so check what your center has
 - **Apptainer.** This page follows the Apptainer 1.5 user and admin guides. The current test records name the Apptainer versions that ran on Purdue Anvil and NCAR Derecho.
 - **Charliecloud.** This page follows the current documentation, version 0.45.2, and the project supports only its current release. Some options are recent: `--cdi` first appears in the 0.40 documentation and is absent from 0.39's. Read the documentation for your version at [charliecloud.io](https://charliecloud.io/).
 
-## Field notes (not test evidence) {#field-notes}
-
-<details class="field-notes">
-<summary>Field notes from Purdue Anvil (November 2026, outside this guide’s test records)</summary>
-
-These four observations come from work outside this guide's workflow. They are not evidence that this workflow runs under Charliecloud. Each is paired with the documented behavior that explains it. The dynamic loader is the part of the system that finds a program's shared libraries when it starts. A program's RUNPATH is a list of library folders written into the program when it was built, and the loader searches `LD_LIBRARY_PATH` before it.
-
-1. **Observed:** with Charliecloud 0.38, binding a path under `/tmp` needed `-t` (private `/tmp`). **Documented:** see Temporary files in [the launch-line table](#the-launch-line-mapped).
-2. **Observed:** Charliecloud GPU binaries needed the host GPU libraries bound in, and `LD_LIBRARY_PATH` set for those binaries only. **Documented:** the default binds of `ch-run` include no host libraries; `--cdi` first appears in the 0.40 documentation, and the FAQ shows host libraries brought in with `-b`. Because the loader searches `LD_LIBRARY_PATH` before each program's own RUNPATH and the system folders, setting it for every program changes which libraries all of them load.
-3. **Observed:** an MPI launcher (the program that starts the processes of a parallel MPI program) inside the image needed the scheduler's `SLURM_*` variables removed (`--unset-env`). **Documented:** `ch-run` passes most of the host environment through, `SLURM_*` variables included, and its documentation uses `--unset-env='SLURM*'` to hide a Slurm allocation from an MPI program in the container.
-4. **Observed:** with Apptainer 1.5.3, `--nv` put the image's library folders on `LD_LIBRARY_PATH` ahead of a program's own RUNPATH, and setting `LD_LIBRARY_PATH=/.singularity.d/libs` inside the container kept the GPU libraries while restoring the program's own libraries. **Documented:** when an option such as `--nv` changes `LD_LIBRARY_PATH`, Apptainer first sets it to the default folders of the container's own loader and then appends `/.singularity.d/libs`, where the host's GPU libraries are bound. The loader searches all of those folders before a program's RUNPATH. This is a different problem from the one `PREPEND_LD_LIBRARY_PATH` solves in the launch-line table: there, host libraries lose to libraries of the same name in the image; here, the image's folders override a program's own RUNPATH.
-
-</details>
+<span id="field-notes"></span>One lesson from other GPU container work on Purdue Anvil, outside this guide's test records: set `LD_LIBRARY_PATH` only for the programs that need host libraries, because the loader searches it before each program's own library folders.
 
 <section class="key-points" aria-labelledby="key-points">
 
